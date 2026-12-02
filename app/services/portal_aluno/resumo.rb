@@ -6,6 +6,22 @@ module PortalAluno
       new(conta).to_h
     end
 
+    def self.disciplina(classroom)
+      nome = classroom&.nome_da_disciplina.to_s
+      return "Disciplina" if nome.blank? || nome == "Disciplina da turma"
+
+      nome
+    end
+
+    def self.tema_exibicao(theme, disciplina)
+      texto = theme.to_s.strip
+      return if texto.blank?
+      return if disciplina.present? && texto.casecmp?("Aula de #{disciplina}")
+      return if texto.match?(/\AAula de componente( curricular)?\z/i)
+
+      texto
+    end
+
     def initialize(conta)
       @conta = conta
     end
@@ -32,7 +48,7 @@ module PortalAluno
                                 .joins(:classroom)
                                 .where(classrooms: { portal_ativo: true })
                                 .includes(
-                                  :attendance_records,
+                                  { attendance_records: :lesson },
                                   :student,
                                   professor: :school,
                                   classroom: [ :course, :bimester_settings, { school_course: :courses } ]
@@ -87,9 +103,21 @@ module PortalAluno
     def ocorrencia(matricula, registro)
       {
         registro: registro,
-        tema: temas[[ matricula.classroom_id, registro.attendance_date ]],
+        tema: tema_da(matricula, registro),
         bimestre: Siage.bimester_for_date(registro.attendance_date).to_i
       }
+    end
+
+    def tema_da(matricula, registro)
+      disciplina = self.class.disciplina(matricula.classroom)
+      direto = self.class.tema_exibicao(registro.lesson&.theme, disciplina)
+      return direto if direto
+
+      temas_por_dia[[ matricula.classroom_id, registro.attendance_date ]].each do |tema|
+        util = self.class.tema_exibicao(tema, disciplina)
+        return util if util
+      end
+      nil
     end
 
     def margem_de_falta(foto)
@@ -98,10 +126,12 @@ module PortalAluno
       (foto[:total] * 0.25).floor - foto[:absent]
     end
 
-    def temas
-      @temas ||= Lesson.where(classroom_id: matriculas.map(&:classroom_id))
-                       .pluck(:classroom_id, :lesson_date, :theme)
-                       .each_with_object({}) { |(sala, data, tema), mapa| mapa[[ sala, data ]] = tema }
+    def temas_por_dia
+      @temas_por_dia ||= Lesson.where(classroom_id: matriculas.map(&:classroom_id))
+                               .pluck(:classroom_id, :lesson_date, :theme)
+                               .each_with_object(Hash.new { |mapa, chave| mapa[chave] = [] }) do |(sala, data, tema), mapa|
+        mapa[[ sala, data ]] << tema
+      end
     end
 
     def alerta_de_falta(faltas)
@@ -164,6 +194,7 @@ module PortalAluno
         next unless atividade.counts_toward_average_for?(matricula.student)
 
         origem = atividade.replacing_version_for(matricula.student) || atividade
+        next unless origem.visible_to_students?
         entrega = atividade.submission_for_average(matricula.student)
         {
           titulo: origem.title,
@@ -211,15 +242,19 @@ module PortalAluno
         {
           data: atividade.due_date,
           titulo: atividade.title,
-          disciplina: item[:matricula].classroom.course.name,
+          disciplina: self.class.disciplina(item[:matricula].classroom),
           tipo: atividade.activity_type,
           prova: avaliacao?(atividade)
         }
       end
       salas = matriculas.map(&:classroom_id)
-      aulas = Lesson.where(classroom_id: salas).where.not(theme: [ nil, "" ]).map do |aula|
-        disciplina = matriculas.find { |item| item.classroom_id == aula.classroom_id }&.classroom&.course&.name
-        { data: aula.lesson_date, disciplina: disciplina, tema: aula.theme }
+      aulas = Lesson.where(classroom_id: salas).filter_map do |aula|
+        sala = matriculas.find { |item| item.classroom_id == aula.classroom_id }&.classroom
+        disciplina = self.class.disciplina(sala)
+        tema = self.class.tema_exibicao(aula.theme, disciplina)
+        next if tema.blank?
+
+        { data: aula.lesson_date, disciplina: disciplina, tema: tema }
       end
       sem_aula = SchoolCalendarDay.where(professor_id: matriculas.map(&:professor_id).uniq, kind: %w[holiday no_class planning]).map do |dia|
         { data: dia.day, rotulo: dia.kind_label, nome: dia.name }

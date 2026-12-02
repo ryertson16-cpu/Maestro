@@ -36,7 +36,7 @@
       <%= button_to "Cadastrar meu responsável", aluno_convites_responsavel_path, method: :post, form: { data: { turbo: false } } %>
     <% end %>
 
-    <% primeiro = current_portal_account.full_name.to_s.split.first %>
+    <% primeiro = current_portal_account.full_name.to_s.split.first.to_s.capitalize %>
     <% @convites_responsavel.each do |convite| %>
       <% link = responsavel_convite_url(convite.token) %>
       <% validade = l(convite.expires_at.to_date) %>
@@ -51,7 +51,7 @@
                       aluno_convite_responsavel_path(convite),
                       method: :delete,
                       class: "portal-botao-secundario",
-                      form: { data: { turbo: false } } %>
+                      form: { data: { turbo: false }, onsubmit: "return confirm('Cancelar este convite? O link enviado deixará de funcionar.')" } %>
       </article>
     <% end %>
   <% end %>

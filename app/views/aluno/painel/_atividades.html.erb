@@ -8,7 +8,7 @@
       <li>
         <strong><%= atividade.title %></strong>
         <span>
-          <%= item[:matricula].classroom.nome_da_disciplina %>
+          <%= disciplina_portal(item[:matricula].classroom) %>
           · prazo <%= l(atividade.due_date) %>
           <% if modo == :entregue && NumericScore.recorded?(entrega&.score) %>
             · nota <%= number_with_precision(entrega.score, precision: 1, separator: ",") %>

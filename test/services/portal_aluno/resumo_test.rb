@@ -148,6 +148,26 @@ class PortalAluno::ResumoTest < ActiveSupport::TestCase
     assert_equal 0, frequencia[:margem]
     assert_equal "Ácidos e bases", frequencia[:ocorrencias].first[:tema]
 
+    placeholder = @professor.lessons.create!(
+      classroom: @sala, course: @curso, lesson_date: Date.current - 4, theme: "Aula de Química"
+    )
+    real = @professor.lessons.create!(
+      classroom: @sala, course: @curso, lesson_date: Date.current - 4, theme: "Ligações químicas"
+    )
+    AttendanceRecord.create!(
+      professor: @professor, enrollment: @matricula, attendance_date: Date.current - 4,
+      status: "absent", lesson: real
+    )
+    AttendanceRecord.create!(
+      professor: @professor, enrollment: @matricula, attendance_date: Date.current - 3,
+      status: "late", lesson: placeholder
+    )
+    frequencia = PortalAluno::Resumo.call(@conta)[:frequencias].first
+    por_data = frequencia[:ocorrencias].index_by { |item| item[:registro].attendance_date }
+
+    assert_equal "Ligações químicas", por_data[Date.current - 4][:tema]
+    assert_nil por_data[Date.current - 3][:tema]
+
     2.times { |indice| chamada(indice + 6, "absent") }
     frequencia = PortalAluno::Resumo.call(@conta)[:frequencias].first
 
@@ -177,6 +197,47 @@ class PortalAluno::ResumoTest < ActiveSupport::TestCase
 
     assert_includes titulos, "Prova adaptada"
     assert_not_includes titulos, "Prova da turma"
+  end
+
+  test "turma sem course usa o componente e cai em Disciplina quando nao ha nome" do
+    componente = SchoolCourse.create!(professor: @professor, name: "Ciências da Natureza", active: true)
+    CourseDiscipline.create!(school_course: componente, course: @curso, position: 1)
+    sala = @professor.classrooms.create!(
+      name: "2ª G",
+      school_year: Date.current.year,
+      grade_level: @serie,
+      school_course: componente,
+      active: true,
+      portal_ativo: true
+    )
+    assert_nil sala.course
+
+    aluno = @professor.students.create!(name: "João Sem Curso Silva")
+    Enrollment.create!(professor: @professor, student: aluno, classroom: sala, enrolled_on: Date.current, status: "active")
+    aluno.portal_account.update!(active: true)
+    aula = @professor.lessons.create!(classroom: sala, lesson_date: Date.current + 2, theme: "Ácidos")
+    Activity.create!(
+      lesson: aula,
+      title: "Prova sem course",
+      activity_type: "Prova",
+      due_date: Date.current + 2,
+      bimester: 1,
+      weight: 1,
+      visible_to_students: true
+    )
+
+    resumo = PortalAluno::Resumo.call(aluno.portal_account)
+
+    assert_equal "Química", resumo[:agenda][:prazos].first[:disciplina]
+    assert_equal "Química", resumo[:agenda][:aulas].first[:disciplina]
+    assert_includes PortalAluno::Agenda.ics(resumo), "Prova sem course · Química"
+
+    sala.update!(school_course: nil)
+    resumo = PortalAluno::Resumo.call(aluno.portal_account)
+
+    assert_equal "Disciplina", resumo[:agenda][:prazos].first[:disciplina]
+    assert_equal "Disciplina", resumo[:agenda][:aulas].first[:disciplina]
+    assert_includes PortalAluno::Agenda.ics(resumo), "Prova sem course · Disciplina"
   end
 
   test "a agenda ics leva so titulo disciplina e data" do

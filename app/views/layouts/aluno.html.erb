@@ -94,13 +94,34 @@
         function filtrarAtividades() {
           var disciplina = (document.querySelector('[data-filtro="disciplina"]') || {}).value || "";
           var bimestre = (document.querySelector('[data-filtro="bimestre"]') || {}).value || "";
+          var grupoAtivo = document.querySelector("[data-grupo-filtro].is-ativa");
+          var grupo = grupoAtivo ? grupoAtivo.getAttribute("data-grupo-filtro") : "";
           document.querySelectorAll("[data-atividade]").forEach(function (item) {
             var okDisciplina = !disciplina || item.getAttribute("data-disciplina") === disciplina;
             var okBimestre = !bimestre || item.getAttribute("data-bimestre") === bimestre;
             item.hidden = !(okDisciplina && okBimestre);
           });
+          document.querySelectorAll("[data-grupo-atividade]").forEach(function (bloco) {
+            var vazio = bloco.querySelectorAll("[data-atividade]:not([hidden])").length === 0;
+            var outro = grupo && bloco.getAttribute("data-grupo-atividade") !== grupo;
+            bloco.hidden = vazio || outro;
+          });
         }
         filtros.forEach(function (filtro) { filtro.addEventListener("change", filtrarAtividades); });
+        document.querySelectorAll("[data-grupo-filtro]").forEach(function (botao) {
+          botao.addEventListener("click", function () {
+            var ligado = botao.classList.contains("is-ativa");
+            document.querySelectorAll("[data-grupo-filtro]").forEach(function (outro) {
+              outro.classList.remove("is-ativa");
+              outro.removeAttribute("aria-current");
+            });
+            if (!ligado) {
+              botao.classList.add("is-ativa");
+              botao.setAttribute("aria-current", "true");
+            }
+            filtrarAtividades();
+          });
+        });
 
         var dadosEl = document.getElementById("portal-calendario-dados");
         var grade = document.querySelector("[data-grade]");
@@ -108,7 +129,7 @@
         var eventos = JSON.parse(dadosEl.textContent || "[]");
         var cursor = new Date();
         cursor.setDate(1);
-        var meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+        var meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
         var semana = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 
         function iso(data) {
