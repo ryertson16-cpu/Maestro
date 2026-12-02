@@ -1,6 +1,9 @@
 <% content_for :title, "Entrar | Portal do responsável" %>
 
 <section class="portal-card">
+  <div class="portal-login-marca">
+    <%= image_tag "maestro-logo-aluno.svg", alt: "Maestro", class: "portal-login-logo" %>
+  </div>
   <h1>Portal do responsável</h1>
   <p class="portal-lead">Entre com o seu CPF e a senha que você criou no cadastro.</p>
   <% if params[:cadastro] == "confirmado" %>

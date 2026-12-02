@@ -15,6 +15,14 @@ body.portal-aluno .portal-bar {
   gap: 12px;
 }
 
+body.portal-aluno .portal-marca-grupo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
 body.portal-aluno .portal-bar form {
   margin: 0;
 }
@@ -35,9 +43,20 @@ body.portal-aluno .portal-marca span {
 }
 
 body.portal-aluno .portal-marca-logo {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  object-fit: contain;
+}
+
+body.portal-aluno .portal-escola {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #fff;
+  padding: 2px;
 }
 
 body.portal-aluno .portal-sair {
@@ -92,6 +111,11 @@ body.portal-aluno .portal-card .portal-botao-secundario {
   color: var(--marinho);
 }
 
+body.portal-aluno .portal-card a {
+  color: var(--marinho);
+  font-weight: 700;
+}
+
 body.portal-aluno .portal-atalhos a {
   background: linear-gradient(180deg, var(--ouro-claro), var(--ouro));
   color: var(--marinho);
@@ -124,8 +148,8 @@ body.portal-aluno .portal-login-marca {
 }
 
 body.portal-aluno .portal-login-logo {
-  width: 112px;
-  height: 112px;
+  width: 140px;
+  height: auto;
 }
 
 @media (max-width: 360px) {
@@ -134,7 +158,6 @@ body.portal-aluno .portal-login-logo {
   }
 
   body.portal-aluno .portal-login-logo {
-    width: 88px;
-    height: 88px;
+    width: 112px;
   }
 }
