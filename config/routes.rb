@@ -28,9 +28,11 @@ Rails.application.routes.draw do
     get "trocar-senha", to: "passwords#edit", as: :trocar_senha
     patch "trocar-senha", to: "passwords#update"
     get "esqueci/status", to: "password_resets#status", as: :status_esqueci
+    get "esqueci/outro", to: "password_resets#outro", as: :outro_esqueci
     get "esqueci", to: "password_resets#new", as: :esqueci
     post "esqueci", to: "password_resets#create"
     post "esqueci/reenviar", to: "password_resets#resend", as: :reenviar_esqueci
+    post "esqueci/verificar", to: "password_resets#verificar", as: :verificar_esqueci
     post "esqueci/codigo", to: "password_resets#confirm", as: :confirmar_esqueci
     constraints ->(_request) { Maestro::PortalConfig.responsaveis_ativos? } do
       get "convite/:token/status", to: "convites#status", as: :status_convite
@@ -597,4 +599,6 @@ Rails.application.routes.draw do
       as: :data_deletion
 
   root "dashboard#index"
+
+  mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?
 end

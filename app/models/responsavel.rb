@@ -49,11 +49,16 @@ class Responsavel < ApplicationRecord
     Lira::Phone.formatado(whatsapp)
   end
 
+  def email_mascarado
+    Responsaveis::Email.mascarar(email)
+  end
+
   def enviar_codigo_de_recuperacao!
     return false if whatsapp.blank?
 
     update!(
       reset_codigo_texto: Responsaveis::Codigo.frase(tipo: :senha),
+      reset_code_digest: nil,
       reset_code_sent_at: Time.current,
       reset_attempts: 0,
       reset_verified_at: nil

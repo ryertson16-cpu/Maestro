@@ -2,9 +2,12 @@
 
 <section class="portal-card">
   <h1>Esqueci a senha</h1>
+  <% outro_cpf = capture do %>
+    <p><%= link_to "Usar outro CPF", responsavel_outro_esqueci_path %></p>
+  <% end %>
 
   <% if @conta&.recuperacao_verificada? %>
-    <p class="portal-lead">WhatsApp confirmado. Escolha a nova senha.</p>
+    <p class="portal-lead">Código confirmado. Escolha a nova senha.</p>
     <%= form_with url: responsavel_confirmar_esqueci_path, method: :post, local: true do %>
       <label for="senha">Nova senha</label>
       <input id="senha" name="senha" type="password" autocomplete="new-password" required minlength="6">
@@ -12,6 +15,7 @@
       <input id="senha_confirmacao" name="senha_confirmacao" type="password" autocomplete="new-password" required minlength="6">
       <button type="submit">Salvar senha</button>
     <% end %>
+    <%= outro_cpf %>
   <% elsif @enviado && @conta&.reset_codigo_texto.present? %>
     <p class="portal-lead">Envie esta mensagem do WhatsApp cadastrado. Depois esta tela libera a nova senha.</p>
     <p><strong><%= @conta.reset_codigo_texto %></strong></p>
@@ -20,6 +24,7 @@
       <a class="portal-botao" href="https://wa.me/<%= Lira.whatsapp_number %>?text=<%= ERB::Util.url_encode(@conta.reset_codigo_texto) %>">Confirmar pelo WhatsApp</a>
     <% end %>
     <%= button_to "Gerar outro código", responsavel_reenviar_esqueci_path, method: :post, class: "portal-botao-secundario", form: { data: { turbo: false } } %>
+    <%= outro_cpf %>
     <script>
       setInterval(function () {
         fetch("<%= responsavel_status_esqueci_path %>", { headers: { Accept: "application/json" } })
@@ -27,8 +32,17 @@
           .then(function (dados) { if (dados.verificado) window.location = "<%= responsavel_esqueci_path %>" })
       }, 3000)
     </script>
+  <% elsif @enviado && !Responsaveis::Confirmacao.reverso? && (@conta&.reset_code_digest.present? || @pedido) %>
+    <p class="portal-lead"><%= PortalResponsavel::PasswordResetsController::AVISO %></p>
+    <%= form_with url: responsavel_verificar_esqueci_path, method: :post, local: true do %>
+      <label for="codigo">Código</label>
+      <input id="codigo" name="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" required>
+      <button type="submit">Confirmar código</button>
+    <% end %>
+    <%= button_to "Enviar outro código", responsavel_reenviar_esqueci_path, method: :post, class: "portal-botao-secundario", form: { data: { turbo: false } } %>
+    <%= outro_cpf %>
   <% else %>
-    <p class="portal-lead">Informe o CPF. Você confirma pelo WhatsApp cadastrado. O professor não participa.</p>
+    <p class="portal-lead">Informe o CPF. O professor não participa.</p>
     <%= form_with url: responsavel_esqueci_path, method: :post, local: true do %>
       <label for="cpf">CPF</label>
       <input id="cpf" name="cpf" type="text" inputmode="numeric" autocomplete="username" required>

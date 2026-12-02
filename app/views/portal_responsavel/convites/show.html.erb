@@ -19,7 +19,7 @@
       <button type="submit">Vincular filho</button>
     <% end %>
     <%= button_to "Informar outro CPF", responsavel_outro_convite_path(@convite.token), method: :post, class: "portal-botao-secundario", form: { data: { turbo: false } } %>
-  <% elsif @convite.codigo_pendente? || (@convite.codigo_texto.present? && @convite.used_at.blank?) %>
+  <% elsif @convite.codigo_pendente? && Responsaveis::Confirmacao.reverso? %>
     <h1>Confirme pelo WhatsApp</h1>
     <p class="portal-lead">Envie esta mensagem do WhatsApp <%= Lira::Phone.formatado(@convite.whatsapp) %> para o número da escola. O código vale 15 minutos.</p>
     <p><strong><%= @convite.codigo_texto %></strong></p>
@@ -39,9 +39,18 @@
           })
       }, 3000)
     </script>
+  <% elsif @convite.codigo_pendente? %>
+    <h1>Confirme o código</h1>
+    <p class="portal-lead">Enviamos um código para <%= Responsaveis::Email.mascarar(@convite.email) %>. Confira também a caixa de spam.</p>
+    <%= form_with url: responsavel_confirmar_convite_path(@convite.token), method: :post, local: true do %>
+      <label for="codigo">Código</label>
+      <input id="codigo" name="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" required>
+      <button type="submit">Confirmar</button>
+    <% end %>
+    <%= button_to "Enviar outro código", responsavel_reenviar_convite_path(@convite.token), method: :post, class: "portal-botao-secundario", form: { data: { turbo: false } } %>
   <% else %>
     <h1>Cadastro do responsável</h1>
-    <p class="portal-lead">Preencha seus dados. Vamos confirmar o WhatsApp com um código antes de criar o vínculo.</p>
+    <p class="portal-lead">Preencha seus dados. Vamos confirmar com um código antes de criar o vínculo.</p>
     <%= form_with url: responsavel_convite_path(@convite.token), method: :post, local: true do %>
       <label for="nome">Nome</label>
       <input id="nome" name="nome" type="text" required value="<%= @convite.nome %>">
@@ -49,8 +58,16 @@
       <label for="cpf">CPF</label>
       <input id="cpf" name="cpf" type="text" inputmode="numeric" required value="<%= @convite.cpf %>">
 
-      <label for="whatsapp">WhatsApp</label>
-      <input id="whatsapp" name="whatsapp" type="tel" required value="<%= @convite.whatsapp %>">
+      <% if Responsaveis::Confirmacao.canal == "whatsapp" %>
+        <label for="whatsapp">WhatsApp</label>
+        <input id="whatsapp" name="whatsapp" type="tel" required value="<%= @convite.whatsapp %>">
+      <% else %>
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="email" required value="<%= @convite.email %>">
+
+        <label for="whatsapp">WhatsApp (opcional)</label>
+        <input id="whatsapp" name="whatsapp" type="tel" value="<%= @convite.whatsapp %>">
+      <% end %>
 
       <label for="parentesco">Parentesco</label>
       <select id="parentesco" name="parentesco" required>

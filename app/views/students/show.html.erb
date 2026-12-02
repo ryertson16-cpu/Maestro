@@ -155,6 +155,7 @@
         <li>
           <%= vinculo.responsavel.nome %>
           · <%= vinculo.parentesco %>
+          · E-mail <%= vinculo.responsavel.email_mascarado.presence || "não informado" %>
           · WhatsApp <%= vinculo.responsavel.whatsapp_formatado.presence || "não informado" %>
           · <%= l(vinculo.created_at.to_date) %>
           · CPF <%= vinculo.responsavel.cpf_mascarado %>

@@ -23,9 +23,13 @@ module Responsaveis
     def receber_dados(params)
       return { erro: "Este convite não está mais válido." } unless @convite.aberto?
 
+      email = params[:email].to_s.squish.downcase
+      numero = Lira::Phone.digits(params[:whatsapp])
+      numero = nil if numero.blank?
       @convite.assign_attributes(
         nome: params[:nome].to_s.squish,
         cpf: params[:cpf].to_s,
+        email: email,
         whatsapp: params[:whatsapp].to_s,
         parentesco: params[:parentesco].to_s
       )
@@ -34,7 +38,12 @@ module Responsaveis
       return { erro: "Informe um CPF válido." } unless Responsavel.cpf_valido?(cpf)
       return { erro: "Escolha o parentesco." } unless ResponsavelAluno::PARENTESCOS.include?(params[:parentesco].to_s)
       return { erro: "Informe o nome." } if params[:nome].to_s.squish.blank?
-      return { erro: "Informe o WhatsApp com DDD." } if Lira::Phone.digits(params[:whatsapp]).length < 10
+      if Responsaveis::Confirmacao.canal == "whatsapp"
+        return { erro: "Informe o WhatsApp com DDD." } if numero.to_s.length < 10
+      else
+        return { erro: "Informe um e-mail válido." } unless Responsaveis::Email.valido?(email)
+        return { erro: "Informe o WhatsApp com DDD." } if numero.present? && numero.length < 10
+      end
 
       existente = Responsavel.find_by(cpf: cpf)
       if existente
@@ -42,7 +51,7 @@ module Responsaveis
           return { erro: "Este responsável já está vinculado a este aluno." }
         end
 
-        @convite.update!(cpf: cpf, nome: params[:nome].to_s.squish, whatsapp: Lira::Phone.digits(params[:whatsapp]), parentesco: params[:parentesco])
+        @convite.update!(cpf: cpf, nome: params[:nome].to_s.squish, email: email.presence, whatsapp: numero, parentesco: params[:parentesco])
         return { pedir_senha: true }
       end
 
@@ -57,11 +66,14 @@ module Responsaveis
       @convite.update!(
         nome: params[:nome].to_s.squish,
         cpf: cpf,
-        whatsapp: Lira::Phone.digits(params[:whatsapp]),
+        email: email.presence,
+        whatsapp: numero,
         parentesco: params[:parentesco],
         password: senha
       )
-      @convite.gerar_codigo!
+      resultado = Responsaveis::Confirmacao.enviar_cadastro(@convite)
+      return resultado if resultado[:erro]
+
       { codigo: true }
     end
 
@@ -93,6 +105,7 @@ module Responsaveis
         conta = Responsavel.create!(
           nome: @convite.nome,
           cpf: @convite.cpf,
+          email: @convite.email,
           whatsapp: @convite.whatsapp,
           password_digest: @convite.password_digest,
           must_change_password: false
