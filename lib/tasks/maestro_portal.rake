@@ -38,12 +38,16 @@ namespace :maestro do
       nomes = [
         "Responsavel Teste Ficticio",
         "Joana Teste Ficticia",
-        "Maria Teste Ficticia"
+        "Maria Teste Ficticia",
+        "Ana Teste Ficticia"
       ]
+      cpfs_de_teste = [ "98765432100" ]
       chaves = nomes.map { |nome| PortalAccounts::Nome.school_key(nome) }
-      responsaveis = Responsavel.order(:nome).to_a.select { |conta| chaves.include?(PortalAccounts::Nome.school_key(conta.nome)) }
+      responsaveis = Responsavel.order(:nome).to_a.select do |conta|
+        chaves.include?(PortalAccounts::Nome.school_key(conta.nome)) || cpfs_de_teste.include?(conta.cpf)
+      end
       sem_vinculo = responsaveis.count { |conta| conta.responsavel_alunos.none? }
-      cpfs = responsaveis.map(&:cpf)
+      cpfs = (responsaveis.map(&:cpf) + cpfs_de_teste).uniq
       convites = GuardianInvitation.includes(portal_account: :students).order(:created_at).select do |convite|
         chaves.include?(PortalAccounts::Nome.school_key(convite.nome)) || cpfs.include?(convite.cpf)
       end

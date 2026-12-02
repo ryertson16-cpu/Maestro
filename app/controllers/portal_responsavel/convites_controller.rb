@@ -33,7 +33,16 @@ class PortalResponsavel::ConvitesController < PortalResponsavel::BaseController
   end
 
   def confirm
-    redirect_to responsavel_convite_path(params[:token]), alert: "Confirme pelo WhatsApp."
+    @convite = convite_aberto
+    return if performed?
+
+    resultado = Responsaveis::Confirmacao.conferir_cadastro(@convite, params[:codigo])
+    if resultado[:ok]
+      redirect_to responsavel_entrar_path(cadastro: "confirmado")
+    else
+      flash.now[:alert] = resultado[:erro]
+      render :show, status: :unprocessable_entity
+    end
   end
 
   def senha
@@ -54,18 +63,19 @@ class PortalResponsavel::ConvitesController < PortalResponsavel::BaseController
     @convite = convite_aberto
     return if performed?
 
-    if @convite.whatsapp.blank?
-      flash.now[:alert] = "Informe o WhatsApp antes de pedir o código."
-      render :show, status: :unprocessable_entity
-      return
-    end
     unless @convite.pode_reenviar?
       flash.now[:alert] = "Espere 60 segundos para enviar outro código."
       render :show, status: :unprocessable_entity
       return
     end
 
-    @convite.gerar_codigo!
+    resultado = Responsaveis::Confirmacao.reenviar_cadastro(@convite)
+    if resultado[:erro]
+      flash.now[:alert] = resultado[:erro]
+      render :show, status: :unprocessable_entity
+      return
+    end
+
     render :show
   end
 
