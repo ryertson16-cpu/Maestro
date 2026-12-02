@@ -14,7 +14,9 @@ Rails.application.routes.draw do
     delete "sair", to: "sessions#destroy", as: :sair
     get "trocar-senha", to: "passwords#edit", as: :trocar_senha
     patch "trocar-senha", to: "passwords#update"
-    post "responsaveis/convites", to: "convites#create", as: :convites_responsavel
+    constraints ->(_request) { Maestro::PortalConfig.responsaveis_ativos? } do
+      post "responsaveis/convites", to: "convites#create", as: :convites_responsavel
+    end
     delete "responsaveis/:id", to: "responsaveis#destroy", as: :responsavel
     root to: "painel#show"
   end
@@ -30,13 +32,15 @@ Rails.application.routes.draw do
     post "esqueci", to: "password_resets#create"
     post "esqueci/reenviar", to: "password_resets#resend", as: :reenviar_esqueci
     post "esqueci/codigo", to: "password_resets#confirm", as: :confirmar_esqueci
-    get "convite/:token/status", to: "convites#status", as: :status_convite
-    get "convite/:token", to: "convites#show", as: :convite
-    post "convite/:token", to: "convites#update"
-    post "convite/:token/codigo", to: "convites#confirm", as: :confirmar_convite
-    post "convite/:token/senha", to: "convites#senha", as: :senha_convite
-    post "convite/:token/reenviar", to: "convites#resend", as: :reenviar_convite
-    post "convite/:token/outro", to: "convites#clear", as: :outro_convite
+    constraints ->(_request) { Maestro::PortalConfig.responsaveis_ativos? } do
+      get "convite/:token/status", to: "convites#status", as: :status_convite
+      get "convite/:token", to: "convites#show", as: :convite
+      post "convite/:token", to: "convites#update"
+      post "convite/:token/codigo", to: "convites#confirm", as: :confirmar_convite
+      post "convite/:token/senha", to: "convites#senha", as: :senha_convite
+      post "convite/:token/reenviar", to: "convites#resend", as: :reenviar_convite
+      post "convite/:token/outro", to: "convites#clear", as: :outro_convite
+    end
     root to: "painel#show"
   end
 

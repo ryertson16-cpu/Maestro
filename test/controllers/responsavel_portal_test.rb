@@ -9,6 +9,7 @@ class ResponsavelPortalTest < ActionDispatch::IntegrationTest
   end
 
   setup do
+    ENV["PORTAL_RESPONSAVEIS_ATIVO"] = "true"
     PortalResponsavel::SessionsController::LIMITE_DE_LOGIN.clear
     @professor = Professor.create!(
       name: "Ana Souza",
@@ -29,6 +30,10 @@ class ResponsavelPortalTest < ActionDispatch::IntegrationTest
     )
     @maria = matricular("Maria José da Silva")
     @pedro = matricular("Pedro Alves")
+  end
+
+  teardown do
+    ENV.delete("PORTAL_RESPONSAVEIS_ATIVO")
   end
 
   test "convite exige senha trocada e ignora conta de outro aluno" do
@@ -197,6 +202,20 @@ class ResponsavelPortalTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'value="mãe" selected'
     assert_no_match(/id="senha"[^>]*value=/, response.body)
     assert_no_match(/id="senha_confirmacao"[^>]*value=/, response.body)
+  end
+
+  test "sem a variavel o convite fica escondido" do
+    ENV.delete("PORTAL_RESPONSAVEIS_ATIVO")
+    entrar_aluno(@maria)
+    trocar_senha
+    get aluno_root_path
+    assert_not_includes response.body, "Cadastrar meu responsável"
+    assert_no_difference "GuardianInvitation.count" do
+      post aluno_convites_responsavel_path
+    end
+    assert_response :not_found
+    get "/responsavel/convite/token-inexistente"
+    assert_response :not_found
   end
 
   test "parentesco outro vira responsavel" do

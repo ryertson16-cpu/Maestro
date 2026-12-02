@@ -22,16 +22,19 @@
     <p>Nenhum responsável cadastrado.</p>
   <% end %>
 
-  <% if current_portal_account.must_change_password? %>
-    <p>Troque sua senha antes de cadastrar um responsável.</p>
-  <% elsif @vinculos_responsavel.size >= GuardianInvitation::LIMITE_RESPONSAVEIS %>
-    <p>Você já tem 4 responsáveis.</p>
-  <% elsif @convites_responsavel.size >= GuardianInvitation::LIMITE_ABERTOS %>
-    <p>Há 3 convites em aberto. Envie um deles ou espere vencer.</p>
-  <% else %>
-    <%= button_to "Cadastrar meu responsável", aluno_convites_responsavel_path, method: :post, form: { data: { turbo: false } } %>
+  <% if Maestro::PortalConfig.responsaveis_ativos? %>
+    <% if current_portal_account.must_change_password? %>
+      <p>Troque sua senha antes de cadastrar um responsável.</p>
+    <% elsif @vinculos_responsavel.size >= GuardianInvitation::LIMITE_RESPONSAVEIS %>
+      <p>Você já tem 4 responsáveis.</p>
+    <% elsif @convites_responsavel.size >= GuardianInvitation::LIMITE_ABERTOS %>
+      <p>Há 3 convites em aberto. Envie um deles ou espere vencer.</p>
+    <% else %>
+      <%= button_to "Cadastrar meu responsável", aluno_convites_responsavel_path, method: :post, form: { data: { turbo: false } } %>
+    <% end %>
   <% end %>
 
+  <% if Maestro::PortalConfig.responsaveis_ativos? %>
   <% @convites_responsavel.each do |convite| %>
     <% link = responsavel_convite_url(convite.token) %>
     <% texto = "Olá! Use este link para se cadastrar como meu responsável no Maestro: #{link}" %>
@@ -41,5 +44,6 @@
       <button type="button" class="portal-botao-secundario" onclick="navigator.clipboard.writeText(this.previousElementSibling.value)">Copiar link</button>
       <a class="portal-botao" href="https://wa.me/?text=<%= ERB::Util.url_encode(texto) %>">Enviar pelo WhatsApp</a>
     </article>
+  <% end %>
   <% end %>
 </section>
