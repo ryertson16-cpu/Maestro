@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_21_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_200000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -69,6 +69,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_150000) do
     t.text "source_text"
     t.string "title", null: false
     t.datetime "updated_at", null: false
+    t.boolean "visible_to_students", default: true, null: false
     t.decimal "weight", precision: 5, scale: 2, default: "1.0", null: false
     t.index ["adapted"], name: "index_activities_on_adapted"
     t.index ["correction_pin"], name: "index_activities_on_correction_pin", unique: true
@@ -137,6 +138,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_150000) do
     t.integer "activity_id", null: false
     t.json "answers", default: {}, null: false
     t.datetime "created_at", null: false
+    t.text "feedback"
     t.boolean "missed_exam", default: false, null: false
     t.integer "professor_id", null: false
     t.decimal "score", precision: 3, scale: 1
@@ -264,6 +266,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_150000) do
     t.datetime "created_at", null: false
     t.integer "grade_level_id", null: false
     t.string "name"
+    t.boolean "portal_ativo", default: false, null: false
     t.integer "professor_id", null: false
     t.integer "school_course_id"
     t.integer "school_year"
@@ -402,6 +405,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_150000) do
     t.index ["professor_id"], name: "index_grade_levels_on_professor_id"
   end
 
+  create_table "guardian_invitations", force: :cascade do |t|
+    t.integer "code_attempts", default: 0, null: false
+    t.string "code_digest"
+    t.datetime "code_sent_at"
+    t.string "codigo_texto"
+    t.string "cpf"
+    t.datetime "created_at", null: false
+    t.datetime "expires_at", null: false
+    t.string "nome"
+    t.string "parentesco"
+    t.string "password_digest"
+    t.integer "portal_account_id", null: false
+    t.string "token", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "used_at"
+    t.string "whatsapp"
+    t.index ["portal_account_id"], name: "index_guardian_invitations_on_portal_account_id"
+    t.index ["token"], name: "index_guardian_invitations_on_token", unique: true
+  end
+
   create_table "lesson_plan_templates", force: :cascade do |t|
     t.text "content"
     t.integer "course_id"
@@ -441,6 +464,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_150000) do
     t.index ["course_id"], name: "index_lessons_on_course_id"
     t.index ["lesson_plan_template_id"], name: "index_lessons_on_lesson_plan_template_id"
     t.index ["professor_id"], name: "index_lessons_on_professor_id"
+  end
+
+  create_table "portal_accounts", force: :cascade do |t|
+    t.boolean "active", default: false, null: false
+    t.boolean "bloqueado", default: false, null: false
+    t.datetime "created_at", null: false
+    t.string "full_name", null: false
+    t.datetime "last_sign_in_at"
+    t.string "last_sign_in_ip"
+    t.string "login_normalizado", null: false
+    t.boolean "must_change_password", default: true, null: false
+    t.string "password_digest", null: false
+    t.string "school_key", default: "", null: false
+    t.integer "session_version", default: 0, null: false
+    t.string "siage_registration"
+    t.datetime "updated_at", null: false
+    t.index ["login_normalizado"], name: "index_portal_accounts_on_login_normalizado"
+    t.index ["school_key", "siage_registration"], name: "index_portal_accounts_on_school_and_siage_registration", unique: true, where: "siage_registration IS NOT NULL AND siage_registration != ''"
+    t.index ["school_key"], name: "index_portal_accounts_on_school_key"
+    t.index ["siage_registration"], name: "index_portal_accounts_on_siage_registration"
+  end
+
+  create_table "portal_acessos", force: :cascade do |t|
+    t.integer "acessavel_id", null: false
+    t.string "acessavel_type", null: false
+    t.datetime "created_at", null: false
+    t.string "ip"
+    t.datetime "updated_at", null: false
+    t.string "user_agent"
+    t.index ["acessavel_type", "acessavel_id"], name: "index_portal_acessos_on_acessavel"
   end
 
   create_table "professor_identities", force: :cascade do |t|
@@ -576,6 +629,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_150000) do
     t.datetime "updated_at", null: false
     t.index ["professor_id", "fired_at"], name: "index_reminders_on_professor_id_and_fired_at"
     t.index ["professor_id", "remind_at"], name: "index_reminders_on_professor_id_and_remind_at"
+  end
+
+  create_table "responsaveis", force: :cascade do |t|
+    t.string "cpf", null: false
+    t.datetime "created_at", null: false
+    t.string "email"
+    t.datetime "last_sign_in_at"
+    t.string "last_sign_in_ip"
+    t.boolean "must_change_password", default: true, null: false
+    t.string "nome", null: false
+    t.string "password_digest", null: false
+    t.integer "reset_attempts", default: 0, null: false
+    t.string "reset_code_digest"
+    t.datetime "reset_code_sent_at"
+    t.string "reset_codigo_texto"
+    t.datetime "reset_verified_at"
+    t.integer "session_version", default: 0, null: false
+    t.string "telefone"
+    t.datetime "updated_at", null: false
+    t.string "whatsapp"
+    t.index ["cpf"], name: "index_responsaveis_on_cpf", unique: true
+  end
+
+  create_table "responsavel_alunos", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "parentesco", null: false
+    t.integer "portal_account_id", null: false
+    t.integer "responsavel_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["portal_account_id"], name: "index_responsavel_alunos_on_portal_account_id"
+    t.index ["responsavel_id", "portal_account_id"], name: "index_responsavel_alunos_on_par", unique: true
+    t.index ["responsavel_id"], name: "index_responsavel_alunos_on_responsavel_id"
   end
 
   create_table "school_calendar_days", force: :cascade do |t|
@@ -863,13 +948,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_150000) do
     t.integer "course_id"
     t.datetime "created_at", null: false
     t.string "name", null: false
+    t.integer "portal_account_id"
+    t.string "portal_link_method"
     t.integer "professor_id", null: false
     t.string "registration_number"
     t.string "series"
+    t.string "siage_registration"
     t.datetime "updated_at", null: false
     t.index ["classroom_id"], name: "index_students_on_classroom_id"
     t.index ["course_id"], name: "index_students_on_course_id"
+    t.index ["portal_account_id"], name: "index_students_on_portal_account_id"
     t.index ["professor_id"], name: "index_students_on_professor_id"
+    t.index ["siage_registration"], name: "index_students_on_siage_registration"
   end
 
   create_table "subscriptions", force: :cascade do |t|
@@ -952,6 +1042,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_150000) do
   add_foreign_key "enrollments", "professors"
   add_foreign_key "enrollments", "students"
   add_foreign_key "grade_levels", "professors"
+  add_foreign_key "guardian_invitations", "portal_accounts"
   add_foreign_key "lesson_plan_templates", "courses"
   add_foreign_key "lesson_plan_templates", "professors"
   add_foreign_key "lessons", "classrooms"
@@ -969,6 +1060,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_150000) do
   add_foreign_key "recovery_grades", "classrooms"
   add_foreign_key "recovery_grades", "professors"
   add_foreign_key "recovery_grades", "students"
+  add_foreign_key "responsavel_alunos", "portal_accounts"
+  add_foreign_key "responsavel_alunos", "responsaveis", column: "responsavel_id"
   add_foreign_key "school_calendar_days", "professors"
   add_foreign_key "school_courses", "professors"
   add_foreign_key "schools", "professors"
@@ -994,6 +1087,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_150000) do
   add_foreign_key "student_occurrences", "students"
   add_foreign_key "students", "classrooms"
   add_foreign_key "students", "courses"
+  add_foreign_key "students", "portal_accounts"
   add_foreign_key "students", "professors"
   add_foreign_key "subscriptions", "professors"
   add_foreign_key "timetable_entries", "classrooms"

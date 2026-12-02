@@ -1,0 +1,162 @@
+require "test_helper"
+
+class PortalAccounts::VincularTest < ActiveSupport::TestCase
+  def load_fixtures(_config = ActiveRecord::Base)
+    {}
+  end
+
+  test "senha inicial ignora particula e acento" do
+    assert_equal "silva", PortalAccounts::Nome.senha_inicial("Maria José da Silva")
+    assert_equal "alves", PortalAccounts::Nome.senha_inicial("Pedro Alves Júnior")
+  end
+
+  test "mesma turma do SIAGE e o mesmo nome viram uma conta" do
+    ana = criar_aluno("Ana", "Maria José da Silva", turma_id: "turma-1")
+    bruno = criar_aluno("Bruno", "Maria Jose da Silva", turma_id: "turma-1")
+
+    assert_equal ana.reload.portal_account_id, bruno.reload.portal_account_id
+    assert_equal "siage_turma", ana.portal_link_method
+    assert_equal "siage_turma", bruno.portal_link_method
+    assert_equal 1, PortalAccount.where(id: ana.portal_account_id).count
+    assert_equal false, ana.portal_account.active
+  end
+
+  test "acento e maiuscula diferentes ainda vinculam" do
+    ana = criar_aluno("Ana", "MARIA JOSÉ DA SILVA", turma_id: "turma-caixa")
+    bruno = criar_aluno("Bruno", "maria jose da silva", turma_id: "turma-caixa")
+
+    assert_equal ana.reload.portal_account_id, bruno.reload.portal_account_id
+    assert_equal "siage_turma", ana.portal_link_method
+  end
+
+  test "nome parecido por prefixo ou palavra em comum fica pendente" do
+    ana = criar_aluno("Ana", "Maria Silva", turma_id: "turma-2")
+    bruno = criar_aluno("Bruno", "Maria Silva Santos", turma_id: "turma-2")
+    carla = criar_aluno("Carla", "João Silva", turma_id: "turma-silva")
+    diego = criar_aluno("Diego", "Maria Silva", turma_id: "turma-silva")
+
+    assert_nil ana.reload.portal_account_id
+    assert_nil bruno.reload.portal_account_id
+    assert_nil carla.reload.portal_account_id
+    assert_nil diego.reload.portal_account_id
+  end
+
+  test "dois homonimos na mesma turma do mesmo professor ficam pendentes" do
+    professor = criar_professor("Ana", "Escola Estadual Modelo")
+    primeiro = montar_aluno(professor, "João Pedro Lima", turma_id: "turma-3")
+    segundo = montar_aluno(professor, "João Pedro Lima", turma_id: "turma-3", sala: primeiro.enrollments.first.classroom)
+
+    PortalAccounts::Vincular.todos!
+    assert_nil primeiro.reload.portal_account_id
+    assert_nil segundo.reload.portal_account_id
+  end
+
+  test "sem SIAGE vincula por escola serie turma e ano" do
+    ana = criar_aluno("Ana", "Carla Souza", turma_id: nil)
+    bruno = criar_aluno("Bruno", "Carla Souza", turma_id: nil)
+
+    assert_equal ana.reload.portal_account_id, bruno.reload.portal_account_id
+    assert_equal "nome_turma", ana.portal_link_method
+  end
+
+  test "troca de ano letivo reaproveita a conta da mesma escola" do
+    ana = criar_aluno("Ana", "Carla Souza Dias", turma_id: nil, ano: 2025, sala_nome: "1ª A")
+    bruno = criar_aluno("Bruno", "Carla Souza Dias", turma_id: nil, ano: 2026, sala_nome: "2ª A")
+
+    assert_equal ana.reload.portal_account_id, bruno.reload.portal_account_id
+    assert_equal "nome_escola", bruno.portal_link_method
+  end
+
+  test "mesmo ano em turmas diferentes nao junta homonimos" do
+    ana = criar_aluno("Ana", "Lucas Ferreira", turma_id: nil, sala_nome: "2ª A")
+    bruno = criar_aluno("Bruno", "Lucas Ferreira", turma_id: nil, sala_nome: "2ª B")
+
+    assert_not_equal ana.reload.portal_account_id, bruno.reload.portal_account_id
+  end
+
+  test "escola com nome diferente nao vincula" do
+    ana = criar_aluno("Ana", "Helena Dias", turma_id: nil)
+    bruno = montar_aluno(criar_professor("Bruno", "Colegio Estadual Centro"), "Helena Dias", turma_id: nil)
+
+    assert ana.reload.portal_account_id
+    assert bruno.reload.portal_account_id
+    assert_not_equal ana.portal_account_id, bruno.portal_account_id
+  end
+
+  test "vinculo manual nao e desfeito" do
+    ana = criar_aluno("Ana", "Paula Nunes", turma_id: "turma-manual")
+    conta = PortalAccounts::Vincular.criar_manual!(ana)
+    bruno = criar_aluno("Bruno", "Paula Nunes", turma_id: "turma-manual")
+    total = PortalAccount.count
+    2.times { PortalAccounts::Vincular.todos! }
+
+    assert_equal total, PortalAccount.count
+    assert_equal conta.id, ana.reload.portal_account_id
+    assert_equal "manual", ana.portal_link_method
+    assert_equal conta.id, bruno.reload.portal_account_id
+  end
+
+  test "rodar o vinculo duas vezes nao cria contas novas" do
+    ana = criar_aluno("Ana", "Rita Gomes", turma_id: "turma-rita")
+    bruno = criar_aluno("Bruno", "Rita Gomes", turma_id: "turma-rita")
+    assert_equal ana.reload.portal_account_id, bruno.reload.portal_account_id
+
+    total = PortalAccount.count
+    2.times { PortalAccounts::Vincular.todos! }
+
+    assert_equal total, PortalAccount.count
+    assert_equal ana.portal_account_id, ana.reload.portal_account_id
+    assert_equal "siage_turma", ana.portal_link_method
+  end
+
+  private
+
+  def criar_professor(nome, escola)
+    professor = Professor.create!(
+      name: nome,
+      email: "#{nome.parameterize}-#{SecureRandom.hex(3)}@maestro.test",
+      password: "password123",
+      password_confirmation: "password123"
+    )
+    School.create!(professor: professor, name: escola)
+    professor
+  end
+
+  def criar_aluno(professor_nome, aluno_nome, turma_id:, ano: Date.current.year, sala_nome: "2ª A")
+    professor = criar_professor(professor_nome, "Escola Estadual Modelo")
+    montar_aluno(professor, aluno_nome, turma_id: turma_id, ano: ano, sala_nome: sala_nome)
+  end
+
+  def montar_aluno(professor, aluno_nome, turma_id:, ano: Date.current.year, sala_nome: "2ª A", sala: nil)
+    grade = professor.grade_levels.find_or_create_by!(name: "2º ano") { |serie| serie.active = true }
+    curso = professor.courses.find_or_create_by!(name: "Matemática") do |course|
+      course.knowledge_area = "matematica"
+      course.active = true
+    end
+    sala ||= professor.classrooms.create!(
+      name: sala_nome,
+      school_year: ano,
+      grade_level: grade,
+      course: curso,
+      active: true
+    )
+    aluno = professor.students.create!(name: aluno_nome)
+    Enrollment.create!(
+      professor: professor,
+      student: aluno,
+      classroom: sala,
+      enrolled_on: Date.current,
+      status: "active"
+    )
+    if turma_id.present? && !professor.siage_classroom_bindings.exists?(siage_turma_id: turma_id)
+      professor.siage_classroom_bindings.create!(
+        classroom: sala,
+        course: curso,
+        siage_turma_id: turma_id,
+        turma_name: sala.name,
+        componente: "Matemática"
+      )
+    end
+    aluno
+  end
+end

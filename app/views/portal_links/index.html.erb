@@ -1,0 +1,50 @@
+<% content_for :title, "Vínculos do portal | Maestro" %>
+
+<div class="page-header">
+  <div>
+    <h1>Vínculos pendentes</h1>
+    <p>Alunos sem conta no portal. A rotina não adivinha quando há mais de um candidato.</p>
+  </div>
+</div>
+
+<% if @escolas_parecidas.any? %>
+  <section class="card" style="margin-bottom: 16px;">
+    <h2>Nomes de escola parecidos</h2>
+    <p>
+      A sua escola está como <strong><%= current_professor.school&.name %></strong>.
+      Estes cadastros de outros professores são parecidos e não entram no mesmo vínculo automático:
+    </p>
+    <ul>
+      <% @escolas_parecidas.each do |nome| %>
+        <li><%= nome %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<% if @pendentes.empty? %>
+  <p>Nenhum aluno seu está sem conta.</p>
+<% else %>
+  <% @pendentes.each do |aluno| %>
+    <section class="card" style="margin-bottom: 12px;">
+      <h2><%= aluno.name %></h2>
+      <%= button_to "Criar conta nova",
+                    create_account_portal_link_path(aluno),
+                    method: :post,
+                    class: "button button-secondary" %>
+      <% if @candidatas[aluno.id].any? %>
+        <%= form_with url: attach_portal_link_path(aluno), method: :post, local: true do %>
+          <label>Usar uma conta que já existe com este nome</label>
+          <select name="portal_account_id">
+            <% @candidatas[aluno.id].each do |conta| %>
+              <option value="<%= conta.id %>">
+                <%= conta.full_name %> · <%= conta.escolas.join(", ").presence || "sem escola" %>
+              </option>
+            <% end %>
+          </select>
+          <%= submit_tag "Vincular", class: "button button-primary" %>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+<% end %>

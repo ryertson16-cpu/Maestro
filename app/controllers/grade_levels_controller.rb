@@ -159,6 +159,7 @@ class GradeLevelsController < ApplicationController
         submission.professor = current_professor
         submission.submitted_on = attributes[:submitted_on].presence
         submission.score = NumericScore.parse(attributes[:score])
+        submission.feedback = attributes[:feedback].to_s.strip.presence
         submission.save!
 
         next unless activity.recovery_eligible?

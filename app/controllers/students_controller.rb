@@ -1,7 +1,7 @@
 class StudentsController < ApplicationController
   before_action :authenticate_professor!
   before_action :set_student,
-                only: %i[show report edit update destroy]
+                only: %i[show report edit update destroy reset_portal_password block_portal unblock_portal]
 
   def index
     @classrooms = current_professor
@@ -133,6 +133,35 @@ class StudentsController < ApplicationController
 
     load_form_options
     render :new, status: :unprocessable_entity
+  end
+
+  def reset_portal_password
+    conta = @student.portal_account || PortalAccounts::Vincular.criar_manual!(@student)
+    conta.resetar_senha_inicial!
+    redirect_to student_path(@student),
+                notice: "Senha do portal voltou a ser o último sobrenome. O aluno troca essa senha no primeiro acesso."
+  end
+
+  def block_portal
+    conta = @student.portal_account
+    if conta.blank?
+      redirect_to student_path(@student), alert: "Este aluno ainda não tem conta no portal."
+      return
+    end
+
+    PortalAccounts::Acesso.bloquear!(conta)
+    redirect_to student_path(@student), notice: "Acesso ao portal bloqueado para este aluno."
+  end
+
+  def unblock_portal
+    conta = @student.portal_account
+    if conta.blank?
+      redirect_to student_path(@student), alert: "Este aluno ainda não tem conta no portal."
+      return
+    end
+
+    PortalAccounts::Acesso.desbloquear!(conta)
+    redirect_to student_path(@student), notice: "Bloqueio individual removido. O aluno entra se a turma estiver com o portal ativo."
   end
 
   def edit

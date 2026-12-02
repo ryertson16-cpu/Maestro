@@ -68,6 +68,13 @@ class Classroom < ApplicationRecord
   validate :school_course_belongs_to_professor
   validate :course_belongs_to_professor
 
+  def nome_da_disciplina
+    nomes = []
+    nomes << course.name if course&.name.present?
+    nomes.concat(school_course.courses.map(&:name)) if school_course
+    nomes.compact_blank.uniq.join(", ").presence || "Disciplina da turma"
+  end
+
   def bimester_setting_for(number)
     bimester_settings.find_or_initialize_by(bimester: number)
   end

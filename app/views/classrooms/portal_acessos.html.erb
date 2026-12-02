@@ -1,0 +1,27 @@
+<section class="portal-card portal-impressao-card">
+  <p class="portal-lead">Maestro · Portal do aluno</p>
+  <h1><%= @classroom.name %></h1>
+  <p>
+    <%= @classroom.nome_da_disciplina %>
+    · <%= @classroom.grade_level&.name %>
+    · <%= @classroom.school_year %>
+  </p>
+  <button type="button" class="portal-imprimir" onclick="window.print()">Imprimir</button>
+
+  <% if @enrollments.empty? %>
+    <p>Nenhum aluno ativo nesta turma.</p>
+  <% else %>
+    <ul class="portal-acessos">
+      <% @enrollments.each do |matricula| %>
+        <li>
+          <strong><%= matricula.student.name %></strong>
+          <% if matricula.student.portal_account&.bloqueado? %>
+            <span>Acesso bloqueado pelo professor.</span>
+          <% end %>
+          <span>Endereço: <%= aluno_entrar_url %></span>
+          <span>Senha inicial: seu último sobrenome; você deverá trocá-la no primeiro acesso.</span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

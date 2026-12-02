@@ -1,6 +1,6 @@
 class ClassroomsController < ApplicationController
   before_action :authenticate_professor!
-  before_action :set_classroom, only: %i[show edit update destroy report]
+  before_action :set_classroom, only: %i[show edit update destroy report ativar_portal desativar_portal portal_acessos]
 
   def index
     @classrooms = current_professor
@@ -31,6 +31,25 @@ class ClassroomsController < ApplicationController
               filename: "relacao-alunos-#{@classroom.name.to_s.parameterize}.pdf",
               type: "application/pdf",
               disposition: "attachment"
+  end
+
+  def ativar_portal
+    PortalAccounts::Acesso.liberar_turma!(@classroom)
+    redirect_to classroom_path(@classroom), notice: "Portal ativado para os alunos desta turma."
+  end
+
+  def desativar_portal
+    PortalAccounts::Acesso.desativar_turma!(@classroom)
+    redirect_to classroom_path(@classroom), notice: "Portal desativado. Os alunos deixam de ver os dados desta turma."
+  end
+
+  def portal_acessos
+    @enrollments = @classroom.enrollments
+                             .where(status: "active")
+                             .includes(student: :portal_account, classroom: [ :course, { school_course: :courses } ])
+                             .joins(:student)
+                             .order("students.name")
+    render layout: "portal_impressao"
   end
 
   def show

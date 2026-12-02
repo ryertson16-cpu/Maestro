@@ -7,6 +7,10 @@ module ApplicationHelper
     Questions::PromptText.plain(text)
   end
 
+  def plural_portal(quantidade, singular, plural)
+    "#{quantidade} #{quantidade == 1 ? singular : plural}"
+  end
+
   def maestro_toasts
     toasts = []
     recap = maestro_recap_toast

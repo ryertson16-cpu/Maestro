@@ -229,6 +229,11 @@
             <%= activity_form.label :due_date, "Data de entrega" %>
             <%= activity_form.date_field :due_date %>
           </div>
+
+          <div class="form-field form-field-wide">
+            <%= activity_form.label :visible_to_students, "Mostrar no portal do aluno" %>
+            <%= activity_form.check_box :visible_to_students, checked: activity_form.object.visible_to_students != false %>
+          </div>
         </div>
 
         <details class="lesson-activity-more">

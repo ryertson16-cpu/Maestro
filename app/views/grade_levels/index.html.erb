@@ -454,6 +454,7 @@
               <th>Aluno</th>
               <th>Situação</th>
               <th>Nota</th>
+              <th>Recado</th>
               <% if @activity.recovery_eligible? %>
                 <th>REC</th>
               <% end %>
@@ -484,6 +485,14 @@
                         max: 10,
                         step: 0.1,
                         placeholder: "—",
+                        class: "activity-submission-score"
+                      ) %>
+                </td>
+                <td>
+                  <%= text_field_tag(
+                        "submissions[#{student.id}][feedback]",
+                        submission&.feedback,
+                        placeholder: "Opcional",
                         class: "activity-submission-score"
                       ) %>
                 </td>

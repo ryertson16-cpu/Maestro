@@ -1,0 +1,20 @@
+<% content_for :title, "Entrar | Portal do responsável" %>
+
+<section class="portal-card">
+  <h1>Portal do responsável</h1>
+  <p class="portal-lead">Entre com o seu CPF e a senha que você criou no cadastro.</p>
+  <% if params[:cadastro] == "confirmado" %>
+    <p class="portal-aviso portal-ok">Cadastro confirmado.</p>
+  <% end %>
+
+  <%= form_with url: responsavel_entrar_path, method: :post, local: true do %>
+    <label for="cpf">CPF</label>
+    <input id="cpf" name="cpf" type="text" inputmode="numeric" autocomplete="username" required value="<%= params[:cpf] %>">
+
+    <label for="senha">Senha</label>
+    <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+
+    <button type="submit">Entrar</button>
+  <% end %>
+  <p class="portal-lead"><%= link_to "Esqueci a senha", responsavel_esqueci_path %></p>
+</section>

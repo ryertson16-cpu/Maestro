@@ -8,6 +8,49 @@ Rails.application.routes.draw do
       to: "active_storage_database#update",
       as: :update_rails_database_service
 
+  namespace :aluno do
+    get "entrar", to: "sessions#new", as: :entrar
+    post "entrar", to: "sessions#create"
+    delete "sair", to: "sessions#destroy", as: :sair
+    get "trocar-senha", to: "passwords#edit", as: :trocar_senha
+    patch "trocar-senha", to: "passwords#update"
+    constraints ->(_request) { Maestro::PortalConfig.responsaveis_ativos? } do
+      post "responsaveis/convites", to: "convites#create", as: :convites_responsavel
+    end
+    delete "responsaveis/:id", to: "responsaveis#destroy", as: :responsavel
+    root to: "painel#show"
+  end
+
+  namespace :responsavel, module: :portal_responsavel do
+    get "entrar", to: "sessions#new", as: :entrar
+    post "entrar", to: "sessions#create"
+    delete "sair", to: "sessions#destroy", as: :sair
+    get "trocar-senha", to: "passwords#edit", as: :trocar_senha
+    patch "trocar-senha", to: "passwords#update"
+    get "esqueci/status", to: "password_resets#status", as: :status_esqueci
+    get "esqueci", to: "password_resets#new", as: :esqueci
+    post "esqueci", to: "password_resets#create"
+    post "esqueci/reenviar", to: "password_resets#resend", as: :reenviar_esqueci
+    post "esqueci/codigo", to: "password_resets#confirm", as: :confirmar_esqueci
+    constraints ->(_request) { Maestro::PortalConfig.responsaveis_ativos? } do
+      get "convite/:token/status", to: "convites#status", as: :status_convite
+      get "convite/:token", to: "convites#show", as: :convite
+      post "convite/:token", to: "convites#update"
+      post "convite/:token/codigo", to: "convites#confirm", as: :confirmar_convite
+      post "convite/:token/senha", to: "convites#senha", as: :senha_convite
+      post "convite/:token/reenviar", to: "convites#resend", as: :reenviar_convite
+      post "convite/:token/outro", to: "convites#clear", as: :outro_convite
+    end
+    root to: "painel#show"
+  end
+
+  resources :portal_links, path: "vinculos-pendentes", only: :index do
+    member do
+      post :create_account
+      post :attach
+    end
+  end
+
   devise_for :professors,
              controllers: {
                sessions: "professors/sessions",
@@ -106,16 +149,23 @@ Rails.application.routes.draw do
   resources :classrooms do
     member do
       get :report, defaults: { format: :pdf }
+      post :ativar_portal
+      post :desativar_portal
+      get :portal_acessos
     end
   end
 
   resources :students do
     member do
       get :report, defaults: { format: :pdf }
+      post :reset_portal_password
+      post :block_portal
+      post :unblock_portal
     end
     resources :occurrences,
               controller: "student_occurrences",
               only: %i[create destroy]
+    resources :responsaveis, only: :destroy
   end
 
   get "/activity_tracker",
