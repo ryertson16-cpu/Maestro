@@ -57,6 +57,8 @@ class ResponsavelEmailTest < ActionDispatch::IntegrationTest
 
     post responsavel_confirmar_convite_path(@convite.token), params: { codigo: codigo }
     assert_redirected_to responsavel_entrar_path(cadastro: "confirmado")
+    follow_redirect!
+    assert_equal 1, response.body.scan("Cadastro confirmado.").size
     conta = Responsavel.find_by!(cpf: "52998224725")
     assert_equal "joana@gmail.com", conta.email
     assert_equal @maria.portal_account_id, conta.portal_account_ids.sole
@@ -122,8 +124,8 @@ class ResponsavelEmailTest < ActionDispatch::IntegrationTest
     post responsavel_esqueci_path, params: { cpf: "529.982.247-25" }
     assert_redirected_to responsavel_esqueci_path
     follow_redirect!
-    assert_includes response.body, PortalResponsavel::PasswordResetsController::AVISO
-    assert_includes inexistente, PortalResponsavel::PasswordResetsController::AVISO
+    assert_equal 1, response.body.scan(PortalResponsavel::PasswordResetsController::AVISO).size
+    assert_equal 1, inexistente.scan(PortalResponsavel::PasswordResetsController::AVISO).size
     assert_not_includes response.body, "joana@gmail.com"
     digest = Responsavel.find_by!(cpf: "52998224725").reset_code_digest
     get responsavel_esqueci_path
@@ -136,6 +138,55 @@ class ResponsavelEmailTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Escolha a nova senha"
     post responsavel_confirmar_esqueci_path, params: { senha: "nova123", senha_confirmacao: "nova123" }
     assert_redirected_to responsavel_entrar_path
+  end
+
+  test "outro cpf desfaz o pedido e o codigo certo troca a senha" do
+    cadastrar_joana
+    inicio = Time.current
+
+    travel_to inicio do
+      post responsavel_esqueci_path, params: { cpf: "00000000000" }
+      follow_redirect!
+      assert_includes response.body, "Usar outro CPF"
+      assert_select "input#codigo"
+
+      get responsavel_outro_esqueci_path
+      assert_redirected_to responsavel_esqueci_path
+      follow_redirect!
+      assert_select "input#cpf"
+      assert_select "input#codigo", count: 0
+
+      post responsavel_esqueci_path, params: { cpf: "529.982.247-25" }
+      follow_redirect!
+    end
+    codigo = ActionMailer::Base.deliveries.last.subject[/\d{6}/]
+    post responsavel_verificar_esqueci_path, params: { codigo: codigo }
+    follow_redirect!
+    assert_includes response.body, "Escolha a nova senha"
+    post responsavel_confirmar_esqueci_path, params: { senha: "nova123", senha_confirmacao: "nova123" }
+    assert_redirected_to responsavel_entrar_path
+
+    post responsavel_entrar_path, params: { cpf: "529.982.247-25", senha: "nova123" }
+    assert_redirected_to responsavel_root_path
+  end
+
+  test "o pedido de senha expira em 15 minutos sem gerar outro codigo" do
+    cadastrar_joana
+    inicio = Time.current
+    travel_to inicio do
+      post responsavel_esqueci_path, params: { cpf: "529.982.247-25" }
+      follow_redirect!
+    end
+    digest = Responsavel.find_by!(cpf: "52998224725").reset_code_digest
+    enviados = ActionMailer::Base.deliveries.size
+
+    travel_to inicio + 16.minutes do
+      get responsavel_esqueci_path
+      assert_select "input#cpf"
+      assert_select "input#codigo", count: 0
+    end
+    assert_equal digest, Responsavel.find_by!(cpf: "52998224725").reset_code_digest
+    assert_equal enviados, ActionMailer::Base.deliveries.size
   end
 
   test "producao nao grava o codigo e mascara o e-mail" do
@@ -168,6 +219,14 @@ class ResponsavelEmailTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def cadastrar_joana
+    abrir_convite
+    post responsavel_convite_path(@convite.token), params: dados
+    codigo = ActionMailer::Base.deliveries.last.subject[/\d{6}/]
+    post responsavel_confirmar_convite_path(@convite.token), params: { codigo: codigo }
+    assert_redirected_to responsavel_entrar_path(cadastro: "confirmado")
+  end
 
   def abrir_convite
     post aluno_entrar_path, params: { nome: @maria.name, senha: "silva" }

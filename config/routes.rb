@@ -28,6 +28,7 @@ Rails.application.routes.draw do
     get "trocar-senha", to: "passwords#edit", as: :trocar_senha
     patch "trocar-senha", to: "passwords#update"
     get "esqueci/status", to: "password_resets#status", as: :status_esqueci
+    get "esqueci/outro", to: "password_resets#outro", as: :outro_esqueci
     get "esqueci", to: "password_resets#new", as: :esqueci
     post "esqueci", to: "password_resets#create"
     post "esqueci/reenviar", to: "password_resets#resend", as: :reenviar_esqueci

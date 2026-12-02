@@ -111,6 +111,33 @@ class PortalAccounts::VincularTest < ActiveSupport::TestCase
     assert_not sala.reload.portal_ativo?
   end
 
+  test "nenhuma rotina automatica liga o portal da turma" do
+    aluno = criar_aluno("Ana", "Helena Prado", turma_id: "turma-portal-off")
+    sala = aluno.enrollments.first.classroom
+    assert_not sala.portal_ativo?
+
+    PortalAccounts::Vincular.para_turma!(sala)
+    PortalAccounts::Vincular.todos!
+    require "rake"
+    Rails.application.load_tasks unless Rake::Task.task_defined?("maestro:portal:vincular_alunos")
+    Rake::Task["maestro:portal:vincular_alunos"].reenable
+    Rake::Task["maestro:portal:vincular_alunos"].invoke
+
+    assert_not sala.reload.portal_ativo?
+    assert_equal 0, Classroom.where(portal_ativo: true).count
+    assert_not aluno.reload.portal_account.active?
+
+    raiz = Rails.root.to_s
+    arquivos = Dir[Rails.root.join("{app,lib,bin,db}/**/*.{rb,rake,sh}")]
+    escritores = arquivos.filter_map do |caminho|
+      grava = File.readlines(caminho).any? { |linha| linha.match?(/portal_ativo:\s*true|portal_ativo\s*=\s*true/) && !linha.match?(/\bwhere\b/) }
+      relacao(caminho, raiz) if grava
+    end
+    chamadas = arquivos.filter_map { |caminho| relacao(caminho, raiz) if File.read(caminho).include?("liberar_turma!") }
+    assert_equal [ "app/services/portal_accounts/acesso.rb" ], escritores.sort
+    assert_equal [ "app/controllers/classrooms_controller.rb", "app/services/portal_accounts/acesso.rb" ], chamadas.sort
+  end
+
   test "a build vincula depois da migracao e segue se o vinculo falhar" do
     script = Rails.root.join("bin/render-build.sh").read
     prepare = script.index("db:prepare")
@@ -120,6 +147,8 @@ class PortalAccounts::VincularTest < ActiveSupport::TestCase
     assert_operator prepare, :<, vinculo
     assert_match(/if ! bin\/rails maestro:portal:vincular_alunos; then/, script)
     assert_match(/O deploy segue sem ele/, script)
+    assert_not_includes script, "liberar_turma"
+    assert_not_includes script, "portal_ativo"
     assert system("bash", "-c", "set -o errexit; false || echo aviso >&2")
   end
 
@@ -137,6 +166,10 @@ class PortalAccounts::VincularTest < ActiveSupport::TestCase
   end
 
   private
+
+  def relacao(caminho, raiz)
+    caminho.delete_prefix("#{raiz}/")
+  end
 
   def criar_professor(nome, escola)
     professor = Professor.create!(

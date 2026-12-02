@@ -38,7 +38,7 @@ class PortalResponsavel::ConvitesController < PortalResponsavel::BaseController
 
     resultado = Responsaveis::Confirmacao.conferir_cadastro(@convite, params[:codigo])
     if resultado[:ok]
-      redirect_to responsavel_entrar_path(cadastro: "confirmado"), notice: "Cadastro confirmado."
+      redirect_to responsavel_entrar_path(cadastro: "confirmado")
     else
       flash.now[:alert] = resultado[:erro]
       render :show, status: :unprocessable_entity
