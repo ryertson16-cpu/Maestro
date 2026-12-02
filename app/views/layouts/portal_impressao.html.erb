@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <title>Acessos do portal — <%= @classroom.name %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= stylesheet_link_tag "portal", "data-turbo-track": "reload" %>
+  </head>
+  <body class="portal portal-impressao">
+    <%= yield %>
+  </body>
+</html>

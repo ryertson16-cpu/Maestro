@@ -42,7 +42,16 @@ class Enrollment < ApplicationRecord
   validate :student_belongs_to_professor
   validate :classroom_belongs_to_professor
 
+  after_commit :vincular_aluno_ao_portal, on: %i[create update]
+
   private
+
+  def vincular_aluno_ao_portal
+    return if student_id.blank?
+
+    PortalAccounts::Vincular.call(student)
+    PortalAccounts::Acesso.liberar_conta_se_turma_ativa!(student.reload)
+  end
 
   def student_belongs_to_professor
     return if student.blank? || professor.blank?

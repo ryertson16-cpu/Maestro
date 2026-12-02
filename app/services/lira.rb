@@ -102,6 +102,10 @@ module Lira
     ENV["LIRA_WHATSAPP_APP_SECRET"].presence
   end
 
+  def whatsapp_number
+    ENV["LIRA_WHATSAPP_NUMBER"].to_s.gsub(/\D/, "").presence
+  end
+
   def whatsapp_enabled?
     whatsapp_token.present? && whatsapp_phone_number_id.present?
   end

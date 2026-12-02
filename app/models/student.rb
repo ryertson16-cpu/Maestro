@@ -1,5 +1,6 @@
 class Student < ApplicationRecord
   belongs_to :professor
+  belongs_to :portal_account, optional: true
 
   has_many :enrollments, dependent: :restrict_with_error
   has_many :classrooms, through: :enrollments
@@ -36,6 +37,8 @@ class Student < ApplicationRecord
   validate :course_belongs_to_professor
   validate :legacy_classroom_belongs_to_professor
 
+  after_commit :vincular_conta_do_portal, on: %i[create update]
+
   def destroy_with_history!
     transaction do
       ActivityExamAssignment.where(student_id: id).delete_all
@@ -60,6 +63,10 @@ class Student < ApplicationRecord
   end
 
   private
+
+  def vincular_conta_do_portal
+    PortalAccounts::Vincular.call(self)
+  end
 
   def course_belongs_to_professor
     return if course.blank? || professor.blank?

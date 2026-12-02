@@ -1,0 +1,22 @@
+<% content_for :title, "Portal do responsável" %>
+
+<section class="portal-card">
+  <h1><%= current_responsavel.nome %></h1>
+  <% if @filhos.empty? %>
+    <p>Nenhum filho com o portal ativo.</p>
+  <% elsif @filhos.size > 1 %>
+    <%= form_with url: responsavel_root_path, method: :get, local: true do %>
+      <label for="filho">Filho</label>
+      <select id="filho" name="filho">
+        <% @filhos.each do |filho| %>
+          <option value="<%= filho.id %>" <%= "selected" if filho == @conta %>><%= filho.full_name %></option>
+        <% end %>
+      </select>
+      <button type="submit">Ver</button>
+    <% end %>
+  <% end %>
+</section>
+
+<% if @conta && @resumo %>
+  <%= render "aluno/painel/conteudo", conta: @conta, resumo: @resumo %>
+<% end %>

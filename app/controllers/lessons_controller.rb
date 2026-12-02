@@ -361,6 +361,7 @@ class LessonsController < ApplicationController
         :activity_type,
         :maximum_score,
         :due_date,
+        :visible_to_students,
         :description,
         :instructions,
         :_destroy

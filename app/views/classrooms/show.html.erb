@@ -141,6 +141,36 @@
   </article>
 
   <article class="data-card classroom-hub-panel">
+    <span class="section-eyebrow">Portal do aluno</span>
+    <h2>Acesso dos alunos</h2>
+    <p>
+      <% if @classroom.portal_ativo? %>
+        O portal desta turma está ativo. Desativar esconde frequência, notas e atividades na hora.
+      <% else %>
+        Os alunos ainda não entram. Ativar libera as contas desta turma, menos as que você bloqueou uma a uma.
+      <% end %>
+    </p>
+    <div class="classroom-show-actions">
+      <% if @classroom.portal_ativo? %>
+        <%= button_to "Desativar portal",
+                      desativar_portal_classroom_path(@classroom),
+                      method: :post,
+                      class: "button button-secondary" %>
+      <% else %>
+        <%= button_to "Ativar portal",
+                      ativar_portal_classroom_path(@classroom),
+                      method: :post,
+                      class: "button button-primary" %>
+      <% end %>
+      <%= link_to "Imprimir acessos",
+                  portal_acessos_classroom_path(@classroom),
+                  class: "button button-secondary",
+                  target: "_blank",
+                  rel: "noopener" %>
+    </div>
+  </article>
+
+  <article class="data-card classroom-hub-panel">
     <span class="section-eyebrow">Cadastro</span>
     <h2>Dados da turma</h2>
     <p>Nome, turno, curso e situação.</p>

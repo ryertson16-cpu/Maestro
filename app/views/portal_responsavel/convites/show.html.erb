@@ -1,0 +1,72 @@
+<% content_for :title, "Convite do responsável" %>
+
+<section class="portal-card">
+  <% if @convite.blank? %>
+    <h1>Convite inválido</h1>
+    <p>Este link não existe.</p>
+  <% elsif @convite.used_at.present? %>
+    <h1>Convite já usado</h1>
+    <p>Este link já confirmou um responsável. Peça outro convite ao aluno.</p>
+  <% elsif !@convite.expires_at.future? %>
+    <h1>Convite expirado</h1>
+    <p>Este link venceu. Peça outro convite ao aluno.</p>
+  <% elsif @pedir_senha %>
+    <h1>Esta conta já existe</h1>
+    <p class="portal-lead">Digite a senha deste CPF para vincular o novo filho. O professor não participa.</p>
+    <%= form_with url: responsavel_senha_convite_path(@convite.token), method: :post, local: true do %>
+      <label for="senha_conta">Senha da conta</label>
+      <input id="senha_conta" name="senha_conta" type="password" autocomplete="current-password" required>
+      <button type="submit">Vincular filho</button>
+    <% end %>
+    <%= button_to "Informar outro CPF", responsavel_outro_convite_path(@convite.token), method: :post, class: "portal-botao-secundario", form: { data: { turbo: false } } %>
+  <% elsif @convite.codigo_pendente? || (@convite.codigo_texto.present? && @convite.used_at.blank?) %>
+    <h1>Confirme pelo WhatsApp</h1>
+    <p class="portal-lead">Envie esta mensagem do WhatsApp <%= Lira::Phone.formatado(@convite.whatsapp) %> para o número da escola. O código vale 15 minutos.</p>
+    <p><strong><%= @convite.codigo_texto %></strong></p>
+    <input type="text" readonly value="<%= @convite.codigo_texto %>" aria-label="Texto para copiar">
+    <% if Lira.whatsapp_number.present? %>
+      <a class="portal-botao" href="https://wa.me/<%= Lira.whatsapp_number %>?text=<%= ERB::Util.url_encode(@convite.codigo_texto) %>">Confirmar pelo WhatsApp</a>
+    <% else %>
+      <p>O link do WhatsApp depende do número da Lira. Copie o texto acima e envie para o número da escola.</p>
+    <% end %>
+    <%= button_to "Gerar outro código", responsavel_reenviar_convite_path(@convite.token), method: :post, class: "portal-botao-secundario", form: { data: { turbo: false } } %>
+    <script>
+      setInterval(function () {
+        fetch("<%= responsavel_status_convite_path(@convite.token) %>", { headers: { Accept: "application/json" } })
+          .then(function (resposta) { return resposta.json() })
+          .then(function (dados) {
+            if (dados.confirmado) window.location = "<%= responsavel_entrar_path(cadastro: "confirmado") %>"
+          })
+      }, 3000)
+    </script>
+  <% else %>
+    <h1>Cadastro do responsável</h1>
+    <p class="portal-lead">Preencha seus dados. Vamos confirmar o WhatsApp com um código antes de criar o vínculo.</p>
+    <%= form_with url: responsavel_convite_path(@convite.token), method: :post, local: true do %>
+      <label for="nome">Nome</label>
+      <input id="nome" name="nome" type="text" required value="<%= @convite.nome %>">
+
+      <label for="cpf">CPF</label>
+      <input id="cpf" name="cpf" type="text" inputmode="numeric" required value="<%= @convite.cpf %>">
+
+      <label for="whatsapp">WhatsApp</label>
+      <input id="whatsapp" name="whatsapp" type="tel" required value="<%= @convite.whatsapp %>">
+
+      <label for="parentesco">Parentesco</label>
+      <select id="parentesco" name="parentesco" required>
+        <option value="">Selecione</option>
+        <% ResponsavelAluno::PARENTESCOS.each do |parentesco| %>
+          <option value="<%= parentesco %>" <%= "selected" if @convite.parentesco == parentesco %>><%= parentesco %></option>
+        <% end %>
+      </select>
+
+      <label for="senha">Senha</label>
+      <input id="senha" name="senha" type="password" autocomplete="new-password" required minlength="6">
+
+      <label for="senha_confirmacao">Confirme a senha</label>
+      <input id="senha_confirmacao" name="senha_confirmacao" type="password" autocomplete="new-password" required minlength="6">
+
+      <button type="submit">Continuar</button>
+    <% end %>
+  <% end %>
+</section>

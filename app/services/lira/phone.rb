@@ -28,6 +28,18 @@ module Lira
       set.uniq
     end
 
+    def formatado(value)
+      numero = digits(value)
+      numero = numero.sub(/\A55/, "") if numero.start_with?("55") && numero.length > 11
+      if numero.length == 11
+        "(#{numero[0, 2]}) #{numero[2, 5]}-#{numero[7, 4]}"
+      elsif numero.length == 10
+        "(#{numero[0, 2]}) #{numero[2, 4]}-#{numero[6, 4]}"
+      else
+        value.presence
+      end
+    end
+
     def e164(value)
       number = digits(value)
       return if number.blank?

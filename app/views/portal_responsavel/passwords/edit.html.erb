@@ -1,0 +1,16 @@
+<% content_for :title, "Trocar senha | Portal do responsável" %>
+
+<section class="portal-card">
+  <h1>Troque sua senha</h1>
+  <p class="portal-lead">A senha inicial foi gerada pela escola. Escolha outra antes de ver os dados.</p>
+
+  <%= form_with url: responsavel_trocar_senha_path, method: :patch, local: true do %>
+    <label for="senha">Nova senha</label>
+    <input id="senha" name="senha" type="password" autocomplete="new-password" required minlength="6">
+
+    <label for="senha_confirmacao">Confirme a senha</label>
+    <input id="senha_confirmacao" name="senha_confirmacao" type="password" autocomplete="new-password" required minlength="6">
+
+    <button type="submit">Salvar senha</button>
+  <% end %>
+</section>

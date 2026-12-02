@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <title><%= content_for(:title) || "Portal do aluno" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+    <%= stylesheet_link_tag "portal", "data-turbo-track": "reload" %>
+  </head>
+  <body class="portal">
+    <header class="portal-bar">
+      <strong>Maestro</strong>
+      <% if controller_path.start_with?("portal_responsavel/") && current_responsavel %>
+        <%= button_to "Sair", responsavel_sair_path, method: :delete, class: "portal-sair" %>
+      <% elsif controller_path.start_with?("aluno/") && current_portal_account %>
+        <%= button_to "Sair", aluno_sair_path, method: :delete, class: "portal-sair" %>
+      <% end %>
+    </header>
+    <main class="portal-main">
+      <% if notice.present? %>
+        <p class="portal-aviso portal-ok"><%= notice %></p>
+      <% end %>
+      <% if alert.present? %>
+        <p class="portal-aviso"><%= alert %></p>
+      <% end %>
+      <%= yield %>
+    </main>
+  </body>
+</html>

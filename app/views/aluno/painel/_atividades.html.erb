@@ -1,0 +1,28 @@
+<% if itens.empty? %>
+  <p>Nenhuma.</p>
+<% else %>
+  <ul class="portal-lista">
+    <% itens.each do |item| %>
+      <% atividade = item[:atividade] %>
+      <% entrega = item[:entrega] %>
+      <li>
+        <strong><%= atividade.title %></strong>
+        <span>
+          <%= item[:matricula].classroom.nome_da_disciplina %>
+          · prazo <%= l(atividade.due_date) %>
+          <% if modo == :entregue && NumericScore.recorded?(entrega&.score) %>
+            · nota <%= number_with_precision(entrega.score, precision: 1, separator: ",") %>
+          <% end %>
+          <% if modo == :entregue && entrega&.submitted_on.blank? %>
+            · não entregue
+          <% elsif modo == :entregue && entrega.submitted_on > atividade.due_date %>
+            · entregue fora do prazo
+          <% end %>
+        </span>
+        <% if modo == :entregue && entrega&.feedback.present? %>
+          <span><%= entrega.feedback %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
