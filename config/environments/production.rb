@@ -99,14 +99,20 @@ Rails.application.configure do
     config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
   end
 
-  # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
-  # config.action_mailer.smtp_settings = {
-  #   user_name: Rails.application.credentials.dig(:smtp, :user_name),
-  #   password: Rails.application.credentials.dig(:smtp, :password),
-  #   address: "smtp.example.com",
-  #   port: 587,
-  #   authentication: :plain
-  # }
+  porta_smtp = ENV.fetch("RESEND_SMTP_PORT", "587").to_i
+  config.action_mailer.raise_delivery_errors = true
+  config.action_mailer.delivery_method = :smtp
+  config.action_mailer.logger = nil
+  config.action_mailer.smtp_settings = {
+    address: "smtp.resend.com",
+    port: porta_smtp,
+    domain: "cadernomaestro.com.br",
+    user_name: "resend",
+    password: ENV["RESEND_API_KEY"],
+    authentication: :plain,
+    enable_starttls_auto: porta_smtp != 465,
+    tls: porta_smtp == 465
+  }
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).

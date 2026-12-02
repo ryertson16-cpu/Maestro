@@ -1,4 +1,4 @@
 class ApplicationMailer < ActionMailer::Base
-  default from: "Maestro <nao-responda@maestro.local>"
+  default from: -> { ENV["MAILER_FROM"].presence || "Maestro <nao-responda@cadernomaestro.com.br>" }
   layout "mailer"
 end

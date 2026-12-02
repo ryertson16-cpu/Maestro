@@ -31,7 +31,8 @@ class GuardianInvitation < ApplicationRecord
   end
 
   def codigo_pendente?
-    codigo_texto.present? && used_at.nil? && code_sent_at.present? && code_sent_at >= Responsaveis::Codigo::VALIDADE.ago
+    used_at.nil? && code_sent_at.present? && code_sent_at >= Responsaveis::Codigo::VALIDADE.ago &&
+      (codigo_texto.present? || code_digest.present?)
   end
 
   def pode_reenviar?
@@ -51,6 +52,7 @@ class GuardianInvitation < ApplicationRecord
     update!(
       nome: nil,
       cpf: nil,
+      email: nil,
       whatsapp: nil,
       parentesco: nil,
       password_digest: nil,

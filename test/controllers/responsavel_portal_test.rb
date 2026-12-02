@@ -10,6 +10,8 @@ class ResponsavelPortalTest < ActionDispatch::IntegrationTest
 
   setup do
     ENV["PORTAL_RESPONSAVEIS_ATIVO"] = "true"
+    ENV["PORTAL_CONFIRMACAO_CANAL"] = "whatsapp"
+    Aluno::SessionsController::LIMITE_DE_LOGIN.clear
     PortalResponsavel::SessionsController::LIMITE_DE_LOGIN.clear
     @professor = Professor.create!(
       name: "Ana Souza",
@@ -34,6 +36,7 @@ class ResponsavelPortalTest < ActionDispatch::IntegrationTest
 
   teardown do
     ENV.delete("PORTAL_RESPONSAVEIS_ATIVO")
+    ENV.delete("PORTAL_CONFIRMACAO_CANAL")
   end
 
   test "convite exige senha trocada e ignora conta de outro aluno" do

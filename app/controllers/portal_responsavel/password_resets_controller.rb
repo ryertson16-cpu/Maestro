@@ -4,26 +4,28 @@ class PortalResponsavel::PasswordResetsController < PortalResponsavel::BaseContr
 
   def new
     @conta = conta_do_reset
-    @enviado = @conta.present?
+    @pedido = session[:responsavel_reset_oculto].present?
+    @enviado = @conta.present? || @pedido
   end
+
+  AVISO = "Se o CPF estiver cadastrado, enviamos um código para o e-mail informado no cadastro."
 
   def create
     conta = Responsavel.find_by(cpf: Responsavel.digitos(params[:cpf]))
-    if conta&.whatsapp.present?
-      conta.enviar_codigo_de_recuperacao!
+    if conta && Responsaveis::Confirmacao.pode_recuperar?(conta) && Responsaveis::Confirmacao.enviar_recuperacao(conta)[:ok]
       session[:responsavel_reset_id] = conta.id
-      redirect_to responsavel_esqueci_path
+      session.delete(:responsavel_reset_oculto)
     else
       session.delete(:responsavel_reset_id)
-      @enviado = true
-      render :new
+      session[:responsavel_reset_oculto] = true
     end
+    redirect_to responsavel_esqueci_path, notice: AVISO
   end
 
   def resend
     conta = conta_do_reset
     if conta.blank?
-      redirect_to responsavel_esqueci_path, alert: "Peça o código de novo."
+      redirect_to responsavel_esqueci_path, notice: AVISO
       return
     end
     unless conta.pode_reenviar_recuperacao?
@@ -31,8 +33,26 @@ class PortalResponsavel::PasswordResetsController < PortalResponsavel::BaseContr
       return
     end
 
-    conta.enviar_codigo_de_recuperacao!
-    redirect_to responsavel_esqueci_path
+    resultado = Responsaveis::Confirmacao.enviar_recuperacao(conta)
+    if resultado[:erro]
+      redirect_to responsavel_esqueci_path, alert: resultado[:erro]
+      return
+    end
+
+    redirect_to responsavel_esqueci_path, notice: AVISO
+  end
+
+  def verificar
+    conta = conta_do_reset
+    resultado = Responsaveis::Confirmacao.conferir_recuperacao(conta, params[:codigo])
+    if resultado[:ok]
+      redirect_to responsavel_esqueci_path
+    else
+      @enviado = true
+      @conta = conta
+      flash.now[:alert] = resultado[:erro]
+      render :new, status: :unprocessable_entity
+    end
   end
 
   def status
@@ -45,7 +65,7 @@ class PortalResponsavel::PasswordResetsController < PortalResponsavel::BaseContr
     unless conta&.recuperacao_verificada?
       @enviado = true
       @conta = conta
-      flash.now[:alert] = "Confirme pelo WhatsApp antes de trocar a senha."
+      flash.now[:alert] = "Confirme o código antes de trocar a senha."
       render :new, status: :unprocessable_entity
       return
     end
@@ -64,11 +84,13 @@ class PortalResponsavel::PasswordResetsController < PortalResponsavel::BaseContr
       must_change_password: false,
       session_version: conta.session_version.to_i + 1,
       reset_codigo_texto: nil,
+      reset_code_digest: nil,
       reset_code_sent_at: nil,
       reset_verified_at: nil,
       reset_attempts: 0
     )
     session.delete(:responsavel_reset_id)
+    session.delete(:responsavel_reset_oculto)
     redirect_to responsavel_entrar_path, notice: "Senha alterada. Entre com o CPF e a nova senha."
   end
 
