@@ -47,6 +47,26 @@ module PortalAccounts
       Student.includes(professor: :school, enrollments: { classroom: [ :grade_level, :siage_classroom_bindings ] }).find(student.id)
     end
 
+    def self.para_turma!(classroom)
+      ids = Student.joins(:enrollments)
+                   .where(enrollments: { classroom_id: classroom.id, status: "active" })
+                   .where(portal_account_id: nil)
+                   .distinct
+                   .pluck(:id)
+      criadas = 0
+      ids.each do |id|
+        antes = PortalAccount.count
+        call(Student.find(id))
+        criadas += [ PortalAccount.count - antes, 0 ].max
+      end
+      pendentes = Student.joins(:enrollments)
+                         .where(enrollments: { classroom_id: classroom.id, status: "active" })
+                         .where(portal_account_id: nil)
+                         .distinct
+                         .count
+      { criadas: criadas, pendentes: pendentes }
+    end
+
     def self.criar_conta(student)
       conta = PortalAccount.new(
         full_name: student.name,

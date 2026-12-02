@@ -96,6 +96,33 @@ class PortalAccounts::VincularTest < ActiveSupport::TestCase
     assert_equal conta.id, bruno.reload.portal_account_id
   end
 
+  test "vincular todos nao ativa conta nem turma e pode repetir" do
+    aluno = criar_aluno("Ana", "Rita Gomes", turma_id: "turma-rita-inativa")
+    sala = aluno.enrollments.first.classroom
+    assert_not sala.portal_ativo?
+    assert_not aluno.reload.portal_account.active?
+
+    total = PortalAccount.count
+    2.times { PortalAccounts::Vincular.todos! }
+
+    assert_equal total, PortalAccount.count
+    assert_not aluno.reload.portal_account.active?
+    assert aluno.portal_account.must_change_password?
+    assert_not sala.reload.portal_ativo?
+  end
+
+  test "a build vincula depois da migracao e segue se o vinculo falhar" do
+    script = Rails.root.join("bin/render-build.sh").read
+    prepare = script.index("db:prepare")
+    vinculo = script.index("maestro:portal:vincular_alunos")
+    assert prepare
+    assert vinculo
+    assert_operator prepare, :<, vinculo
+    assert_match(/if ! bin\/rails maestro:portal:vincular_alunos; then/, script)
+    assert_match(/O deploy segue sem ele/, script)
+    assert system("bash", "-c", "set -o errexit; false || echo aviso >&2")
+  end
+
   test "rodar o vinculo duas vezes nao cria contas novas" do
     ana = criar_aluno("Ana", "Rita Gomes", turma_id: "turma-rita")
     bruno = criar_aluno("Bruno", "Rita Gomes", turma_id: "turma-rita")

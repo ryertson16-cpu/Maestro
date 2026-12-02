@@ -31,6 +31,37 @@ class ClassroomsControllerPortalTest < ActionDispatch::IntegrationTest
     assert_not bloqueado.reload.portal_account.active?
   end
 
+  test "ativar cria a conta de quem nao tem e informa os pendentes" do
+    School.create!(professor: @professor, name: "Escola Estadual Modelo")
+    novo = criar_aluno(@professor, "Helena Prado", @sala)
+    rafael = criar_aluno(@professor, "Rafael Costa", @sala)
+    lima = criar_aluno(@professor, "Rafael Costa Lima", @sala)
+    fora = criar_aluno(@professor, "Otavio Nunes", @sala)
+    fora.enrollments.first.update!(status: "cancelled")
+    [ novo, rafael, lima, fora ].each { |aluno| apagar_conta(aluno) }
+
+    assert_difference "PortalAccount.count", 1 do
+      post ativar_portal_classroom_path(@sala)
+    end
+
+    assert_redirected_to classroom_path(@sala)
+    follow_redirect!
+    assert_includes response.body, "1 conta criada"
+    assert_includes response.body, "2 ficaram em Vínculos pendentes"
+    novo.reload
+    assert novo.portal_account.must_change_password?
+    assert novo.portal_account.active?
+    assert_equal true, BCrypt::Password.new(novo.portal_account.password_digest) == "prado"
+    assert_nil rafael.reload.portal_account_id
+    assert_nil lima.reload.portal_account_id
+    assert_nil fora.reload.portal_account_id
+    assert @sala.reload.portal_ativo?
+
+    assert_no_difference "PortalAccount.count" do
+      post ativar_portal_classroom_path(@sala)
+    end
+  end
+
   test "outro professor nao ativa a turma" do
     sign_in @outro
 
@@ -54,7 +85,7 @@ class ClassroomsControllerPortalTest < ActionDispatch::IntegrationTest
     post ativar_portal_classroom_path(@sala)
     assert_redirected_to classroom_path(@sala)
     follow_redirect!
-    assert_includes response.body, "Portal ativado para os alunos desta turma."
+    assert_includes response.body, "Portal ativado. 0 contas criadas. 0 ficaram em Vínculos pendentes."
     assert_includes response.body, "O portal desta turma está ativo."
     assert_not_includes response.body, "Os alunos ainda não entram"
     assert @sala.reload.portal_ativo?
@@ -87,6 +118,15 @@ class ClassroomsControllerPortalTest < ActionDispatch::IntegrationTest
       course: curso,
       active: true
     )
+  end
+
+  def apagar_conta(aluno)
+    aluno.reload
+    conta_id = aluno.portal_account_id
+    aluno.update_columns(portal_account_id: nil, portal_link_method: nil)
+    return if conta_id.blank? || Student.where(portal_account_id: conta_id).exists?
+
+    PortalAccount.find(conta_id).destroy!
   end
 
   def criar_aluno(professor, nome, sala)
