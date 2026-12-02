@@ -90,9 +90,10 @@ class PortalAluno::ResumoTest < ActiveSupport::TestCase
 
     resumo = PortalAluno::Resumo.call(@conta)
 
-    assert_equal [ "Visto no caderno" ], resumo[:entregues].map { |item| item[:atividade].title }
-    assert_nil resumo[:entregues].first[:entrega].submitted_on
-    assert_equal 0, resumo[:entregues].first[:entrega].score.to_d
+    assert_equal [ "Visto no caderno" ], resumo[:nao_entregues].map { |item| item[:atividade].title }
+    assert_nil resumo[:nao_entregues].first[:entrega].submitted_on
+    assert_equal 0, resumo[:nao_entregues].first[:entrega].score.to_d
+    assert_empty resumo[:entregues]
     assert_equal [ "Prova mensal" ], resumo[:aguardando].map { |item| item[:atividade].title }
     assert_equal [ "Prova final" ], resumo[:nao_realizadas].map { |item| item[:atividade].title }
     assert_empty resumo[:atrasadas]
@@ -135,6 +136,58 @@ class PortalAluno::ResumoTest < ActiveSupport::TestCase
     assert_not_includes titulos, "Longe"
     assert_not_includes titulos, "Fora do portal"
     assert_equal [ @sala.id ], resumo[:frequencias].map { |item| item[:matricula].classroom_id }
+  end
+
+  test "calcula quantas faltas ainda cabem e mostra o tema da aula" do
+    4.times { |indice| chamada(indice + 1, "present") }
+    chamada(5, "absent")
+    @professor.lessons.create!(classroom: @sala, course: @curso, lesson_date: Date.current - 5, theme: "Ácidos e bases")
+
+    frequencia = PortalAluno::Resumo.call(@conta)[:frequencias].first
+
+    assert_equal 0, frequencia[:margem]
+    assert_equal "Ácidos e bases", frequencia[:ocorrencias].first[:tema]
+
+    2.times { |indice| chamada(indice + 6, "absent") }
+    frequencia = PortalAluno::Resumo.call(@conta)[:frequencias].first
+
+    assert frequencia[:margem].negative?
+  end
+
+  test "o aluno ve a atividade adaptada no lugar da versao da turma" do
+    turma = criar_atividade("Prova da turma", Date.current + 3, type: "Prova")
+    adaptada = Activity.new(
+      lesson: turma.lesson,
+      parent_activity: turma,
+      title: "Prova adaptada",
+      activity_type: "Prova",
+      due_date: Date.current + 3,
+      bimester: 1,
+      weight: 1,
+      visible_to_students: true,
+      adapted: true,
+      adaptation_kind: "reduced",
+      grade_mode: "replaces"
+    )
+    adaptada.activity_recipients.build(student: @aluno)
+    adaptada.save!
+
+    titulos = PortalAluno::Resumo.call(@conta).values_at(:a_fazer, :atrasadas, :aguardando, :nao_realizadas, :nao_entregues, :entregues)
+                                  .flatten.map { |item| item[:atividade].title }
+
+    assert_includes titulos, "Prova adaptada"
+    assert_not_includes titulos, "Prova da turma"
+  end
+
+  test "a agenda ics leva so titulo disciplina e data" do
+    criar_atividade("Prova de ácidos", Date.current + 2, type: "Prova")
+
+    ics = PortalAluno::Agenda.ics(PortalAluno::Resumo.call(@conta))
+
+    assert_includes ics, "SUMMARY:Prova de ácidos · Química"
+    assert_includes ics, (Date.current + 2).strftime("%Y%m%d")
+    assert_not_includes ics, @aluno.name
+    assert_not_includes ics, "Escola Estadual"
   end
 
   private

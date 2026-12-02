@@ -3,133 +3,282 @@
   <p class="portal-lead">
     <%= conta.escolas.join(" · ").presence || "Escola não informada" %>
   </p>
-  <p class="portal-contadores">
-    <%= resumo[:a_fazer].size %> a fazer
-    · <%= resumo[:atrasadas].size %> <%= resumo[:atrasadas].size == 1 ? "atrasada" : "atrasadas" %>
-  </p>
-  <nav class="portal-atalhos" aria-label="Seções do painel">
-    <a href="#frequencia">Frequência</a>
-    <a href="#notas">Notas</a>
-    <a href="#atividades">Atividades</a>
-    <a href="#calendario">Calendário</a>
+  <nav class="portal-abas" aria-label="Seções do painel">
+    <a class="portal-aba" href="#frequencia">Frequência</a>
+    <a class="portal-aba" href="#notas">Notas</a>
+    <a class="portal-aba" href="#atividades">Atividades</a>
+    <a class="portal-aba" href="#calendario">Calendário</a>
+    <% if controller_path.start_with?("aluno/") %>
+      <a class="portal-aba" href="#responsaveis">Responsáveis</a>
+    <% end %>
   </nav>
 </section>
 
-<section class="portal-card" id="frequencia">
+<section class="portal-card portal-secao" id="frequencia" data-secao="frequencia">
   <h2>Frequência</h2>
+  <p>Atraso e falta justificada não contam como falta.</p>
   <% if resumo[:frequencias].empty? %>
     <p>Nenhuma turma com o portal ativo.</p>
   <% else %>
     <% resumo[:frequencias].each do |item| %>
-      <% foto = item[:foto] %>
-      <article class="portal-bloco portal-alerta-<%= item[:alerta] || "ok" %>">
+      <article class="portal-bloco">
         <h3><%= item[:matricula].classroom.nome_da_disciplina %></h3>
         <p class="portal-lead"><%= item[:matricula].classroom.name %> · <%= item[:matricula].professor.name %></p>
-        <% if foto[:total].zero? %>
-          <p>Ainda não há chamada nesta turma.</p>
-        <% else %>
-          <p class="portal-numero"><%= number_with_precision(foto[:percentage], precision: 1, separator: ",") %>%</p>
-          <p>
-            <%= plural_portal(foto[:present], "presença", "presenças") %> ·
-            <%= plural_portal(foto[:absent], "falta", "faltas") %> ·
-            <%= plural_portal(foto[:justified], "justificada", "justificadas") %> ·
-            <%= plural_portal(foto[:late], "atraso", "atrasos") %>
-            · <%= plural_portal(foto[:total], "aula", "aulas") %>
-          </p>
-          <% if item[:alerta] == "amarelo" %>
-            <p>Atenção: as faltas chegaram a 20% das aulas. Falta justificada não entra nessa conta.</p>
-          <% elsif item[:alerta] == "vermelho" %>
-            <p>As faltas passaram de 25% das aulas, o limite legal. Falta justificada não entra nessa conta.</p>
-          <% end %>
-          <% if item[:recentes].any? %>
-            <ul class="portal-lista">
-              <% item[:recentes].each do |registro| %>
-                <li>
-                  <strong><%= l(registro.attendance_date) %></strong>
-                  <span><%= registro.absent? ? "Falta" : "Atraso" %> · <%= item[:matricula].classroom.nome_da_disciplina %></span>
-                </li>
+        <label>
+          Bimestre
+          <select class="portal-bimestre" data-alvo="freq-<%= item[:matricula].id %>">
+            <option value="ano">Ano</option>
+            <% (1..4).each do |numero| %>
+              <option value="<%= numero %>"><%= numero %>º</option>
+            <% end %>
+          </select>
+        </label>
+        <% item[:periodos].each do |chave, periodo| %>
+          <% foto = periodo[:foto] %>
+          <% ausencia = foto[:total].zero? ? 0 : (foto[:absent].to_f / foto[:total] * 100) %>
+          <div class="portal-periodo" data-grupo="freq-<%= item[:matricula].id %>" data-bimestre="<%= chave || "ano" %>" <%= "hidden" unless chave.nil? %>>
+            <% if foto[:total].zero? %>
+              <p>Ainda não há chamada neste período.</p>
+            <% else %>
+              <p class="portal-numero"><%= number_with_precision(foto[:percentage], precision: 1, separator: ",") %>%</p>
+              <div class="portal-freq" role="img" aria-label="Faltas em <%= number_with_precision(ausencia, precision: 1, separator: ",") %>% das aulas">
+                <span class="portal-freq-barra portal-freq-<%= periodo[:alerta] || "ok" %>" style="width: <%= [ ausencia, 100 ].min %>%"></span>
+                <span class="portal-freq-limite" title="Limite de 25%"></span>
+              </div>
+              <p>
+                <%= plural_portal(foto[:present], "presença", "presenças") %> ·
+                <%= plural_portal(foto[:absent], "falta", "faltas") %> ·
+                <%= plural_portal(foto[:justified], "justificada", "justificadas") %> ·
+                <%= plural_portal(foto[:late], "atraso", "atrasos") %>
+                · <%= plural_portal(foto[:total], "aula", "aulas") %>
+              </p>
+              <% if periodo[:margem].negative? %>
+                <p class="portal-risco">Você já passou de 25% de faltas nesta disciplina.</p>
+              <% else %>
+                <p>Você ainda pode faltar <%= periodo[:margem] %> <%= periodo[:margem] == 1 ? "aula" : "aulas" %> sem passar de 25%.</p>
               <% end %>
-            </ul>
-          <% end %>
+            <% end %>
+            <% if periodo[:ocorrencias].any? %>
+              <ul class="portal-lista">
+                <% periodo[:ocorrencias].each_with_index do |ocorrencia, indice| %>
+                  <li <%= "hidden" if indice >= 5 %> data-extra="1">
+                    <strong><%= ocorrencia[:registro].absent? ? "Falta" : "Atraso" %></strong>
+                    <span><%= l(ocorrencia[:registro].attendance_date) %></span>
+                    <% if ocorrencia[:tema].present? %>
+                      <span><%= ocorrencia[:tema] %></span>
+                    <% end %>
+                  </li>
+                <% end %>
+              </ul>
+              <% if periodo[:ocorrencias].size > 5 %>
+                <button type="button" class="portal-botao-secundario" data-ver-todas>Ver todas</button>
+              <% end %>
+            <% end %>
+          </div>
         <% end %>
       </article>
     <% end %>
   <% end %>
 </section>
 
-<section class="portal-card" id="notas">
-  <h2>Notas e médias</h2>
-  <% resumo[:notas].each do |item| %>
-    <article class="portal-bloco">
-      <h3><%= item[:matricula].classroom.nome_da_disciplina %></h3>
-      <ul class="portal-barras">
-        <% item[:bimestres].each do |bimestre| %>
-          <% altura = bimestre[:final].present? ? (bimestre[:final].to_f / 10 * 100).round : 0 %>
-          <li>
-            <span class="portal-barra<%= " portal-barra-baixa" if bimestre[:abaixo] %>" style="--altura: <%= altura %>%"></span>
-            <strong><%= bimestre[:final].present? ? number_with_precision(bimestre[:final], precision: 1, separator: ",") : "—" %></strong>
-            <span><%= bimestre[:numero] %>º</span>
-          </li>
+<section class="portal-card portal-secao" id="notas" data-secao="notas" hidden>
+  <h2>Notas</h2>
+  <p>A situação abaixo é parcial e não é o resultado final do ano.</p>
+  <% if resumo[:notas].empty? %>
+    <p>Nenhuma turma com o portal ativo.</p>
+  <% else %>
+    <% resumo[:notas].each do |item| %>
+      <article class="portal-bloco">
+        <h3><%= item[:matricula].classroom.nome_da_disciplina %></h3>
+        <% if item[:media_parcial] %>
+          <p>Média parcial do ano: <strong><%= nota_portal(item[:media_parcial]) %></strong> · <%= item[:situacao] %></p>
+        <% else %>
+          <p>Média parcial do ano: em andamento</p>
         <% end %>
-      </ul>
-      <ul class="portal-lista">
-        <% item[:bimestres].each do |bimestre| %>
-          <li>
-            <strong><%= bimestre[:numero] %>º bimestre</strong>
-            <span>
-              Média <%= bimestre[:media].present? ? number_with_precision(bimestre[:media], precision: 1, separator: ",") : "—" %>
-              <% if bimestre[:recuperacao].present? %>
-                · recuperação <%= number_with_precision(bimestre[:recuperacao], precision: 1, separator: ",") %>
+        <div class="portal-notas">
+          <% item[:bimestres].each do |bimestre| %>
+            <% cor = if bimestre[:final].blank?
+                       "vazia"
+                     elsif bimestre[:abaixo]
+                       "baixa"
+                     else
+                       "ok"
+                     end %>
+            <details class="portal-bimestre-notas">
+              <summary>
+                <span class="portal-barra portal-barra-<%= cor %>" style="--altura: <%= bimestre[:final].present? ? (bimestre[:final].to_f / 10 * 100) : 8 %>%"></span>
+                <span><%= bimestre[:numero] %>º</span>
+                <strong><%= bimestre[:final].present? ? nota_portal(bimestre[:final]) : "—" %></strong>
+              </summary>
+              <% if bimestre[:final].blank? %>
+                <p>Ainda sem notas lançadas.</p>
+              <% else %>
+                <% if bimestre[:faltam] %>
+                  <p class="portal-risco">Faltam <%= nota_portal(bimestre[:faltam]) %> pontos para a média.</p>
+                <% end %>
+                <% if bimestre[:recuperacao].present? %>
+                  <p>Recuperação: <%= nota_portal(bimestre[:recuperacao]) %> · Média final: <%= nota_portal(bimestre[:final]) %></p>
+                <% end %>
+                <ul class="portal-lista">
+                  <% bimestre[:componentes].each do |componente| %>
+                    <li>
+                      <strong><%= componente[:titulo] %></strong>
+                      <span>Nota <%= nota_portal(componente[:nota]) %> · peso <%= nota_portal(componente[:peso]) %></span>
+                      <% if componente[:feedback].present? %>
+                        <span><%= componente[:feedback] %></span>
+                      <% end %>
+                    </li>
+                  <% end %>
+                </ul>
               <% end %>
-              · mínimo <%= number_with_precision(bimestre[:minimo], precision: 1, separator: ",") %>
-              <% if bimestre[:abaixo] %>
-                · abaixo do mínimo
-              <% end %>
-            </span>
-          </li>
-        <% end %>
-      </ul>
-    </article>
+            </details>
+          <% end %>
+        </div>
+      </article>
+    <% end %>
   <% end %>
 </section>
 
-<section class="portal-card" id="atividades">
+<section class="portal-card portal-secao" id="atividades" data-secao="atividades" hidden>
   <h2>Atividades</h2>
-
-  <h3>A fazer</h3>
-  <%= render "aluno/painel/atividades", itens: resumo[:a_fazer], modo: :fazer %>
-
-  <h3>Atrasadas</h3>
-  <%= render "aluno/painel/atividades", itens: resumo[:atrasadas], modo: :atrasada %>
-
-  <h3>Aguardando nota</h3>
-  <%= render "aluno/painel/atividades", itens: resumo[:aguardando], modo: :aguardando %>
-
-  <h3>Não realizadas</h3>
-  <%= render "aluno/painel/atividades", itens: resumo[:nao_realizadas], modo: :nao_realizada %>
-
-  <h3>Entregues</h3>
-  <%= render "aluno/painel/atividades", itens: resumo[:entregues], modo: :entregue %>
+  <% grupos = [
+       [ :a_fazer, "A fazer", resumo[:a_fazer] ],
+       [ :atrasadas, "Atrasadas", resumo[:atrasadas] ],
+       [ :aguardando, "Aguardando nota", resumo[:aguardando] ],
+       [ :nao_entregues, "Não entregues", resumo[:nao_entregues] ],
+       [ :nao_realizadas, "Não realizadas", resumo[:nao_realizadas] ],
+       [ :entregues, "Entregues", resumo[:entregues] ]
+     ] %>
+  <% if grupos.all? { |_, _, lista| lista.empty? } %>
+    <p>Tudo em dia ✓</p>
+  <% else %>
+    <% disciplinas = grupos.flat_map { |_, _, lista| lista.map { |item| item[:matricula].classroom.nome_da_disciplina } }.uniq %>
+    <div class="portal-filtros">
+      <label>
+        Disciplina
+        <select data-filtro="disciplina">
+          <option value="">Todas</option>
+          <% disciplinas.each do |nome| %>
+            <option value="<%= nome %>"><%= nome %></option>
+          <% end %>
+        </select>
+      </label>
+      <label>
+        Bimestre
+        <select data-filtro="bimestre">
+          <option value="">Todos</option>
+          <% (1..4).each do |numero| %>
+            <option value="<%= numero %>"><%= numero %>º</option>
+          <% end %>
+        </select>
+      </label>
+    </div>
+    <div class="portal-contadores">
+      <% grupos.each do |chave, rotulo, lista| %>
+        <% next if lista.empty? %>
+        <a href="#grupo-<%= chave %>"><%= lista.size %> <%= rotulo %></a>
+      <% end %>
+    </div>
+    <% grupos.each do |chave, rotulo, lista| %>
+      <% next if lista.empty? %>
+      <h3 id="grupo-<%= chave %>"><%= rotulo %></h3>
+      <ul class="portal-lista">
+        <% lista.each do |item| %>
+          <% atividade = item[:atividade] %>
+          <% entrega = item[:entrega] %>
+          <li class="<%= "portal-nao-entregue" if chave == :nao_entregues %> <%= "portal-prazo-perto" if prazo_perto?(atividade.due_date) && chave != :entregues %>"
+              data-atividade
+              data-disciplina="<%= item[:matricula].classroom.nome_da_disciplina %>"
+              data-bimestre="<%= atividade.bimester %>">
+            <details>
+              <summary>
+                <span class="portal-tipo <%= classe_tipo_atividade(atividade.activity_type) %>"><%= atividade.activity_type %></span>
+                <strong><%= atividade.title %></strong>
+                <span><%= item[:matricula].classroom.nome_da_disciplina %></span>
+                <span><%= contagem_prazo(atividade.due_date) %></span>
+              </summary>
+              <% if atividade.description.present? %>
+                <p><%= atividade.description %></p>
+              <% end %>
+              <% if atividade.instructions.present? %>
+                <p><%= atividade.instructions %></p>
+              <% end %>
+              <p>
+                <%= atividade.activity_type %> · peso <%= nota_portal(atividade.weight) %> ·
+                <%= atividade.bimester %>º bimestre
+                <% if atividade.lesson&.lesson_date %>
+                  · aula em <%= l(atividade.lesson.lesson_date) %>
+                <% end %>
+                <% if atividade.due_date %>
+                  · prazo <%= l(atividade.due_date) %>
+                <% end %>
+              </p>
+              <% if chave == :nao_entregues %>
+                <p class="portal-risco">Não entregue — ficou com 0,0</p>
+              <% elsif entrega&.score.present? %>
+                <p>Nota <%= nota_portal(entrega.score) %></p>
+              <% end %>
+              <% if fora_do_prazo?(atividade, entrega) %>
+                <p>Entregue fora do prazo</p>
+              <% end %>
+              <% if entrega&.feedback.present? %>
+                <p><%= entrega.feedback %></p>
+              <% end %>
+            </details>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
 </section>
 
-<section class="portal-card" id="calendario">
-  <h2>Próximos 30 dias</h2>
+<section class="portal-card portal-secao" id="calendario" data-secao="calendario" hidden>
+  <h2>Calendário</h2>
+  <% agenda_url = controller_path.start_with?("aluno/") ? aluno_agenda_path : responsavel_agenda_path(filho: conta.id) %>
+  <p><%= link_to "Adicionar à agenda", agenda_url, class: "portal-botao" %></p>
+  <div class="portal-mes" data-calendario>
+    <div class="portal-mes-nav">
+      <button type="button" data-mes="-1" aria-label="Mês anterior">◀</button>
+      <strong data-mes-titulo></strong>
+      <button type="button" data-mes="1" aria-label="Próximo mês">▶</button>
+    </div>
+    <div class="portal-grade" data-grade></div>
+    <ul class="portal-lista" data-dia-itens></ul>
+  </div>
+  <h3>Próximos dias</h3>
   <% if resumo[:calendario].empty? %>
-    <p>Nenhuma avaliação ou prazo nesse período.</p>
+    <p>Nada marcado nos próximos 30 dias.</p>
   <% else %>
     <ul class="portal-lista">
-      <% resumo[:calendario].group_by { |item| item[:atividade].due_date }.each do |data, itens| %>
+      <% resumo[:calendario].each do |item| %>
         <li>
-          <strong><%= l(data) %></strong>
-          <% itens.each do |item| %>
-            <span>
-              <%= item[:atividade].title %>
-              · <%= item[:atividade].activity_type %>
-              · <%= item[:matricula].classroom.nome_da_disciplina %>
-            </span>
-          <% end %>
+          <strong><%= l(item[:atividade].due_date) %></strong>
+          <span><%= item[:atividade].title %> · <%= item[:matricula].classroom.nome_da_disciplina %></span>
+          <span><%= contagem_prazo(item[:atividade].due_date) %></span>
         </li>
       <% end %>
     </ul>
   <% end %>
+  <%
+    eventos = []
+    resumo[:agenda][:prazos].each do |item|
+      eventos << { data: item[:data].iso8601, tipo: item[:prova] ? "prova" : "prazo", texto: "#{item[:titulo]} · #{item[:disciplina]}" }
+    end
+    resumo[:frequencias].each do |item|
+      item[:ocorrencias].each do |ocorrencia|
+        eventos << {
+          data: ocorrencia[:registro].attendance_date.iso8601,
+          tipo: ocorrencia[:registro].absent? ? "falta" : "atraso",
+          texto: "#{ocorrencia[:registro].absent? ? "Falta" : "Atraso"} · #{item[:matricula].classroom.nome_da_disciplina}#{ocorrencia[:tema].present? ? " · #{ocorrencia[:tema]}" : ""}"
+        }
+      end
+    end
+    resumo[:agenda][:aulas].each do |aula|
+      eventos << { data: aula[:data].iso8601, tipo: "aula", texto: "#{aula[:disciplina]} · #{aula[:tema]}" }
+    end
+    resumo[:agenda][:sem_aula].each do |dia|
+      eventos << { data: dia[:data].iso8601, tipo: "sem-aula", texto: [ dia[:rotulo], dia[:nome] ].compact.join(": ") }
+    end
+  %>
+  <script type="application/json" id="portal-calendario-dados"><%= json_escape(eventos.to_json) %></script>
 </section>

@@ -18,8 +18,10 @@ module PortalAluno
         atrasadas: classificadas[:atrasada],
         aguardando: classificadas[:aguardando],
         nao_realizadas: classificadas[:nao_realizada],
+        nao_entregues: classificadas[:nao_entregue],
         entregues: classificadas[:entregue],
-        calendario: calendario
+        calendario: calendario,
+        agenda: agenda
       }
     end
 
@@ -45,17 +47,61 @@ module PortalAluno
         foto = Attendance::Frequency.snapshot(registros)
         faltas = foto[:total].zero? ? nil : (foto[:absent].to_f / foto[:total] * 100).round(1)
 
+        ocorrencias = registros.select { |registro| registro.absent? || registro.late? }
+                               .sort_by(&:attendance_date)
+                               .reverse
+                               .map { |registro| ocorrencia(matricula, registro) }
+
         {
           matricula: matricula,
           foto: foto,
           faltas: faltas,
           alerta: alerta_de_falta(faltas),
-          recentes: registros.select { |registro| registro.absent? || registro.late? }
-                             .sort_by(&:attendance_date)
-                             .reverse
-                             .first(5)
+          margem: margem_de_falta(foto),
+          recentes: ocorrencias.first(5).map { |item| item[:registro] },
+          ocorrencias: ocorrencias,
+          periodos: periodos_de_frequencia(matricula, registros)
         }
       end
+    end
+
+    def periodos_de_frequencia(matricula, registros)
+      grupos = registros.group_by { |registro| Siage.bimester_for_date(registro.attendance_date).to_i }
+      ([ nil ] + (1..4).to_a).index_with do |bimestre|
+        lista = bimestre.nil? ? registros : grupos[bimestre].to_a
+        foto = Attendance::Frequency.snapshot(lista)
+        faltas = foto[:total].zero? ? nil : (foto[:absent].to_f / foto[:total] * 100).round(1)
+        {
+          foto: foto,
+          faltas: faltas,
+          alerta: alerta_de_falta(faltas),
+          margem: margem_de_falta(foto),
+          ocorrencias: lista.select { |registro| registro.absent? || registro.late? }
+                            .sort_by(&:attendance_date)
+                            .reverse
+                            .map { |registro| ocorrencia(matricula, registro) }
+        }
+      end
+    end
+
+    def ocorrencia(matricula, registro)
+      {
+        registro: registro,
+        tema: temas[[ matricula.classroom_id, registro.attendance_date ]],
+        bimestre: Siage.bimester_for_date(registro.attendance_date).to_i
+      }
+    end
+
+    def margem_de_falta(foto)
+      return if foto[:total].zero?
+
+      (foto[:total] * 0.25).floor - foto[:absent]
+    end
+
+    def temas
+      @temas ||= Lesson.where(classroom_id: matriculas.map(&:classroom_id))
+                       .pluck(:classroom_id, :lesson_date, :theme)
+                       .each_with_object({}) { |(sala, data, tema), mapa| mapa[[ sala, data ]] = tema }
     end
 
     def alerta_de_falta(faltas)
@@ -89,17 +135,48 @@ module PortalAluno
             recuperacao: recuperacao&.score,
             final: final,
             minimo: minimo.to_d,
-            abaixo: NumericScore.recorded?(final) && final < minimo.to_d
+            abaixo: NumericScore.recorded?(final) && final < minimo.to_d,
+            faltam: faltam_pontos(final, minimo),
+            componentes: componentes_da_media(matricula, atividades)
           }
         end
 
-        { matricula: matricula, bimestres: bimestres }
+        finais = bimestres.select { |item| NumericScore.recorded?(item[:final]) }
+        media_parcial = finais.empty? ? nil : (finais.sum { |item| item[:final].to_d } / finais.size).round(2)
+
+        {
+          matricula: matricula,
+          bimestres: bimestres,
+          media_parcial: media_parcial,
+          situacao: finais.any? { |item| item[:abaixo] } ? "abaixo da média" : "em andamento"
+        }
+      end
+    end
+
+    def faltam_pontos(final, minimo)
+      return unless NumericScore.recorded?(final) && final < minimo.to_d
+
+      (minimo.to_d - final.to_d).round(1)
+    end
+
+    def componentes_da_media(matricula, atividades)
+      atividades.filter_map do |atividade|
+        next unless atividade.counts_toward_average_for?(matricula.student)
+
+        origem = atividade.replacing_version_for(matricula.student) || atividade
+        entrega = atividade.submission_for_average(matricula.student)
+        {
+          titulo: origem.title,
+          nota: entrega&.score,
+          peso: origem.weight,
+          feedback: entrega&.feedback
+        }
       end
     end
 
     def classificadas
       @classificadas ||= begin
-        grupos = { fazer: [], atrasada: [], aguardando: [], nao_realizada: [], entregue: [] }
+        grupos = { fazer: [], atrasada: [], aguardando: [], nao_realizada: [], nao_entregue: [], entregue: [] }
         atividades_visiveis.each do |atividade|
           matricula = matricula_da(atividade)
           next if matricula.blank?
@@ -112,6 +189,7 @@ module PortalAluno
         grupos[:atrasada].sort_by! { |item| item[:atividade].due_date }
         grupos[:aguardando].sort_by! { |item| item[:atividade].due_date }
         grupos[:nao_realizada].sort_by! { |item| item[:atividade].due_date }
+        grupos[:nao_entregue].sort_by! { |item| item[:atividade].due_date }
         grupos[:entregue].sort_by! { |item| item[:entrega]&.submitted_on || item[:atividade].due_date }.reverse!
         grupos
       end
@@ -123,6 +201,31 @@ module PortalAluno
         prazo = item[:atividade].due_date
         prazo.present? && prazo >= Date.current && prazo <= limite
       end.sort_by { |item| [ item[:atividade].due_date, item[:atividade].title ] }
+    end
+
+    def agenda
+      prazos = classificadas.values.flatten.filter_map do |item|
+        atividade = item[:atividade]
+        next if atividade.due_date.blank?
+
+        {
+          data: atividade.due_date,
+          titulo: atividade.title,
+          disciplina: item[:matricula].classroom.course.name,
+          tipo: atividade.activity_type,
+          prova: avaliacao?(atividade)
+        }
+      end
+      salas = matriculas.map(&:classroom_id)
+      aulas = Lesson.where(classroom_id: salas).where.not(theme: [ nil, "" ]).map do |aula|
+        disciplina = matriculas.find { |item| item.classroom_id == aula.classroom_id }&.classroom&.course&.name
+        { data: aula.lesson_date, disciplina: disciplina, tema: aula.theme }
+      end
+      sem_aula = SchoolCalendarDay.where(professor_id: matriculas.map(&:professor_id).uniq, kind: %w[holiday no_class planning]).map do |dia|
+        { data: dia.day, rotulo: dia.kind_label, nome: dia.name }
+      end
+
+      { prazos: prazos, aulas: aulas, sem_aula: sem_aula }
     end
 
     def atividades_visiveis
@@ -149,7 +252,11 @@ module PortalAluno
     end
 
     def faixa(atividade, entrega)
-      return :entregue if NumericScore.recorded?(entrega&.score)
+      if NumericScore.recorded?(entrega&.score)
+        return :nao_entregue if entrega.submitted_on.blank? && entrega.score.to_d.zero?
+
+        return :entregue
+      end
       return :nao_realizada if avaliacao?(atividade) && entrega&.missed_exam?
       return :aguardando if avaliacao?(atividade) && atividade.due_date < Date.current
       return :atrasada if atividade.due_date < Date.current

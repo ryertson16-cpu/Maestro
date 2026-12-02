@@ -152,6 +152,173 @@ body.portal-aluno .portal-login-logo {
   height: auto;
 }
 
+body.portal-aluno .portal-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+body.portal-aluno .portal-aba {
+  border: 2px solid var(--ouro);
+  border-radius: 999px;
+  padding: 8px 12px;
+  text-decoration: none;
+  background: transparent;
+}
+
+body.portal-aluno .portal-aba.is-ativa {
+  background: linear-gradient(180deg, var(--ouro-claro), var(--ouro));
+}
+
+body.portal-aluno .portal-freq {
+  position: relative;
+  height: 14px;
+  margin: 8px 0;
+  border-radius: 999px;
+  background: #efe8d8;
+}
+
+body.portal-aluno .portal-freq-barra {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+body.portal-aluno .portal-freq-ok { background: #1b7f4a; }
+body.portal-aluno .portal-freq-amarelo { background: #e0a100; }
+body.portal-aluno .portal-freq-vermelho { background: #c4342d; }
+
+body.portal-aluno .portal-freq-limite {
+  position: absolute;
+  left: 25%;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--marinho);
+}
+
+body.portal-aluno .portal-risco {
+  color: #8f1d1d;
+  font-weight: 700;
+}
+
+body.portal-aluno .portal-notas details {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(232, 163, 23, 0.28);
+}
+
+body.portal-aluno .portal-barra {
+  display: block;
+  height: 10px;
+  width: var(--altura);
+  min-width: 8px;
+  border-radius: 999px;
+}
+
+body.portal-aluno .portal-barra.portal-barra-ok { background: #1b7f4a; }
+body.portal-aluno .portal-barra.portal-barra-baixa { background: #c4342d; }
+body.portal-aluno .portal-barra.portal-barra-vazia { background: #e6e1d6; width: 100%; }
+
+body.portal-aluno .portal-contadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+body.portal-aluno .portal-contadores a {
+  border-bottom: 2px solid var(--ouro);
+}
+
+body.portal-aluno .portal-prazo-perto {
+  background: var(--ouro-suave);
+  border-radius: 8px;
+}
+
+body.portal-aluno .portal-nao-entregue {
+  color: #8f1d1d;
+}
+
+body.portal-aluno .portal-tipo {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--marinho);
+  background: var(--ouro-suave);
+}
+
+body.portal-aluno .portal-tipo-prova { background: #f3d0cc; }
+body.portal-aluno .portal-tipo-lista { background: var(--ouro-claro); }
+body.portal-aluno .portal-tipo-trabalho { background: #d9d6ee; }
+body.portal-aluno .portal-tipo-visto { background: #d7eadf; }
+
+body.portal-aluno .portal-mes-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+body.portal-aluno .portal-grade {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+
+body.portal-aluno .portal-dia,
+body.portal-aluno .portal-dia-nome {
+  min-height: 40px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--marinho);
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+body.portal-aluno .portal-dia-sem {
+  background: #efe8d8;
+  border-radius: 8px;
+}
+
+body.portal-aluno .portal-pontos {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  min-height: 8px;
+}
+
+body.portal-aluno .portal-ponto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+body.portal-aluno .portal-ponto-prova,
+body.portal-aluno .portal-ponto-prazo { background: var(--ouro); }
+body.portal-aluno .portal-ponto-falta { background: #c4342d; }
+body.portal-aluno .portal-ponto-atraso { background: #e0a100; }
+body.portal-aluno .portal-ponto-aula { background: var(--marinho); }
+
+body.portal-aluno .portal-qr {
+  width: 160px;
+  height: auto;
+  background: #fff;
+}
+
+body.portal-aluno .portal-filtros,
+body.portal-aluno .portal-filtros label,
+body.portal-aluno label {
+  display: block;
+  margin: 8px 0;
+}
+
 @media (max-width: 360px) {
   body.portal-aluno .portal-marca span {
     font-size: 0.85rem;
@@ -159,5 +326,10 @@ body.portal-aluno .portal-login-logo {
 
   body.portal-aluno .portal-login-logo {
     width: 112px;
+  }
+
+  body.portal-aluno .portal-aba {
+    font-size: 0.85rem;
+    padding: 8px 10px;
   }
 }

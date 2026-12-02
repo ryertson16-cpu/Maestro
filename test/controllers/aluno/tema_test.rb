@@ -37,6 +37,7 @@ class Aluno::TemaTest < ActionDispatch::IntegrationTest
   end
 
   test "o painel do aluno mantem o tema" do
+    ENV["PORTAL_RESPONSAVEIS_ATIVO"] = "true"
     grade = @professor.grade_levels.create!(name: "2º ano", active: true)
     curso = @professor.courses.create!(name: "Química", knowledge_area: "ciencias_da_natureza", active: true)
     sala = @professor.classrooms.create!(
@@ -54,8 +55,18 @@ class Aluno::TemaTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'class="portal portal-aluno"'
     assert_includes response.body, "maestro-logo-aluno"
     assert_includes response.body, "Frequência"
+    assert_includes response.body, "Atraso e falta justificada não contam como falta."
+    assert_includes response.body, "Calendário"
+    assert_includes response.body, "Adicionar à agenda"
+    assert_includes response.body, "Responsáveis"
+    assert_includes response.body, "Mande este link para sua mãe, pai ou quem cuida de você."
     assert_includes response.body, "escola-ecit-dom-marcelo"
     assert_includes response.body, "ECIT Dom Marcelo Pinto Carvalheira"
+
+    delete aluno_sair_path
+    follow_redirect!
+    assert_includes response.body, "Você saiu do portal."
+    assert_not_includes response.body, "escola-ecit-dom-marcelo"
   end
 
   test "a troca de senha do aluno tambem usa o tema" do

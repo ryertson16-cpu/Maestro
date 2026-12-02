@@ -1,13 +1,15 @@
 <% content_for :title, "Portal do aluno" %>
 <%= render "aluno/painel/conteudo", conta: current_portal_account, resumo: @resumo %>
 
-<section class="portal-card" id="responsaveis">
+<section class="portal-card portal-secao" id="responsaveis" data-secao="responsaveis" hidden>
   <h2>Meus responsáveis</h2>
   <% if @vinculos_responsavel.any? %>
     <ul class="portal-lista">
       <% @vinculos_responsavel.each do |vinculo| %>
         <li>
           <strong><%= vinculo.responsavel.nome %></strong>
+          <span><%= vinculo.parentesco %></span>
+          <span><%= l(vinculo.created_at.to_date) %></span>
           <span><%= aviso_responsavel(vinculo) %></span>
           <% pergunta = "Remover #{vinculo.responsavel.nome} como responsável? Ela perderá o acesso." %>
           <%= button_to "Não reconheço",
@@ -23,6 +25,7 @@
   <% end %>
 
   <% if Maestro::PortalConfig.responsaveis_ativos? %>
+    <p>Mande este link para sua mãe, pai ou quem cuida de você. Ele cria uma senha e confirma pelo e-mail.</p>
     <% if current_portal_account.must_change_password? %>
       <p>Troque sua senha antes de cadastrar um responsável.</p>
     <% elsif @vinculos_responsavel.size >= GuardianInvitation::LIMITE_RESPONSAVEIS %>
@@ -32,18 +35,24 @@
     <% else %>
       <%= button_to "Cadastrar meu responsável", aluno_convites_responsavel_path, method: :post, form: { data: { turbo: false } } %>
     <% end %>
-  <% end %>
 
-  <% if Maestro::PortalConfig.responsaveis_ativos? %>
-  <% @convites_responsavel.each do |convite| %>
-    <% link = responsavel_convite_url(convite.token) %>
-    <% texto = "Olá! Use este link para se cadastrar como meu responsável no Maestro: #{link}" %>
-    <article class="portal-bloco">
-      <p class="portal-lead">Convite válido até <%= l(convite.expires_at.to_date) %>.</p>
-      <input type="text" readonly value="<%= link %>" aria-label="Link do convite">
-      <button type="button" class="portal-botao-secundario" onclick="navigator.clipboard.writeText(this.previousElementSibling.value)">Copiar link</button>
-      <a class="portal-botao" href="https://wa.me/?text=<%= ERB::Util.url_encode(texto) %>">Enviar pelo WhatsApp</a>
-    </article>
-  <% end %>
+    <% primeiro = current_portal_account.full_name.to_s.split.first %>
+    <% @convites_responsavel.each do |convite| %>
+      <% link = responsavel_convite_url(convite.token) %>
+      <% validade = l(convite.expires_at.to_date) %>
+      <% texto = "Oi! Aqui é o #{primeiro}. A escola agora tem o Portal do Maestro, onde você pode acompanhar minhas notas, faltas e atividades. Para se cadastrar, toque no link (vale até #{validade}): #{link}" %>
+      <article class="portal-bloco">
+        <p class="portal-lead">Válido até <%= validade %> · aguardando cadastro</p>
+        <%= raw RQRCode::QRCode.new(link).as_svg(viewbox: true, svg_attributes: { class: "portal-qr", role: "img", "aria-label": "QR code do convite" }) %>
+        <input type="text" readonly value="<%= link %>" aria-label="Link do convite">
+        <button type="button" class="portal-botao-secundario" data-copiar>Copiar link</button>
+        <a class="portal-botao" href="https://wa.me/?text=<%= ERB::Util.url_encode(texto) %>">Enviar pelo WhatsApp</a>
+        <%= button_to "Cancelar convite",
+                      aluno_convite_responsavel_path(convite),
+                      method: :delete,
+                      class: "portal-botao-secundario",
+                      form: { data: { turbo: false } } %>
+      </article>
+    <% end %>
   <% end %>
 </section>

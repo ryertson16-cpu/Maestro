@@ -9,7 +9,13 @@ class Aluno::ConvitesController < Aluno::BaseController
     if resultado[:erro]
       redirect_to aluno_root_path, alert: resultado[:erro]
     else
-      redirect_to aluno_root_path, notice: "Convite criado. Envie o link para o responsável."
+      redirect_to aluno_root_path(anchor: "responsaveis"), notice: "Convite criado. Envie o link para o responsável."
     end
+  end
+
+  def destroy
+    convite = GuardianInvitation.abertos.find_by!(id: params[:id], portal_account_id: current_portal_account.id)
+    convite.destroy!
+    redirect_to aluno_root_path(anchor: "responsaveis"), notice: "Convite cancelado."
   end
 end

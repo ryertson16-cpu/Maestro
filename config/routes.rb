@@ -16,7 +16,9 @@ Rails.application.routes.draw do
     patch "trocar-senha", to: "passwords#update"
     constraints ->(_request) { Maestro::PortalConfig.responsaveis_ativos? } do
       post "responsaveis/convites", to: "convites#create", as: :convites_responsavel
+      delete "responsaveis/convites/:id", to: "convites#destroy", as: :convite_responsavel
     end
+    get "agenda.ics", to: "agenda#show", as: :agenda
     delete "responsaveis/:id", to: "responsaveis#destroy", as: :responsavel
     root to: "painel#show"
   end
@@ -25,6 +27,7 @@ Rails.application.routes.draw do
     get "entrar", to: "sessions#new", as: :entrar
     post "entrar", to: "sessions#create"
     delete "sair", to: "sessions#destroy", as: :sair
+    get "agenda.ics", to: "agenda#show", as: :agenda
     get "trocar-senha", to: "passwords#edit", as: :trocar_senha
     patch "trocar-senha", to: "passwords#update"
     get "esqueci/status", to: "password_resets#status", as: :status_esqueci

@@ -218,6 +218,19 @@ class ResponsavelEmailTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "canal email mostra o campo de e-mail no cadastro" do
+    convite = GuardianInvitation.abrir_para(@maria.portal_account)[:convite]
+
+    get responsavel_convite_path(convite.token)
+
+    assert_response :success
+    assert_includes response.body, 'id="email"'
+    assert_includes response.body, "E-mail"
+    assert_includes response.body, "Vamos confirmar com um código antes de criar o vínculo."
+    assert_not_includes response.body, "Vamos confirmar o WhatsApp"
+    assert_includes response.body, "WhatsApp (opcional)"
+  end
+
   private
 
   def cadastrar_joana

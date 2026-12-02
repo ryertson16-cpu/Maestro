@@ -42,5 +42,146 @@
       <% end %>
       <%= yield %>
     </main>
+    <script>
+      (function () {
+        function mostrarAba() {
+          var secoes = document.querySelectorAll("[data-secao]");
+          if (!secoes.length) return;
+          var id = (location.hash || "#frequencia").replace("#", "");
+          if (!document.getElementById(id)) id = "frequencia";
+          secoes.forEach(function (secao) {
+            secao.hidden = secao.getAttribute("data-secao") !== id;
+          });
+          document.querySelectorAll(".portal-aba").forEach(function (aba) {
+            var ativa = aba.getAttribute("href") === "#" + id;
+            aba.classList.toggle("is-ativa", ativa);
+            if (ativa) aba.setAttribute("aria-current", "page");
+            else aba.removeAttribute("aria-current");
+          });
+        }
+        window.addEventListener("hashchange", mostrarAba);
+        mostrarAba();
+
+        document.querySelectorAll(".portal-bimestre").forEach(function (select) {
+          select.addEventListener("change", function () {
+            var grupo = select.getAttribute("data-alvo");
+            document.querySelectorAll('[data-grupo="' + grupo + '"]').forEach(function (bloco) {
+              bloco.hidden = bloco.getAttribute("data-bimestre") !== select.value;
+            });
+          });
+        });
+
+        document.querySelectorAll("[data-ver-todas]").forEach(function (botao) {
+          botao.addEventListener("click", function () {
+            botao.parentElement.querySelectorAll("[data-extra]").forEach(function (item) {
+              item.hidden = false;
+            });
+            botao.hidden = true;
+          });
+        });
+
+        document.querySelectorAll("[data-copiar]").forEach(function (botao) {
+          botao.addEventListener("click", function () {
+            var campo = botao.parentElement.querySelector("input");
+            if (!campo) return;
+            navigator.clipboard.writeText(campo.value).then(function () {
+              botao.textContent = "Link copiado ✓";
+            });
+          });
+        });
+
+        var filtros = document.querySelectorAll("[data-filtro]");
+        function filtrarAtividades() {
+          var disciplina = (document.querySelector('[data-filtro="disciplina"]') || {}).value || "";
+          var bimestre = (document.querySelector('[data-filtro="bimestre"]') || {}).value || "";
+          document.querySelectorAll("[data-atividade]").forEach(function (item) {
+            var okDisciplina = !disciplina || item.getAttribute("data-disciplina") === disciplina;
+            var okBimestre = !bimestre || item.getAttribute("data-bimestre") === bimestre;
+            item.hidden = !(okDisciplina && okBimestre);
+          });
+        }
+        filtros.forEach(function (filtro) { filtro.addEventListener("change", filtrarAtividades); });
+
+        var dadosEl = document.getElementById("portal-calendario-dados");
+        var grade = document.querySelector("[data-grade]");
+        if (!dadosEl || !grade) return;
+        var eventos = JSON.parse(dadosEl.textContent || "[]");
+        var cursor = new Date();
+        cursor.setDate(1);
+        var meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+        var semana = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+
+        function iso(data) {
+          var mes = String(data.getMonth() + 1).padStart(2, "0");
+          var dia = String(data.getDate()).padStart(2, "0");
+          return data.getFullYear() + "-" + mes + "-" + dia;
+        }
+
+        function desenhar(selecionado) {
+          var titulo = document.querySelector("[data-mes-titulo]");
+          titulo.textContent = meses[cursor.getMonth()] + " " + cursor.getFullYear();
+          grade.innerHTML = "";
+          semana.forEach(function (nome) {
+            var cabeca = document.createElement("span");
+            cabeca.className = "portal-dia-nome";
+            cabeca.textContent = nome;
+            grade.appendChild(cabeca);
+          });
+          var inicio = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+          var deslocamento = (inicio.getDay() + 6) % 7;
+          for (var i = 0; i < deslocamento; i++) grade.appendChild(document.createElement("span"));
+          var ultimo = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate();
+          for (var dia = 1; dia <= ultimo; dia++) {
+            var data = new Date(cursor.getFullYear(), cursor.getMonth(), dia);
+            var chave = iso(data);
+            var doDia = eventos.filter(function (item) { return item.data === chave; });
+            var botao = document.createElement("button");
+            botao.type = "button";
+            botao.className = "portal-dia";
+            botao.textContent = String(dia);
+            if (doDia.some(function (item) { return item.tipo === "sem-aula"; })) botao.classList.add("portal-dia-sem");
+            var pontos = document.createElement("span");
+            pontos.className = "portal-pontos";
+            ["prova", "prazo", "falta", "atraso", "aula"].forEach(function (tipo) {
+              if (doDia.some(function (item) { return item.tipo === tipo; })) {
+                var ponto = document.createElement("i");
+                ponto.className = "portal-ponto portal-ponto-" + tipo;
+                pontos.appendChild(ponto);
+              }
+            });
+            botao.appendChild(pontos);
+            botao.addEventListener("click", function (chaveDoDia, itens) {
+              return function () { listar(chaveDoDia, itens); };
+            }(chave, doDia));
+            grade.appendChild(botao);
+            if (selecionado === chave) listar(chave, doDia);
+          }
+        }
+
+        function listar(chave, itens) {
+          var lista = document.querySelector("[data-dia-itens]");
+          lista.innerHTML = "";
+          if (!itens.length) {
+            var vazio = document.createElement("li");
+            vazio.textContent = "Nada neste dia.";
+            lista.appendChild(vazio);
+            return;
+          }
+          itens.forEach(function (item) {
+            var linha = document.createElement("li");
+            linha.textContent = item.texto;
+            lista.appendChild(linha);
+          });
+        }
+
+        document.querySelectorAll("[data-mes]").forEach(function (botao) {
+          botao.addEventListener("click", function () {
+            cursor.setMonth(cursor.getMonth() + Number(botao.getAttribute("data-mes")));
+            desenhar();
+          });
+        });
+        desenhar();
+      })();
+    </script>
   </body>
 </html>
