@@ -41,7 +41,8 @@ namespace :maestro do
         "Maria Teste Ficticia"
       ]
       chaves = nomes.map { |nome| PortalAccounts::Nome.school_key(nome) }
-      responsaveis = Responsavel.order(:nome).select { |conta| chaves.include?(PortalAccounts::Nome.school_key(conta.nome)) }
+      responsaveis = Responsavel.order(:nome).to_a.select { |conta| chaves.include?(PortalAccounts::Nome.school_key(conta.nome)) }
+      sem_vinculo = responsaveis.count { |conta| conta.responsavel_alunos.none? }
       cpfs = responsaveis.map(&:cpf)
       convites = GuardianInvitation.includes(portal_account: :students).order(:created_at).select do |convite|
         chaves.include?(PortalAccounts::Nome.school_key(convite.nome)) || cpfs.include?(convite.cpf)
@@ -51,11 +52,12 @@ namespace :maestro do
         PortalAccounts::Nome.login(conta.full_name).include?("alerrandro")
       end
 
-      puts "Responsáveis de teste: #{responsaveis.size}"
+      puts "Responsáveis de teste: #{responsaveis.size} (#{sem_vinculo} sem vínculo; a conta sai mesmo assim)"
       responsaveis.each do |conta|
         vinculos = conta.responsavel_alunos.includes(portal_account: :students)
         filhos = vinculos.flat_map { |vinculo| vinculo.portal_account.students.map(&:name) }
-        puts "  - #{conta.nome} (#{conta.cpf_mascarado}) → #{filhos.presence&.join(', ') || 'sem vínculo'}"
+        destino = filhos.presence&.join(", ") || "sem vínculo — a conta será apagada"
+        puts "  - #{conta.nome} (#{conta.cpf_mascarado}) → #{destino}"
       end
 
       puts "Convites: #{convites.size}"
