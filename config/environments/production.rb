@@ -106,7 +106,7 @@ Rails.application.configure do
   config.action_mailer.smtp_settings = {
     address: "smtp.resend.com",
     port: porta_smtp,
-    domain: "cadernomaestro.com.br",
+    domain: "mail.cadernomaestro.com.br",
     user_name: "resend",
     password: ENV["RESEND_API_KEY"],
     authentication: :plain,
