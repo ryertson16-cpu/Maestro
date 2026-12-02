@@ -8187,6 +8187,60 @@ button.auth-submit:hover {
   transform: none;
 }
 
+.auth-portal {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(232, 163, 23, 0.45);
+  text-align: center;
+}
+
+.auth-portal-kicker {
+  margin: 0 0 10px;
+  color: #1E1A3D;
+  font-weight: 700;
+}
+
+html[data-theme="night"] .auth-portal-kicker {
+  color: #FFD35C;
+}
+
+.auth-portal-aluno {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 2px solid #E8A317;
+  border-radius: 999px;
+  background: #FFFBF2;
+  color: #1E1A3D;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-portal-aluno:hover {
+  background: #FFF6DD;
+}
+
+.auth-portal-marca {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+}
+
+.auth-portal-responsavel {
+  display: inline-block;
+  margin-top: 12px;
+  color: #1E1A3D;
+  font-weight: 700;
+}
+
+html[data-theme="night"] .auth-portal-responsavel {
+  color: #FFD35C;
+}
+
 .auth-or {
   display: flex;
   align-items: center;

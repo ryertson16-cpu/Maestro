@@ -1,0 +1,140 @@
+body.portal-aluno {
+  --ouro: #E8A317;
+  --ouro-claro: #FFD35C;
+  --ouro-suave: #FFF6DD;
+  --fundo: #FFFBF2;
+  --marinho: #1E1A3D;
+  --texto-sec: #5B5675;
+  background: var(--fundo);
+  color: var(--marinho);
+}
+
+body.portal-aluno .portal-bar {
+  background: var(--marinho);
+  padding: 12px 16px;
+  gap: 12px;
+}
+
+body.portal-aluno .portal-bar form {
+  margin: 0;
+}
+
+body.portal-aluno .portal-marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ouro-claro);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+body.portal-aluno .portal-marca span {
+  font-size: 0.95rem;
+}
+
+body.portal-aluno .portal-marca-logo {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+}
+
+body.portal-aluno .portal-sair {
+  width: auto;
+  margin: 0;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--ouro-claro), var(--ouro));
+  color: var(--marinho);
+  font-weight: 700;
+}
+
+body.portal-aluno .portal-main {
+  padding: 16px 16px 32px;
+}
+
+body.portal-aluno .portal-card {
+  background: #fff;
+  border: 1px solid rgba(232, 163, 23, 0.35);
+  box-shadow: 0 10px 24px rgba(232, 163, 23, 0.12);
+}
+
+body.portal-aluno .portal-card h1,
+body.portal-aluno .portal-card h2,
+body.portal-aluno .portal-bloco h3 {
+  color: var(--marinho);
+}
+
+body.portal-aluno .portal-lead,
+body.portal-aluno .portal-lista span {
+  color: var(--texto-sec);
+}
+
+body.portal-aluno .portal-card input,
+body.portal-aluno .portal-card select {
+  border-color: rgba(232, 163, 23, 0.55);
+  color: var(--marinho);
+}
+
+body.portal-aluno .portal-card button,
+body.portal-aluno .portal-card a.portal-botao {
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--ouro-claro), var(--ouro));
+  color: var(--marinho);
+}
+
+body.portal-aluno .portal-card .portal-botao-secundario {
+  border: 2px solid var(--ouro);
+  background: var(--ouro-suave);
+  color: var(--marinho);
+}
+
+body.portal-aluno .portal-atalhos a {
+  background: linear-gradient(180deg, var(--ouro-claro), var(--ouro));
+  color: var(--marinho);
+}
+
+body.portal-aluno .portal-lista li {
+  border-top-color: rgba(232, 163, 23, 0.28);
+}
+
+body.portal-aluno .portal-barra {
+  background: linear-gradient(180deg, var(--ouro-claro), var(--ouro));
+}
+
+body.portal-aluno .portal-barra-baixa {
+  background: #c4342d;
+}
+
+body.portal-aluno .portal-alerta-amarelo {
+  border-left-color: #e0a100;
+}
+
+body.portal-aluno .portal-alerta-vermelho {
+  border-left-color: #c4342d;
+}
+
+body.portal-aluno .portal-login-marca {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+body.portal-aluno .portal-login-logo {
+  width: 112px;
+  height: 112px;
+}
+
+@media (max-width: 360px) {
+  body.portal-aluno .portal-marca span {
+    font-size: 0.85rem;
+  }
+
+  body.portal-aluno .portal-login-logo {
+    width: 88px;
+    height: 88px;
+  }
+}

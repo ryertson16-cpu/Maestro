@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-label="Maestro">
+  <defs>
+    <linearGradient id="maestro-ouro-aluno" x1="10" y1="8" x2="70" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE7A0"/>
+      <stop offset="0.45" stop-color="#FFD35C"/>
+      <stop offset="1" stop-color="#E8A317"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="8" width="18" height="64" rx="7" fill="#1E1A3D" stroke="#E8A317" stroke-width="3"/>
+  <rect x="56" y="8" width="18" height="64" rx="7" fill="#1E1A3D" stroke="#E8A317" stroke-width="3"/>
+  <g transform="rotate(34 40 30)">
+    <rect x="16" y="18" width="50" height="16" rx="7" fill="url(#maestro-ouro-aluno)" stroke="#E8A317" stroke-width="3"/>
+  </g>
+</svg>

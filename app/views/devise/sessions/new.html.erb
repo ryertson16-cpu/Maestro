@@ -67,6 +67,17 @@
 
   <%= render "devise/shared/oauth" %>
 
+  <div class="auth-portal">
+    <p class="auth-portal-kicker">É aluno?</p>
+    <%= link_to aluno_entrar_path, class: "auth-portal-aluno" do %>
+      <%= image_tag "maestro-logo-aluno.svg", alt: "", class: "auth-portal-marca" %>
+      <span>Acessar o Portal do Aluno</span>
+    <% end %>
+    <% if Maestro::PortalConfig.responsaveis_ativos? %>
+      <%= link_to "Sou responsável", responsavel_entrar_path, class: "auth-portal-responsavel" %>
+    <% end %>
+  </div>
+
   <p class="auth-signup">
     Ainda não tem o Maestro?
     <%= link_to "Criar conta", new_professor_registration_path %>

@@ -7,10 +7,20 @@
     <%= csp_meta_tag %>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
     <%= stylesheet_link_tag "portal", "data-turbo-track": "reload" %>
+    <% if controller_path.start_with?("aluno/") %>
+      <%= stylesheet_link_tag "portal_aluno", "data-turbo-track": "reload" %>
+    <% end %>
   </head>
-  <body class="portal">
+  <body class="portal<%= " portal-aluno" if controller_path.start_with?("aluno/") %>">
     <header class="portal-bar">
-      <strong>Maestro</strong>
+      <% if controller_path.start_with?("aluno/") %>
+        <%= link_to (current_portal_account ? aluno_root_path : aluno_entrar_path), class: "portal-marca" do %>
+          <%= image_tag "maestro-logo-aluno.svg", alt: "", class: "portal-marca-logo" %>
+          <span>Maestro · Portal do Aluno</span>
+        <% end %>
+      <% else %>
+        <strong>Maestro</strong>
+      <% end %>
       <% if controller_path.start_with?("portal_responsavel/") && current_responsavel %>
         <%= button_to "Sair", responsavel_sair_path, method: :delete, class: "portal-sair" %>
       <% elsif controller_path.start_with?("aluno/") && current_portal_account %>
