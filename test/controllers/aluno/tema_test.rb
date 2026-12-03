@@ -31,6 +31,8 @@ class Aluno::TemaTest < ActionDispatch::IntegrationTest
     assert_match(/portal-login-logo[^>]+maestro-logo-aluno-/, response.body)
     assert_no_match(/portal-login-logo[^>]+dourado-escuro/, response.body)
     assert_includes response.body, "Maestro · Portal do Aluno"
+    assert_includes response.body, "portal-voltar"
+    assert_includes response.body, "history.back()"
     assert_includes response.body, "portal_aluno"
     assert_not_includes response.body, "escola-ecit-dom-marcelo"
     assert_not_includes response.body, "Sou responsável"
@@ -113,6 +115,7 @@ class Aluno::TemaTest < ActionDispatch::IntegrationTest
     assert_includes response.body, 'class="portal portal-aluno"'
     assert_includes response.body, "maestro-logo-aluno"
     assert_includes response.body, "Maestro · Portal do Responsável"
+    assert_not_includes response.body, "portal-voltar"
     assert_not_includes response.body, "escola-ecit-dom-marcelo"
   end
 

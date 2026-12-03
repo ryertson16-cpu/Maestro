@@ -59,6 +59,27 @@ body.portal-aluno .portal-escola {
   padding: 2px;
 }
 
+body.portal-aluno .portal-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+body.portal-aluno .portal-voltar {
+  width: auto;
+  margin: 0;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--ouro);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ouro-claro);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 body.portal-aluno .portal-sair {
   width: auto;
   margin: 0;

@@ -27,11 +27,16 @@
           <%= image_tag "escola-ecit-dom-marcelo.jpg", alt: "ECIT Dom Marcelo Pinto Carvalheira", class: "portal-escola" %>
         <% end %>
       </div>
-      <% if controller_path.start_with?("portal_responsavel/") && current_responsavel %>
-        <%= button_to "Sair", responsavel_sair_path, method: :delete, class: "portal-sair" %>
-      <% elsif controller_path.start_with?("aluno/") && current_portal_account %>
-        <%= button_to "Sair", aluno_sair_path, method: :delete, class: "portal-sair" %>
-      <% end %>
+      <div class="portal-acoes">
+        <% if controller_path.start_with?("aluno/") %>
+          <button type="button" class="portal-voltar" onclick="history.back()">Voltar</button>
+        <% end %>
+        <% if controller_path.start_with?("portal_responsavel/") && current_responsavel %>
+          <%= button_to "Sair", responsavel_sair_path, method: :delete, class: "portal-sair" %>
+        <% elsif controller_path.start_with?("aluno/") && current_portal_account %>
+          <%= button_to "Sair", aluno_sair_path, method: :delete, class: "portal-sair" %>
+        <% end %>
+      </div>
     </header>
     <main class="portal-main">
       <% if notice.present? %>
