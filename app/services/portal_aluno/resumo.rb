@@ -82,18 +82,61 @@ module PortalAluno
           )
           minimo = matricula.classroom.bimester_settings.find { |item| item.bimester == numero }&.minimum_score || 6
           final = calculo.final_score
+          oficial = oficial_de(matricula, numero)
+          exibida = NumericScore.recorded?(oficial&.period_average) ? oficial.period_average : final
 
           {
             numero: numero,
             media: calculo.average,
             recuperacao: recuperacao&.score,
             final: final,
+            exibida: exibida,
+            oficial: oficial,
             minimo: minimo.to_d,
-            abaixo: NumericScore.recorded?(final) && final < minimo.to_d
+            abaixo: NumericScore.recorded?(exibida) && exibida < minimo.to_d,
+            faltam: faltam_pontos(exibida, minimo),
+            caderno: caderno_de(matricula, atividades)
           }
         end
+        exibidas = bimestres.filter_map { |item| item[:exibida] }
+        media_parcial = exibidas.empty? ? nil : (exibidas.sum(&:to_d) / exibidas.size).round(2)
 
-        { matricula: matricula, bimestres: bimestres }
+        {
+          matricula: matricula,
+          bimestres: bimestres,
+          media_parcial: media_parcial,
+          situacao: bimestres.any? { |item| item[:abaixo] } ? "abaixo da média" : "em andamento"
+        }
+      end
+    end
+
+    def oficiais
+      @oficiais ||= OfficialGrade.where(
+        student_id: matriculas.map(&:student_id),
+        classroom_id: matriculas.map(&:classroom_id)
+      ).to_a
+    end
+
+    def oficial_de(matricula, numero)
+      lista = oficiais.select { |nota| nota.student_id == matricula.student_id && nota.classroom_id == matricula.classroom_id && nota.bimester == numero }
+      chave = OfficialGrade.chave(matricula.classroom.nome_da_disciplina)
+      lista.find { |nota| nota.disciplina_key == chave } || (lista.one? ? lista.first : nil)
+    end
+
+    def faltam_pontos(nota, minimo)
+      return unless NumericScore.recorded?(nota) && nota.to_d < minimo.to_d
+
+      (minimo.to_d - nota.to_d).round(1)
+    end
+
+    def caderno_de(matricula, atividades)
+      atividades.filter_map do |atividade|
+        next unless atividade.visible_to_students?
+        next unless atividade.counts_toward_average_for?(matricula.student)
+
+        origem = atividade.replacing_version_for(matricula.student) || atividade
+        entrega = atividade.submission_for_average(matricula.student)
+        { titulo: origem.title, nota: entrega&.score, peso: origem.weight }
       end
     end
 

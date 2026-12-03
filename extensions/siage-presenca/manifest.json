@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SIAGE Presença Automática",
-  "version": "4.9.20",
-  "description": "Registra frequência e notas no SIAGE e traz turmas e alunos para o Maestro.",
+  "version": "4.10.2",
+  "description": "Registra frequência e notas no SIAGE e traz turmas, alunos e notas oficiais para o Maestro.",
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": [
     "https://professor.see.pb.gov.br/*",
@@ -14,7 +14,7 @@
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     { "matches": ["https://professor.see.pb.gov.br/*"], "js": ["page-bridge.js"], "run_at": "document_start", "world": "MAIN" },
-    { "matches": ["https://professor.see.pb.gov.br/*"], "js": ["runner.js", "grades.js"], "run_at": "document_idle" },
+    { "matches": ["https://professor.see.pb.gov.br/*"], "js": ["runner.js", "grades.js", "ler-notas.js", "trazer-notas.js"], "run_at": "document_idle" },
     {
       "matches": [
         "http://127.0.0.1:3000/*",

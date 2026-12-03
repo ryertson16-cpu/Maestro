@@ -1,0 +1,29 @@
+<% content_for :title, "Divergências das notas oficiais | Maestro" %>
+
+<div class="page-header">
+  <div class="siage-page-title">
+    <h1>Divergências por turma</h1>
+    <p>Média do período no SIAGE diferente da média do caderno.</p>
+  </div>
+</div>
+
+<% if @grupos.blank? %>
+  <section class="empty-state">
+    <strong>Nenhuma divergência.</strong>
+  </section>
+<% else %>
+  <% @grupos.each do |turma, itens| %>
+    <section class="form-card">
+      <h2><%= turma.name %> — <%= turma.nome_da_disciplina %></h2>
+      <ul>
+        <% itens.each do |item| %>
+          <li>
+            <%= item[:student].name %> · <%= item[:bimester] %>º · <%= item[:disciplina] %> ·
+            SIAGE <%= number_with_precision(item[:oficial], precision: 1, separator: ",") %>
+            · caderno <%= number_with_precision(item[:caderno], precision: 1, separator: ",") %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+<% end %>

@@ -1,5 +1,5 @@
 class SiageShipment < ApplicationRecord
-  KINDS = %w[lesson attendance grades classroom_lessons].freeze
+  KINDS = %w[lesson attendance grades classroom_lessons official_grades].freeze
   STATUSES = %w[pending exported verified already_registered partial launched failed].freeze
 
   belongs_to :professor

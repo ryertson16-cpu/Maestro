@@ -1,0 +1,91 @@
+<% content_for :title, "Conferir notas do SIAGE | Maestro" %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+<%
+  grupos = [
+    ["novo", "Novos"],
+    ["alterado", "Alterados"],
+    ["igual", "Iguais"],
+    ["nome_diferente", "Nomes diferentes"],
+    ["nao_reconhecido", "Não reconhecidos"]
+  ]
+%>
+
+<div class="page-header">
+  <div class="siage-page-title">
+    <%= maestro_icon :siage, size: :lg %>
+    <h1><%= @preview["titulo"] %></h1>
+    <p>Confira e grave tudo de uma vez. Cancelar descarta esta leitura.</p>
+  </div>
+</div>
+
+<%= form_with url: apply_siage_official_grades_path, method: :post do %>
+  <% grupos.each do |chave, titulo| %>
+    <% linhas = Array(@preview["linhas"]).select { |linha| linha["grupo"] == chave } %>
+    <section class="form-card">
+      <h2><%= titulo %> (<%= linhas.size %>)</h2>
+      <% if linhas.empty? %>
+        <p class="form-help">Nenhum.</p>
+      <% end %>
+      <% linhas.each do |linha| %>
+        <article>
+          <h3><%= linha["siage_name"] %></h3>
+          <% if linha["grupo"] == "nome_diferente" %>
+            <label for="aluno-<%= linha["key"] %>">Aluno no Maestro</label>
+            <select id="aluno-<%= linha["key"] %>" name="escolhas[<%= linha["key"] %>][student_id]" data-siage-aluno>
+              <option value="">Não gravar esta linha</option>
+              <% Array(linha["candidates"]).each do |candidato| %>
+                <option value="<%= candidato["id"] %>" data-caderno="<%= formatar_nota_oficial(candidato["caderno"]) if candidato["caderno"].present? %>">
+                  <%= candidato["name"] %>
+                </option>
+              <% end %>
+            </select>
+            <p class="form-help" data-siage-comparacao hidden>
+              <strong>SIAGE <%= formatar_nota_oficial(linha["values"]["period_average"]) %> · caderno <span data-caderno>—</span></strong>
+            </p>
+            <div class="renomear-siage">
+              <input type="hidden" name="escolhas[<%= linha["key"] %>][rename]" value="0">
+              <label>
+                <input type="checkbox" name="escolhas[<%= linha["key"] %>][rename]" value="1">
+                Corrigir o nome no Maestro para o nome oficial do SIAGE
+              </label>
+              <p class="renomear-aviso">O login do aluno passa a ser este nome.</p>
+            </div>
+          <% elsif linha["student_name"].present? %>
+            <p class="form-help">No Maestro: <%= linha["student_name"] %></p>
+          <% end %>
+          <% if linha["before"].present? %>
+            <p>Antes: <%= resumo_notas_oficiais(linha["before"]) %></p>
+            <p>Depois: <%= resumo_notas_oficiais(linha["values"]) %></p>
+          <% else %>
+            <p><%= resumo_notas_oficiais(linha["values"]) %></p>
+          <% end %>
+          <% if linha["diverge"] %>
+            <p><strong>SIAGE <%= formatar_nota_oficial(linha["values"]["period_average"]) %> · caderno <%= formatar_nota_oficial(linha["caderno"]) %></strong></p>
+          <% end %>
+        </article>
+      <% end %>
+    </section>
+  <% end %>
+  <button type="submit" class="button button-primary">Confirmar</button>
+<% end %>
+
+<%= button_to "Cancelar", cancel_siage_official_grades_path, method: :post, class: "button button-secondary" %>
+
+<script>
+  document.querySelectorAll("[data-siage-aluno]").forEach((select) => {
+    const caixa = select.closest("article").querySelector("[data-siage-comparacao]")
+    const destino = caixa.querySelector("[data-caderno]")
+    const atualizar = () => {
+      const opcao = select.selectedOptions[0]
+      if (!select.value) {
+        caixa.hidden = true
+        return
+      }
+      destino.textContent = opcao.dataset.caderno || "—"
+      caixa.hidden = false
+    }
+    select.addEventListener("change", atualizar)
+  })
+</script>

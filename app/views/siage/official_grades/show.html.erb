@@ -1,0 +1,46 @@
+<% content_for :title, "Notas oficiais do SIAGE | Maestro" %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+
+<div class="page-header page-header-with-action">
+  <div class="siage-page-title">
+    <%= maestro_icon :siage, size: :lg %>
+    <h1>Notas oficiais do SIAGE</h1>
+    <p>Cole um exemplo da leitura. A extensão entra na fase seguinte. O Maestro só grava depois da conferência.</p>
+  </div>
+  <%= link_to "Divergências", siage_official_grade_divergences_path, class: "button button-secondary" %>
+</div>
+
+<% if notice.present? %>
+  <p role="status"><%= notice %></p>
+<% end %>
+<% if @erro.present? || alert.present? %>
+  <p class="form-errors" role="alert"><%= @erro.presence || alert %></p>
+<% end %>
+
+<section class="form-card">
+  <%= form_with url: siage_official_grades_path, method: :post, data: { skip_confirm: true } do %>
+    <label for="payload">Leitura (JSON)</label>
+    <textarea id="payload" name="payload" rows="16" required><%= @payload.presence || params[:payload].presence || {
+      siage_turma_id: "uuid-da-turma",
+      componente: "Química",
+      bimester: 3,
+      rows: [
+        {
+          name: "ALERRANDRO VITOR DA SILVA ALVES",
+          unit1_score: "7,0",
+          unit1_recovery: "",
+          unit2_score: "8,0",
+          unit2_recovery: "",
+          unit3_score: "6,0",
+          unit3_recovery: "7,0",
+          global_recovery: "",
+          period_average: "7,3"
+        }
+      ]
+    }.to_json %></textarea>
+    <p class="form-help">Vazio fica sem nota. "0,0" é zero. Informe o bimestre, porque a tela de notas do SIAGE não mostra o período.</p>
+    <button type="submit" class="button button-primary">Conferir</button>
+  <% end %>
+</section>

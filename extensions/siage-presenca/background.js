@@ -45,6 +45,46 @@ async function reportarRoster(msg) {
   return { ok: false };
 }
 
+async function enviarNotasOficiais(msg) {
+  const corpo = JSON.stringify({
+    token: msg.token || "",
+    siage_turma_id: msg.siage_turma_id || "",
+    componente: msg.componente || "",
+    bimester: msg.bimester,
+    rows: msg.rows || []
+  });
+  let ultimo = "Não consegui falar com o Maestro.";
+  for (const origem of origensDoMaestro(msg.origin)) {
+    const controle = new AbortController();
+    const timer = setTimeout(() => controle.abort(), 20000);
+    try {
+      const res = await fetch(`${origem}/siage/notas/leituras`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-Maestro-Token": msg.token || ""
+        },
+        credentials: "include",
+        body: corpo,
+        signal: controle.signal
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && data.review_url) {
+        await chrome.tabs.create({ url: data.review_url });
+        return { ok: true, review_url: data.review_url };
+      }
+      if (data.error) ultimo = data.error;
+      if (res.status === 401 || res.status === 422) return { ok: false, error: data.error || ultimo };
+    } catch (e) {
+      if (e && e.name === "AbortError") ultimo = "O Maestro não respondeu a tempo.";
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return { ok: false, error: ultimo };
+}
+
 async function reportarLivro(msg) {
   const corpo = JSON.stringify(msg.kind === "grades" ? {
     kind: "grades",
@@ -85,6 +125,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
   if (msg.tipo === "maestro-roster") {
     reportarRoster(msg).then(sendResponse);
+    return true;
+  }
+  if (msg.tipo === "maestro-notas-oficiais") {
+    enviarNotasOficiais(msg).then(sendResponse);
     return true;
   }
   if (msg.tipo === "abrir-siage") {

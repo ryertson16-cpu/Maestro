@@ -4,6 +4,10 @@
   if (window.__siageRunner) return;
   window.__siageRunner = true;
 
+  function contextoVivo() {
+    try { return !!(chrome.runtime && chrome.runtime.id); } catch (e) { return false; }
+  }
+
   const norm = (s) => (s || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
   const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
   const visivel = (el) => !!el && !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
@@ -81,7 +85,13 @@
   }
 
   async function migrarFilasAntigas() {
-    const extra = await chrome.storage.local.get(["job", "handoff", "rosterJob", "rosterHandoff"]);
+    if (!contextoVivo()) return;
+    let extra;
+    try {
+      extra = await chrome.storage.local.get(["job", "handoff", "rosterJob", "rosterHandoff"]);
+    } catch (e) {
+      return;
+    }
     if (extra.job && extra.job.kind === "roster") {
       if (!extra.rosterJob) await chrome.storage.local.set({ rosterJob: extra.job });
       await chrome.storage.local.remove("job");
@@ -2633,9 +2643,14 @@
     if (msg && msg.tipo === "iniciar") { trabalhar(); responder({ ok: true }); }
   });
   // Retoma sozinho depois de uma navegação/recarga ou troca de rota no Angular
-  setTimeout(trabalhar, 1500);
-  setInterval(async () => {
+  setTimeout(() => { trabalhar().catch(() => {}); }, 1500);
+  const pulso = setInterval(async () => {
+    if (!contextoVivo()) {
+      clearInterval(pulso);
+      return;
+    }
     if (trabalhando) return;
+    try {
     await migrarFilasAntigas();
     const extra = await chrome.storage.local.get(["job", "handoff", "rosterJob", "rosterHandoff"]);
     const chamada = chamadaAtiva(extra.job) || temAulasPendentes(extra.job) ||
@@ -2645,5 +2660,8 @@
     const notas = extra.handoff && extra.handoff.mode !== "roster";
     if (!chamada && !lista && !notas) return;
     trabalhar();
+    } catch (e) {
+      if (!contextoVivo()) clearInterval(pulso);
+    }
   }, 2500);
 })();

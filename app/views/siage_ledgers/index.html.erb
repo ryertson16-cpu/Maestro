@@ -240,3 +240,18 @@
     </section>
   <% end %>
 </section>
+
+<% if @leituras_oficiais.any? %>
+  <section class="data-card">
+    <h2>Leituras de notas oficiais</h2>
+    <ul>
+      <% @leituras_oficiais.each do |leitura| %>
+        <li>
+          <%= leitura.classroom.name %> · <%= leitura.bimester %>º ·
+          <%= leitura.notes.presence || "Leitura recebida" %> ·
+          <%= link_to "Conferir", siage_official_grades_path %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

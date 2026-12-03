@@ -410,6 +410,33 @@ Rails.application.routes.draw do
        to: "siage/extension_rosters#create",
        as: :siage_extension_roster
 
+  post "/siage/extensao/notas",
+       to: "siage/extension_official_grades#create",
+       as: :siage_extension_official_grades
+
+  get "/siage/notas",
+      to: "siage/official_grades#show",
+      as: :siage_official_grades
+
+  post "/siage/notas",
+       to: "siage/official_grades#create"
+
+  post "/siage/notas/leituras",
+       to: "siage/official_grade_readings#create",
+       as: :siage_official_grade_readings
+
+  post "/siage/notas/confirmar",
+       to: "siage/official_grades#apply",
+       as: :apply_siage_official_grades
+
+  post "/siage/notas/cancelar",
+       to: "siage/official_grades#cancel",
+       as: :cancel_siage_official_grades
+
+  get "/siage/notas/divergencias",
+      to: "siage/official_grades#divergences",
+      as: :siage_official_grade_divergences
+
   get "/siage/trazer",
       to: "siage/rosters#show",
       as: :siage_roster

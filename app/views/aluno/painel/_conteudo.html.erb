@@ -62,12 +62,17 @@
   <% resumo[:notas].each do |item| %>
     <article class="portal-bloco">
       <h3><%= item[:matricula].classroom.nome_da_disciplina %></h3>
+      <p>
+        Média parcial
+        <%= item[:media_parcial].present? ? number_with_precision(item[:media_parcial], precision: 1, separator: ",") : "—" %>
+        · <%= item[:situacao] %>
+      </p>
       <ul class="portal-barras">
         <% item[:bimestres].each do |bimestre| %>
-          <% altura = bimestre[:final].present? ? (bimestre[:final].to_f / 10 * 100).round : 0 %>
+          <% altura = bimestre[:exibida].present? ? (bimestre[:exibida].to_f / 10 * 100).round : 0 %>
           <li>
             <span class="portal-barra<%= " portal-barra-baixa" if bimestre[:abaixo] %>" style="--altura: <%= altura %>%"></span>
-            <strong><%= bimestre[:final].present? ? number_with_precision(bimestre[:final], precision: 1, separator: ",") : "—" %></strong>
+            <strong><%= bimestre[:exibida].present? ? number_with_precision(bimestre[:exibida], precision: 1, separator: ",") : "—" %></strong>
             <span><%= bimestre[:numero] %>º</span>
           </li>
         <% end %>
@@ -76,16 +81,33 @@
         <% item[:bimestres].each do |bimestre| %>
           <li>
             <strong><%= bimestre[:numero] %>º bimestre</strong>
-            <span>
-              Média <%= bimestre[:media].present? ? number_with_precision(bimestre[:media], precision: 1, separator: ",") : "—" %>
-              <% if bimestre[:recuperacao].present? %>
-                · recuperação <%= number_with_precision(bimestre[:recuperacao], precision: 1, separator: ",") %>
-              <% end %>
-              · mínimo <%= number_with_precision(bimestre[:minimo], precision: 1, separator: ",") %>
-              <% if bimestre[:abaixo] %>
-                · abaixo do mínimo
-              <% end %>
-            </span>
+            <% if bimestre[:oficial] %>
+              <span>Oficial (SIAGE) <%= number_with_precision(bimestre[:oficial].period_average, precision: 1, separator: ",") %></span>
+              <details>
+                <summary>Unidades oficiais</summary>
+                <span>1ª <%= number_with_precision(bimestre[:oficial].unit1_score, precision: 1, separator: ",") if bimestre[:oficial].unit1_score %><%= " REC/REP #{number_with_precision(bimestre[:oficial].unit1_recovery, precision: 1, separator: ",")}" if bimestre[:oficial].unit1_recovery %></span>
+                <span>2ª <%= number_with_precision(bimestre[:oficial].unit2_score, precision: 1, separator: ",") if bimestre[:oficial].unit2_score %><%= " REC/REP #{number_with_precision(bimestre[:oficial].unit2_recovery, precision: 1, separator: ",")}" if bimestre[:oficial].unit2_recovery %></span>
+                <span>3ª <%= number_with_precision(bimestre[:oficial].unit3_score, precision: 1, separator: ",") if bimestre[:oficial].unit3_score %><%= " REC/REP #{number_with_precision(bimestre[:oficial].unit3_recovery, precision: 1, separator: ",")}" if bimestre[:oficial].unit3_recovery %></span>
+                <% if bimestre[:oficial].global_recovery %>
+                  <span>REC GLOBAL <%= number_with_precision(bimestre[:oficial].global_recovery, precision: 1, separator: ",") %></span>
+                <% end %>
+                <strong>Notas do caderno</strong>
+                <% bimestre[:caderno].each do |atividade| %>
+                  <span><%= atividade[:titulo] %> <%= atividade[:nota].present? ? number_with_precision(atividade[:nota], precision: 1, separator: ",") : "—" %></span>
+                <% end %>
+              </details>
+            <% else %>
+              <span>
+                Média <%= bimestre[:media].present? ? number_with_precision(bimestre[:media], precision: 1, separator: ",") : "—" %>
+                <% if bimestre[:recuperacao].present? %>
+                  · recuperação <%= number_with_precision(bimestre[:recuperacao], precision: 1, separator: ",") %>
+                <% end %>
+              </span>
+            <% end %>
+            <span>mínimo <%= number_with_precision(bimestre[:minimo], precision: 1, separator: ",") %></span>
+            <% if bimestre[:faltam] %>
+              <span>Faltam <%= number_with_precision(bimestre[:faltam], precision: 1, separator: ",") %> pontos</span>
+            <% end %>
           </li>
         <% end %>
       </ul>
