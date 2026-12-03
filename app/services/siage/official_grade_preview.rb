@@ -10,6 +10,7 @@ module Siage
       return erro(vinculo_erro) if vinculo.blank?
 
       linhas = rows.map.with_index { |row, indice| classificar(row, indice) }
+      completar_nao_reconhecidos(linhas)
       {
         "ok" => true,
         "bimester" => bimestre,
@@ -112,15 +113,39 @@ module Siage
         "grupo" => grupo,
         "student_id" => aluno&.id,
         "student_name" => aluno&.name,
-        "candidates" => candidatos.map { |item|
-          media = media_do_caderno(item)
-          { "id" => item.id, "name" => item.name, "caderno" => media&.to_s("F") }
-        },
+        "candidates" => candidatos.map { |item| candidato_de(item) },
         "values" => serializar(valores),
         "before" => atual ? serializar(atual.valores) : nil,
         "caderno" => caderno&.to_s("F"),
         "diverge" => diverge?(valores[:period_average], caderno)
       }
+    end
+
+    def completar_nao_reconhecidos(linhas)
+      pareados = linhas.filter_map { |linha| linha["student_id"] }
+      livres = matriculas.map(&:student).reject { |aluno| pareados.include?(aluno.id) }
+      linhas.each do |linha|
+        next unless linha["grupo"] == "nao_reconhecido"
+
+        ordenados = livres.sort_by do |aluno|
+          [ comeca_igual?(aluno.name, linha["siage_name"]) ? 0 : 1, aluno.name.to_s.downcase ]
+        end
+        linha["candidates"] = ordenados.map { |aluno| candidato_de(aluno) }
+      end
+      linhas
+    end
+
+    def candidato_de(aluno)
+      media = media_do_caderno(aluno)
+      { "id" => aluno.id, "name" => aluno.name, "caderno" => media&.to_s("F") }
+    end
+
+    def comeca_igual?(maestro, siage)
+      esquerda = tokens(maestro).first
+      direita = tokens(siage).first
+      return false if esquerda.blank? || direita.blank?
+
+      esquerda.start_with?(direita) || direita.start_with?(esquerda)
     end
 
     def nome_parecido?(esquerda, direita)

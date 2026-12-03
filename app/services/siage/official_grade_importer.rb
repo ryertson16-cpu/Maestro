@@ -22,7 +22,7 @@ module Siage
             next
           end
 
-          if linha["grupo"] == "nome_diferente" && corrigir_nome?(linha)
+          if escolha_manual?(linha) && corrigir_nome?(linha)
             corrigir_nome!(aluno, linha["siage_name"])
             nomes += 1
           end
@@ -38,7 +38,7 @@ module Siage
     private
 
     def aluno_da(linha)
-      aluno = if linha["grupo"] == "nome_diferente"
+      aluno = if escolha_manual?(linha)
         id = @escolhas.dig(linha["key"], "student_id").presence
         id.present? ? Student.where(professor_id: @professor.id, id: id).first : nil
       elsif linha["student_id"].present?
@@ -50,24 +50,17 @@ module Siage
       aluno
     end
 
+    def escolha_manual?(linha)
+      linha["grupo"].in?(%w[nome_diferente nao_reconhecido])
+    end
+
     def corrigir_nome?(linha)
       ActiveModel::Type::Boolean.new.cast(@escolhas.dig(linha["key"], "rename"))
     end
 
     def corrigir_nome!(aluno, nome_siage)
       antes = aluno.name
-      conta = aluno.portal_account
-      senha_inicial = conta&.must_change_password?
-      aluno.update_columns(name: nome_siage, updated_at: Time.current)
-      conta = PortalAccount.find_by(id: aluno.portal_account_id)
-      redefiniu = false
-      if conta && Student.where(portal_account_id: conta.id).where.not(id: aluno.id).none?
-        conta.update!(full_name: nome_siage, login_normalizado: PortalAccounts::Nome.login(nome_siage))
-        if senha_inicial
-          conta.resetar_senha_inicial!
-          redefiniu = true
-        end
-      end
+      resultado = PortalAccounts::Renomear.call(aluno, nome: nome_siage)
       AuditEvent.create!(
         professor: @professor,
         action: "corrigir_nome_siage",
@@ -77,7 +70,7 @@ module Siage
           "antes" => antes,
           "depois" => nome_siage,
           "login" => aluno.portal_account&.login_normalizado,
-          "senha_inicial_redefinida" => redefiniu
+          "senha_inicial_redefinida" => resultado[:redefiniu]
         }
       )
     end

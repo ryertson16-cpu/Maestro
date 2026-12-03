@@ -169,10 +169,24 @@ class StudentsController < ApplicationController
   end
 
   def update
-    if @student.update(student_params)
+    nome = student_params[:name].to_s
+    renomear = nome.present? && nome != @student.name
+    if renomear && conta_do_portal_sozinha?
+      @student.update_columns(portal_link_method: "nome_corrigido", updated_at: Time.current)
+    end
+    PortalAccounts::Renomear.call(@student, nome: nome) if renomear
+
+    if @student.update(renomear ? student_params.except(:name) : student_params)
+      if renomear && @student.portal_link_method == "nome_corrigido"
+        @student.update_columns(portal_link_method: nil, updated_at: Time.current)
+      end
+      PortalAccounts::Renomear.call(@student, nome: @student.name) if renomear
       redirect_to student_path(@student),
                   notice: "Aluno atualizado com sucesso."
     else
+      if @student.portal_link_method == "nome_corrigido"
+        @student.update_columns(portal_link_method: nil, updated_at: Time.current)
+      end
       load_form_options
       render :edit, status: :unprocessable_entity
     end
@@ -199,6 +213,11 @@ class StudentsController < ApplicationController
 
   def set_student
     @student = current_professor.students.find(params[:id])
+  end
+
+  def conta_do_portal_sozinha?
+    conta_id = @student.portal_account_id
+    conta_id.present? && Student.where(portal_account_id: conta_id).where.not(id: @student.id).none?
   end
 
   def after_destroy_path(classroom_id)

@@ -69,6 +69,36 @@ class Siage::OfficialGradesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "nao reconhecido mostra o seletor e sugere primeiro o nome que comeca igual" do
+    joelyson = @professor.students.create!(name: "JOELYSON")
+    ana = @professor.students.create!(name: "ANA COSTA")
+    [ joelyson, ana ].each do |aluno|
+      Enrollment.create!(professor: @professor, student: aluno, classroom: @sala, enrolled_on: Date.current, status: "active")
+    end
+
+    post siage_official_grades_path, params: { payload: {
+      siage_turma_id: "turma-2f",
+      componente: "Química",
+      bimester: 3,
+      rows: [
+        { name: "Maria Silva", unit1_score: "7,0", unit1_recovery: "", unit2_score: "", unit2_recovery: "", unit3_score: "", unit3_recovery: "", global_recovery: "", period_average: "8,0" },
+        { name: "JOELYSONN MARTINS ALMEIDA", unit1_score: "", unit1_recovery: "", unit2_score: "", unit2_recovery: "", unit3_score: "", unit3_recovery: "", global_recovery: "", period_average: "6,0" }
+      ]
+    }.to_json }
+    assert_response :see_other
+    follow_redirect!
+
+    assert_includes response.body, "Não reconhecidos"
+    assert_includes response.body, "Não gravar esta linha"
+    assert_includes response.body, "Corrigir o nome no Maestro para o nome oficial do SIAGE"
+    assert_includes response.body, "O login do aluno passa a ser este nome."
+    opcoes = Nokogiri::HTML(response.body).css("select[data-siage-aluno] option").map { |item| item.text.squish }
+    assert_equal [ "Não gravar esta linha", "JOELYSON", "ANA COSTA" ], opcoes
+    assert_select "input[type=checkbox][value='1']" do |caixas|
+      assert caixas.none? { |caixa| caixa["checked"] }
+    end
+  end
+
   test "sem o vinculo o erro fica na pagina e o json continua no campo" do
     post siage_official_grades_path, params: { payload: exemplo_da_2a_f }
     assert_response :unprocessable_entity

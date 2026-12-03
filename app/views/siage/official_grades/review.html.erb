@@ -31,7 +31,7 @@
       <% linhas.each do |linha| %>
         <article>
           <h3><%= linha["siage_name"] %></h3>
-          <% if linha["grupo"] == "nome_diferente" %>
+          <% if linha["grupo"].in?(%w[nome_diferente nao_reconhecido]) %>
             <label for="aluno-<%= linha["key"] %>">Aluno no Maestro</label>
             <select id="aluno-<%= linha["key"] %>" name="escolhas[<%= linha["key"] %>][student_id]" data-siage-aluno>
               <option value="">Não gravar esta linha</option>

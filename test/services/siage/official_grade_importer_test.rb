@@ -105,6 +105,36 @@ class Siage::OfficialGradeImporterTest < ActiveSupport::TestCase
     assert_equal false, AuditEvent.last.details["senha_inicial_redefinida"]
   end
 
+  test "nao reconhecido sugere primeiro quem comeca igual e grava se o professor escolher" do
+    joelyson = matricular("JOELYSON")
+    ana = matricular("ANA COSTA")
+    preview = ler(rows: [
+      linha("MARIA SILVA", "8,0"),
+      linha("JOELYSONN MARTINS ALMEIDA", "6,0")
+    ])
+    linha_siage = preview["linhas"].find { |item| item["siage_name"] == "JOELYSONN MARTINS ALMEIDA" }
+
+    assert_equal "nao_reconhecido", linha_siage["grupo"]
+    assert_equal [ joelyson.id, @alerrandro.id, ana.id ], linha_siage["candidates"].map { |item| item["id"] }
+    assert_not_includes linha_siage["candidates"].map { |item| item["id"] }, @maria.id
+
+    importacao = importar(rows: [
+      linha("MARIA SILVA", "8,0"),
+      linha("JOELYSONN MARTINS ALMEIDA", "6,0")
+    ])
+    Siage::OfficialGradeImporter.new(
+      professor: @professor,
+      import: importacao,
+      escolhas: { linha_siage["key"] => { "student_id" => joelyson.id.to_s, "rename" => "1" } }
+    ).call
+
+    joelyson.reload
+    assert_equal "JOELYSONN MARTINS ALMEIDA", joelyson.name
+    assert_equal "joelysonn martins almeida", joelyson.portal_account.login_normalizado
+    assert joelyson.portal_account.authenticate("almeida")
+    assert_equal 2, OfficialGrade.count
+  end
+
   test "nao reconhecido nao cria aluno e a segunda importacao atualiza" do
     importacao = importar(rows: [ linha("Maria Silva", "7,0"), linha("PESSOA DE FORA", "1,0") ])
     Siage::OfficialGradeImporter.new(professor: @professor, import: importacao, escolhas: {}).call
