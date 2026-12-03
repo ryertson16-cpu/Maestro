@@ -1,0 +1,89 @@
+<% content_for :title, "Notas oficiais do SIAGE | Maestro" %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+
+<div class="page-header page-header-with-action">
+  <div class="siage-page-title">
+    <%= maestro_icon :siage, size: :lg %>
+    <h1>Notas oficiais do SIAGE</h1>
+    <p>Escolha a turma e o bimestre. A extensão lê o SIAGE e abre a conferência. Nada é gravado antes de confirmar.</p>
+  </div>
+  <%= link_to "Divergências", siage_official_grade_divergences_path, class: "button button-secondary" %>
+</div>
+
+<% if notice.present? %>
+  <p role="status"><%= notice %></p>
+<% end %>
+<% if @erro.present? || alert.present? %>
+  <p class="form-errors" role="alert"><%= @erro.presence || alert %></p>
+<% end %>
+
+<% if @handoff.present? %>
+  <script type="application/json" id="maestro-siage-handoff"><%= raw json_escape(@handoff.to_json) %></script>
+<% end %>
+
+<% if @pedido && @pedido.status.in?(%w[pending running]) %>
+  <section class="form-card" data-siage-fetch-poll="<%= siage_grade_fetch_status_path %>" <%= "data-siage-auto=1" if @auto %>>
+    <h2>Buscando no SIAGE</h2>
+    <p data-siage-fetch-message><%= @pedido.texto_visivel %></p>
+    <p class="form-help"><%= @pedido.turma_name %> · <%= @pedido.componente %> · <%= @pedido.bimester %>º bimestre</p>
+  </section>
+<% elsif @pedido && @pedido.status == "awaiting_link" %>
+  <section class="form-card">
+    <h2>Confirme a turma do SIAGE</h2>
+    <p><%= @pedido.message %></p>
+    <% Array(@pedido.matches).each do |item| %>
+      <%= button_to "Usar #{item["turma"]} · #{item["componente"]}",
+                    confirm_siage_grade_fetch_path(@pedido),
+                    method: :post,
+                    params: { siage_turma_id: item["siage_turma_id"] },
+                    class: "button button-primary" %>
+    <% end %>
+  </section>
+<% elsif @pedido && @pedido.status.in?(%w[failed needs_user]) %>
+  <section class="form-card">
+    <p class="form-errors" role="alert">
+      <%= @pedido.status == "needs_user" ? "O SIAGE precisa de você nesta etapa. #{@pedido.texto_visivel}" : @pedido.texto_visivel %>
+    </p>
+    <%= button_to "Tentar de novo",
+                  fetch_siage_official_grades_path,
+                  method: :post,
+                  params: { classroom_id: @pedido.classroom_id, bimester: @pedido.bimester },
+                  form: { data: { skip_confirm: true } },
+                  class: "button button-primary" %>
+  </section>
+<% end %>
+
+<section class="form-card">
+  <%= form_with url: fetch_siage_official_grades_path, method: :post, data: { skip_confirm: true } do %>
+    <label for="classroom_id">Turma</label>
+    <select id="classroom_id" name="classroom_id" required>
+      <option value="">Escolha</option>
+      <% Array(@turmas).each do |sala| %>
+        <% vinculo = sala.siage_classroom_bindings.first %>
+        <option value="<%= sala.id %>">
+          <%= sala.name %> · <%= vinculo&.componente.presence || sala.nome_da_disciplina %>
+          <%= "· sem vínculo" if vinculo.blank? %>
+        </option>
+      <% end %>
+    </select>
+    <label for="bimester">Bimestre</label>
+    <select id="bimester" name="bimester" required>
+      <option value="">Escolha</option>
+      <% (1..4).each do |numero| %>
+        <option value="<%= numero %>"><%= numero %>º bimestre</option>
+      <% end %>
+    </select>
+    <button type="submit" class="button button-primary">Buscar notas no SIAGE</button>
+  <% end %>
+</section>
+
+<details class="form-card" <%= "open" if @erro.present? || @payload.present? %>>
+  <summary>Modo avançado</summary>
+  <%= form_with url: siage_official_grades_path, method: :post, data: { skip_confirm: true } do %>
+    <label for="payload">Leitura (JSON)</label>
+    <textarea id="payload" name="payload" rows="12"><%= @payload.presence || params[:payload] %></textarea>
+    <button type="submit" class="button button-secondary">Conferir</button>
+  <% end %>
+</details>

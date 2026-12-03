@@ -27,11 +27,28 @@ module Siage
 
     def status
       record = current_professor.siage_roster_imports.newest.first
+      if record&.status == "running" && record.stage_started_at.present? && record.stage_started_at < 30.seconds.ago
+        record.update!(status: "failed", error_message: "A etapa passou de 30 segundos: #{record.error_message.presence || 'lendo o portal'}.")
+      end
       render json: {
         ok: true,
         status: record&.status,
-        ready: record&.pending_review? == true
+        message: record&.error_message,
+        ready: record&.pending_review? == true,
+        failed: record&.status == "failed"
       }
+    end
+
+    def start
+      current_professor.siage_roster_imports.where(status: "running").update_all(status: "failed", error_message: "Substituída por nova leitura.")
+      current_professor.siage_roster_imports.create!(
+        status: "running",
+        payload: {},
+        stage: "entering",
+        stage_started_at: Time.current,
+        error_message: "Entrando no SIAGE"
+      )
+      head :ok
     end
 
     def apply

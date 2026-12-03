@@ -1,3 +1,7 @@
+# Novidades: versão 4.10.0 (02/12/2026)
+
+Na tela de notas do SIAGE, **Trazer notas para o Maestro** lê a tabela (unidades, REC/REP, REC GLOBAL e média do período) e abre a conferência no caderno. A extensão não salva nem lança nada no SIAGE. O bimestre vem do clique na página Avaliações; se ele não estiver guardado, o professor escolhe.
+
 # Novidades: versão 4.9.20 (24/11/2026)
 
 - Abrir SIAGE volta a levar a senha do perfil até o login e segue para a chamada. Uma leitura de turmas antiga não toma mais o lugar desse pedido.

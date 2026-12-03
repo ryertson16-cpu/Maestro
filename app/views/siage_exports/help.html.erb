@@ -40,6 +40,11 @@
       para você conferir e gravar no caderno. Não apaga lista antiga e não
       traz frequência nem nota.
     </li>
+    <li>
+      Em <strong>Trazer notas para o Maestro</strong>, na tela de notas do
+      bimestre, lê a tabela oficial e abre a conferência no caderno.
+      Não clica em salvar nem em lançar.
+    </li>
   </ul>
 </section>
 
@@ -115,4 +120,32 @@
     <strong>Salvar parcialmente</strong> ainda dá para mudar;
     <strong>Lançar notas</strong> o SIAGE trava. O livro guarda Parcial ou Lançado.
   </p>
+</section>
+
+<section class="data-card siage-help-card">
+  <h2>Trazer as notas oficiais</h2>
+  <ol class="siage-help-list">
+    <li>
+      A turma precisa existir em
+      <%= link_to "Trazer do SIAGE", siage_roster_path %>.
+      Sem esse vínculo, a extensão avisa e não envia.
+    </li>
+    <li>
+      No SIAGE, abra a turma, a página <strong>Avaliações</strong>, e clique
+      em visualizar ou editar o bimestre (1º a 4º). A extensão guarda o período.
+      Recuperação Final fica de fora.
+    </li>
+    <li>
+      Na tela de notas, clique em <strong>Trazer notas para o Maestro</strong>.
+      Confira o resumo (bimestre, componente, turma e quantos alunos foram lidos)
+      e envie. Se o período não foi capturado nos últimos 30 minutos, escolha o bimestre.
+      A extensão não adivinha.
+    </li>
+    <li>
+      O Maestro abre a conferência. Nada é gravado no caderno antes de
+      <strong>Confirmar</strong>. O envio aparece no
+      <%= link_to "livro-razão", siage_ledger_path %>
+      como leitura de notas oficiais.
+    </li>
+  </ol>
 </section>

@@ -158,35 +158,51 @@ module PortalAluno
           )
           minimo = matricula.classroom.bimester_settings.find { |item| item.bimester == numero }&.minimum_score || 6
           final = calculo.final_score
+          oficial = oficial_de(matricula, numero)
+          exibida = NumericScore.recorded?(oficial&.period_average) ? oficial.period_average : final
 
           {
             numero: numero,
             media: calculo.average,
             recuperacao: recuperacao&.score,
             final: final,
+            exibida: exibida,
+            oficial: oficial,
             minimo: minimo.to_d,
-            abaixo: NumericScore.recorded?(final) && final < minimo.to_d,
-            faltam: faltam_pontos(final, minimo),
+            abaixo: NumericScore.recorded?(exibida) && exibida < minimo.to_d,
+            faltam: faltam_pontos(exibida, minimo),
             componentes: componentes_da_media(matricula, atividades)
           }
         end
-
-        finais = bimestres.select { |item| NumericScore.recorded?(item[:final]) }
-        media_parcial = finais.empty? ? nil : (finais.sum { |item| item[:final].to_d } / finais.size).round(2)
+        exibidas = bimestres.filter_map { |item| item[:exibida] }
+        media_parcial = exibidas.empty? ? nil : (exibidas.sum(&:to_d) / exibidas.size).round(2)
 
         {
           matricula: matricula,
           bimestres: bimestres,
           media_parcial: media_parcial,
-          situacao: finais.any? { |item| item[:abaixo] } ? "abaixo da média" : "em andamento"
+          situacao: bimestres.any? { |item| item[:abaixo] } ? "abaixo da média" : "em andamento"
         }
       end
     end
 
-    def faltam_pontos(final, minimo)
-      return unless NumericScore.recorded?(final) && final < minimo.to_d
+    def oficiais
+      @oficiais ||= OfficialGrade.where(
+        student_id: matriculas.map(&:student_id),
+        classroom_id: matriculas.map(&:classroom_id)
+      ).to_a
+    end
 
-      (minimo.to_d - final.to_d).round(1)
+    def oficial_de(matricula, numero)
+      lista = oficiais.select { |nota| nota.student_id == matricula.student_id && nota.classroom_id == matricula.classroom_id && nota.bimester == numero }
+      chave = OfficialGrade.chave(matricula.classroom.nome_da_disciplina)
+      lista.find { |nota| nota.disciplina_key == chave } || (lista.one? ? lista.first : nil)
+    end
+
+    def faltam_pontos(nota, minimo)
+      return unless NumericScore.recorded?(nota) && nota.to_d < minimo.to_d
+
+      (minimo.to_d - nota.to_d).round(1)
     end
 
     def componentes_da_media(matricula, atividades)
@@ -195,6 +211,7 @@ module PortalAluno
 
         origem = atividade.replacing_version_for(matricula.student) || atividade
         next unless origem.visible_to_students?
+
         entrega = atividade.submission_for_average(matricula.student)
         {
           titulo: origem.title,

@@ -10,12 +10,12 @@
     <p class="portal-aviso portal-ok">Cadastro confirmado.</p>
   <% end %>
 
-  <%= form_with url: responsavel_entrar_path, method: :post, local: true do %>
+  <%= form_with url: responsavel_entrar_path, method: :post, local: true, html: { autocomplete: "off" } do %>
     <label for="cpf">CPF</label>
-    <input id="cpf" name="cpf" type="text" inputmode="numeric" autocomplete="username" required value="<%= params[:cpf] %>">
+    <input id="cpf" name="cpf" type="text" inputmode="numeric" autocomplete="off" required value="<%= params[:cpf] %>">
 
     <label for="senha">Senha</label>
-    <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+    <input id="senha" name="senha" type="password" autocomplete="off" required>
 
     <button type="submit">Entrar</button>
   <% end %>

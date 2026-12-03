@@ -8,6 +8,11 @@ class SiageLedgersController < ApplicationController
     @rows = @ledger.rows
     @summary = @ledger.summary
     @grade_rows = Siage::GradeLedger.new(professor: current_professor, classroom: @classroom).rows
+    leituras = SiageShipment.where(professor: current_professor, kind: "official_grades").newest.limit(8)
+    leituras = leituras.where(classroom: @classroom) if @classroom
+    @leituras_oficiais = leituras
+    @buscas_de_notas = current_professor.grade_fetch_requests.newest.limit(8)
+    @andamentos = current_professor.siage_roster_imports.newest.limit(6).map { |item| "Turmas · #{item.error_message.presence || item.status}" }
     @classrooms = current_professor.classrooms.order(:name)
   end
 

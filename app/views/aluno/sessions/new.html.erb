@@ -7,12 +7,12 @@
   <h1>Portal do aluno</h1>
   <p class="portal-lead">Entre com o seu nome completo. A senha inicial é o seu último sobrenome.</p>
 
-  <%= form_with url: aluno_entrar_path, method: :post, local: true do %>
+  <%= form_with url: aluno_entrar_path, method: :post, local: true, html: { autocomplete: "off" } do %>
     <label for="nome">Nome completo</label>
-    <input id="nome" name="nome" type="text" autocomplete="username" required value="<%= params[:nome] %>">
+    <input id="nome" name="nome" type="text" autocomplete="off" required value="<%= params[:nome] %>">
 
     <label for="senha">Senha</label>
-    <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+    <input id="senha" name="senha" type="password" autocomplete="off" required>
 
     <% if @contas.to_a.size > 1 %>
       <p class="portal-lead">Há mais de um aluno com esse nome. Escolha a escola e a turma.</p>

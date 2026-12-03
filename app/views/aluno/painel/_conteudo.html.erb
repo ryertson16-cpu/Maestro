@@ -102,7 +102,8 @@
         <% end %>
         <div class="portal-notas">
           <% item[:bimestres].each do |bimestre| %>
-            <% cor = if bimestre[:final].blank?
+            <% exibida = bimestre[:exibida] %>
+            <% cor = if exibida.blank?
                        "vazia"
                      elsif bimestre[:abaixo]
                        "baixa"
@@ -113,23 +114,38 @@
               <summary>
                 <span class="portal-bimestre-nome"><%= bimestre[:numero] %>º bimestre</span>
                 <span class="portal-nota-trilho">
-                  <% if bimestre[:final].present? %>
-                    <span class="portal-nota-barra portal-nota-<%= cor %>" style="width: <%= [ bimestre[:final].to_f / 10 * 100, 100 ].min %>%"></span>
+                  <% if exibida.present? %>
+                    <span class="portal-nota-barra portal-nota-<%= cor %>" style="width: <%= [ exibida.to_f / 10 * 100, 100 ].min %>%"></span>
                   <% end %>
                   <span class="portal-nota-minimo" style="left: <%= [ bimestre[:minimo].to_f / 10 * 100, 100 ].min %>%"></span>
                 </span>
-                <strong><%= bimestre[:final].present? ? nota_portal(bimestre[:final]) : "—" %></strong>
+                <strong><%= exibida.present? ? nota_portal(exibida) : "—" %></strong>
                 <span class="portal-seta" aria-hidden="true">›</span>
               </summary>
-              <% if bimestre[:final].blank? %>
+              <% if exibida.blank? %>
                 <p>Ainda sem notas lançadas.</p>
               <% else %>
                 <% if bimestre[:faltam] %>
                   <p class="portal-risco">Faltam <%= nota_portal(bimestre[:faltam]) %> pontos para a média.</p>
                 <% end %>
-                <% if bimestre[:recuperacao].present? %>
+                <% if bimestre[:oficial] %>
+                  <p>Oficial (SIAGE) <%= nota_portal(bimestre[:oficial].period_average) %></p>
+                  <p>
+                    Unidades oficiais:
+                    1ª <%= nota_portal(bimestre[:oficial].unit1_score) %>
+                    <% if bimestre[:oficial].unit1_recovery %>REC/REP <%= nota_portal(bimestre[:oficial].unit1_recovery) %><% end %>
+                    · 2ª <%= nota_portal(bimestre[:oficial].unit2_score) %>
+                    <% if bimestre[:oficial].unit2_recovery %>REC/REP <%= nota_portal(bimestre[:oficial].unit2_recovery) %><% end %>
+                    · 3ª <%= nota_portal(bimestre[:oficial].unit3_score) %>
+                    <% if bimestre[:oficial].unit3_recovery %>REC/REP <%= nota_portal(bimestre[:oficial].unit3_recovery) %><% end %>
+                    <% if bimestre[:oficial].global_recovery %>
+                      · REC GLOBAL <%= nota_portal(bimestre[:oficial].global_recovery) %>
+                    <% end %>
+                  </p>
+                <% elsif bimestre[:recuperacao].present? %>
                   <p>Recuperação: <%= nota_portal(bimestre[:recuperacao]) %> · Média final: <%= nota_portal(bimestre[:final]) %></p>
                 <% end %>
+                <p>Notas do caderno</p>
                 <ul class="portal-lista">
                   <% bimestre[:componentes].each do |componente| %>
                     <li>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_020000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -186,6 +186,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_210000) do
     t.index ["enrollment_id"], name: "index_attendance_records_on_enrollment_id"
     t.index ["lesson_id"], name: "index_attendance_records_on_lesson_id"
     t.index ["professor_id"], name: "index_attendance_records_on_professor_id"
+  end
+
+  create_table "audit_events", force: :cascade do |t|
+    t.string "action", null: false
+    t.datetime "created_at", null: false
+    t.json "details", default: {}, null: false
+    t.integer "professor_id"
+    t.integer "subject_id"
+    t.string "subject_type"
+    t.datetime "updated_at", null: false
+    t.index ["professor_id"], name: "index_audit_events_on_professor_id"
   end
 
   create_table "automation_notices", force: :cascade do |t|
@@ -395,6 +406,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_210000) do
     t.index ["student_id"], name: "index_enrollments_on_student_id"
   end
 
+  create_table "grade_fetch_requests", force: :cascade do |t|
+    t.integer "bimester", null: false
+    t.integer "classroom_id"
+    t.string "componente"
+    t.datetime "created_at", null: false
+    t.text "detail"
+    t.json "matches"
+    t.text "message"
+    t.integer "official_grade_import_id"
+    t.string "page_title"
+    t.string "page_url"
+    t.integer "professor_id", null: false
+    t.datetime "responded_at"
+    t.string "siage_turma_id"
+    t.string "stage", default: "entering", null: false
+    t.datetime "stage_started_at"
+    t.string "status", default: "pending", null: false
+    t.string "turma_name"
+    t.datetime "updated_at", null: false
+    t.index ["classroom_id"], name: "index_grade_fetch_requests_on_classroom_id"
+    t.index ["official_grade_import_id"], name: "index_grade_fetch_requests_on_official_grade_import_id"
+    t.index ["professor_id"], name: "index_grade_fetch_requests_on_professor_id"
+    t.check_constraint "bimester BETWEEN 1 AND 4", name: "grade_fetch_requests_bimester_range"
+  end
+
   create_table "grade_levels", force: :cascade do |t|
     t.boolean "active"
     t.datetime "created_at", null: false
@@ -465,6 +501,46 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_210000) do
     t.index ["course_id"], name: "index_lessons_on_course_id"
     t.index ["lesson_plan_template_id"], name: "index_lessons_on_lesson_plan_template_id"
     t.index ["professor_id"], name: "index_lessons_on_professor_id"
+  end
+
+  create_table "official_grade_imports", force: :cascade do |t|
+    t.datetime "applied_at"
+    t.datetime "created_at", null: false
+    t.text "error_message"
+    t.json "payload", default: {}, null: false
+    t.json "preview", default: {}, null: false
+    t.integer "professor_id", null: false
+    t.string "status", default: "pending_review", null: false
+    t.datetime "updated_at", null: false
+    t.index ["professor_id", "created_at"], name: "index_official_grade_imports_on_professor_id_and_created_at"
+    t.index ["professor_id"], name: "index_official_grade_imports_on_professor_id"
+  end
+
+  create_table "official_grades", force: :cascade do |t|
+    t.integer "bimester", null: false
+    t.integer "classroom_id", null: false
+    t.integer "course_id"
+    t.datetime "created_at", null: false
+    t.string "disciplina", null: false
+    t.string "disciplina_key", null: false
+    t.decimal "global_recovery", precision: 4, scale: 1
+    t.datetime "imported_at", null: false
+    t.bigint "imported_by_professor_id", null: false
+    t.decimal "period_average", precision: 4, scale: 1
+    t.string "source", default: "siage", null: false
+    t.integer "student_id", null: false
+    t.decimal "unit1_recovery", precision: 4, scale: 1
+    t.decimal "unit1_score", precision: 4, scale: 1
+    t.decimal "unit2_recovery", precision: 4, scale: 1
+    t.decimal "unit2_score", precision: 4, scale: 1
+    t.decimal "unit3_recovery", precision: 4, scale: 1
+    t.decimal "unit3_score", precision: 4, scale: 1
+    t.datetime "updated_at", null: false
+    t.index ["classroom_id"], name: "index_official_grades_on_classroom_id"
+    t.index ["course_id"], name: "index_official_grades_on_course_id"
+    t.index ["student_id", "classroom_id", "disciplina_key", "bimester"], name: "index_official_grades_on_student_class_subject_bimester", unique: true
+    t.index ["student_id"], name: "index_official_grades_on_student_id"
+    t.check_constraint "bimester BETWEEN 1 AND 4", name: "official_grades_bimester_range"
   end
 
   create_table "portal_accounts", force: :cascade do |t|
@@ -732,6 +808,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_210000) do
     t.json "payload", default: {}, null: false
     t.json "preview", default: {}
     t.integer "professor_id", null: false
+    t.string "stage"
+    t.datetime "stage_started_at"
     t.string "status", default: "pending_review", null: false
     t.datetime "updated_at", null: false
     t.index ["professor_id", "created_at"], name: "index_siage_roster_imports_on_professor_id_and_created_at"
@@ -1015,6 +1093,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_210000) do
   add_foreign_key "agent_messages", "agent_conversations"
   add_foreign_key "attendance_records", "enrollments"
   add_foreign_key "attendance_records", "professors"
+  add_foreign_key "audit_events", "professors"
   add_foreign_key "automation_notices", "professors"
   add_foreign_key "automation_rules", "professors"
   add_foreign_key "billing_events", "professors"
@@ -1042,6 +1121,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_210000) do
   add_foreign_key "enrollments", "classrooms"
   add_foreign_key "enrollments", "professors"
   add_foreign_key "enrollments", "students"
+  add_foreign_key "grade_fetch_requests", "classrooms"
+  add_foreign_key "grade_fetch_requests", "official_grade_imports"
+  add_foreign_key "grade_fetch_requests", "professors"
   add_foreign_key "grade_levels", "professors"
   add_foreign_key "guardian_invitations", "portal_accounts"
   add_foreign_key "lesson_plan_templates", "courses"
@@ -1050,6 +1132,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_210000) do
   add_foreign_key "lessons", "courses"
   add_foreign_key "lessons", "lesson_plan_templates"
   add_foreign_key "lessons", "professors"
+  add_foreign_key "official_grade_imports", "professors"
+  add_foreign_key "official_grades", "classrooms"
+  add_foreign_key "official_grades", "courses"
+  add_foreign_key "official_grades", "professors", column: "imported_by_professor_id"
+  add_foreign_key "official_grades", "students"
   add_foreign_key "professor_identities", "professors"
   add_foreign_key "project_classrooms", "classrooms"
   add_foreign_key "project_classrooms", "projects"

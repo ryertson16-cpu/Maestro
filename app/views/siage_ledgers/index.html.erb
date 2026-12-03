@@ -240,3 +240,40 @@
     </section>
   <% end %>
 </section>
+
+<% if @buscas_de_notas&.any? %>
+  <section class="data-card">
+    <h2>Buscas de notas</h2>
+    <ul>
+      <% @buscas_de_notas.each do |pedido| %>
+        <li><%= pedido.turma_name %> · <%= pedido.bimester %>º · <%= pedido.texto_visivel %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<% if @andamentos&.any? %>
+  <section class="data-card">
+    <h2>Andamento da extensão</h2>
+    <ul>
+      <% @andamentos.each do |item| %>
+        <li><%= item %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<% if @leituras_oficiais.any? %>
+  <section class="data-card">
+    <h2>Leituras de notas oficiais</h2>
+    <ul>
+      <% @leituras_oficiais.each do |leitura| %>
+        <li>
+          <%= leitura.classroom.name %> · <%= leitura.bimester %>º ·
+          <%= leitura.notes.presence || "Leitura recebida" %> ·
+          <%= link_to "Conferir", siage_official_grades_path %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

@@ -3537,6 +3537,15 @@ button.button-link-danger:hover {
   margin-top: 16px;
 }
 
+.renomear-aviso {
+  display: none;
+  margin-top: 8px;
+}
+
+.renomear-siage:has(input:checked) .renomear-aviso {
+  display: block;
+}
+
 .form-errors {
   margin-bottom: 24px;
   padding: 16px;
