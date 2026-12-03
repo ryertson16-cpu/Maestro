@@ -120,4 +120,16 @@ class Siage::GradeFetchesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "failed", envio.status
     assert_match "Não achei a turma", envio.notes
   end
+
+  test "a consulta avisa quando a turma precisa de confirmacao" do
+    pedido = Siage::GradeFetch.open!(professor: @professor, classroom: @sala, bimester: 3)
+    pedido.update!(status: "awaiting_link", message: "Confirme a turma do SIAGE.")
+
+    get siage_grade_fetch_status_path
+
+    assert_response :success
+    corpo = JSON.parse(response.body)
+    assert_equal true, corpo["awaiting_link"]
+    assert_equal false, corpo["failed"]
+  end
 end

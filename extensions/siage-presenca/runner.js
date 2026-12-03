@@ -624,13 +624,13 @@
 
   function botaoPrancheta(linha) {
     const acao = celulaAcao(linha);
-    const porTitulo = q("button, a, [role=button]", acao).find((b) => {
-      const rotulo = `${b.title || ""} ${b.getAttribute("aria-label") || ""} ${b.textContent || ""}`;
-      return /visualizar|diario|prancheta|clipboard|abrir/i.test(rotulo);
-    });
+    const clicaveis = q("button, a, [role=button]", acao).filter(visivel);
+    const rotuloDe = (el) => norm(`${el.title || ""} ${el.getAttribute("aria-label") || ""} ${el.className || ""} ${el.getAttribute("src") || ""} ${el.innerHTML || ""}`);
+    const porTitulo = clicaveis.find((b) => /visualizar|diario|prancheta|clipboard|abrir|acessar/.test(rotuloDe(b)));
     if (porTitulo) return porTitulo;
-    const icone = q("button, a, [role=button], i, svg, img, span", acao).find((el) => visivel(el) && el.getBoundingClientRect().width > 0);
-    return icone ? (icone.closest("button, a, [role=button]") || icone) : acao;
+    const icone = q("button, a, [role=button], i, svg, img", acao).find((el) => visivel(el) && /clipboard|prancheta|visualizar|eye|search|folder/.test(rotuloDe(el)));
+    if (icone) return icone.closest("button, a, [role=button]") || icone;
+    return clicaveis[clicaveis.length - 1] || acao;
   }
 
   function clicarIconeAcao(el) {
@@ -811,7 +811,7 @@
     });
   }
 
-  async function acharNaListagem(grupo) {
+  async function acharNaListagem(grupo, opcoes) {
     const rt = reTurma(grupo.turma);
     const chave = "siageBusca:" + norm(grupo.turma) + "|" + norm(grupo.componente);
     sessionStorage.removeItem(chave);
@@ -830,7 +830,12 @@
         const compOk = !grupo.componente || celulas.some((c) => c === norm(nomeComponente(grupo.componente))) || reComp(nomeComponente(grupo.componente)).test(textoLinha);
         return turmaOk && compOk;
       });
-      if (candidatos.length) { sessionStorage.removeItem(chave); return candidatos[0]; }
+      if (candidatos.length) {
+        sessionStorage.removeItem(chave);
+        const comId = grupo.turmaId && candidatos.find((tr) => q("a", tr).some((a) => String(a.href || a.getAttribute("href") || "").includes(String(grupo.turmaId))));
+        if (opcoes && opcoes.todas) return comId ? [ comId ] : candidatos;
+        return comId || candidatos[0];
+      }
       const proxima = proximaPaginaDaLista();
       if (!proxima) { sessionStorage.removeItem(chave); return null; }
       sessionStorage.setItem(chave, String(paginas + 1));
@@ -2679,20 +2684,6 @@
           const ano = await confirmarAnoNaBusca(job, handoff);
           if (ano === "escolher-matricula") return;
         }
-        await pedirFoco("devolver-foco", job);
-        return;
-      }
-      if (!job.siage_turma_id && ehListagemTurmas()) {
-        await reportarBusca(job, { stage: "opening_classroom", status: "running", message: "Abrindo a turma" });
-        await coletarListagemTurmas(job);
-        const atual = await chrome.storage.local.get("gradeJob");
-        const linhas = (atual.gradeJob && atual.gradeJob.turmas) || job.turmas || [];
-        await reportarBusca(job, {
-          stage: "opening_classroom",
-          status: "awaiting_link",
-          message: "Confirme a turma do SIAGE.",
-          matches: linhas.map((item) => ({ turma: item.turma, componente: item.componente, siage_turma_id: item.turmaId || "" }))
-        });
         return;
       }
       if (!ehTelaDeAvaliacoes()) {
@@ -2723,6 +2714,7 @@
         }, () => void chrome.runtime.lastError);
         job.status = "concluido";
         await chrome.storage.local.set({ gradeJob: job });
+        await pedirFoco("devolver-foco", job);
         try { chrome.runtime.sendMessage({ tipo: "fechar-aba-siage", tabId: job.tabId, abertaPelaExtensao: job.abertaPelaExtensao }, () => void chrome.runtime.lastError); } catch (e) {}
         return;
       }
@@ -2743,18 +2735,33 @@
         return;
       }
       if (ehListagemTurmas()) {
-        await reportarBusca(job, { stage: "opening_classroom", status: "running", message: "Abrindo a turma" });
-        const linha = await acharNaListagem({ turma: job.turma, componente: job.componente });
+        await reportarBusca(job, { stage: "opening_classroom", status: "running", message: `Abrindo ${job.turma} · ${job.componente}` });
+        const achadas = await acharNaListagem({ turma: job.turma, componente: job.componente, turmaId: job.siage_turma_id }, { todas: true });
+        const linhas = Array.isArray(achadas) ? achadas : [];
+        if (linhas.length > 1) {
+          await reportarBusca(job, { status: "failed", message: `Há mais de uma turma ${job.turma} · ${job.componente} na listagem do SIAGE.` });
+          return;
+        }
+        const linha = linhas[0];
         if (!linha) {
           await reportarBusca(job, { status: "failed", message: `Não achei a turma ${job.turma} – ${job.componente} na lista do SIAGE` });
           return;
         }
-        const btn = botaoPrancheta(linha);
-        if (!btn) {
-          await reportarBusca(job, { status: "failed", message: "Não achei o botão de ação da turma." });
+        q("[data-siage-abrir]").forEach((el) => el.removeAttribute("data-siage-abrir"));
+        linha.setAttribute("data-siage-abrir", "1");
+        await pedirPaginaDetalhe("abrirTurma", {}, 4000);
+        if (ehListagemTurmas()) {
+          const btn = botaoPrancheta(linha);
+          if (btn) clicarIconeAcao(btn);
+        }
+        const abriu = await aguardar(() => !ehListagemTurmas(), 12000);
+        if (!abriu) {
+          await reportarBusca(job, { status: "failed", message: `O botão da turma ${job.turma} não abriu o diário.` });
           return;
         }
-        clicarIconeAcao(btn);
+        const id = idTurmaNaUrl();
+        if (id) job.siage_turma_id = id;
+        await reportarBusca(job, { stage: "opening_grades", status: "running", message: "Abrindo Registro de Avaliações", siage_turma_id: job.siage_turma_id });
         return;
       }
       await reportarBusca(job, { stage: "entering", status: "running", message: "Entrando no SIAGE", ...relatoDaTela("página ainda sem a lista de turmas") });

@@ -62,7 +62,7 @@ function startSiageFetchPoll() {
       const data = await response.json()
       if (data.message && message) message.textContent = data.message
       if (data.ready) window.location.assign(data.review_url || window.location.pathname)
-      if (data.failed || data.needs_user) window.location.reload()
+      if (data.failed || data.needs_user || data.awaiting_link) window.location.reload()
     } catch (_error) {}
   }, 2000)
 }

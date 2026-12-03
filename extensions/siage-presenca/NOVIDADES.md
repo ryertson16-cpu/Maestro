@@ -1,3 +1,7 @@
+# Novidades: versão 4.11.4 (03/12/2026)
+
+Na listagem de turmas, a busca de notas abre a linha da turma pedida (por exemplo 2ª F de Química) e segue para o Registro de Avaliações. A aba do SIAGE permanece em foco até a leitura terminar.
+
 # Novidades: versão 4.11.3 (03/12/2026)
 
 Depois do login, a busca de notas aperta **Selecionar** na tela de ano letivo e matrícula antes de devolver o foco ao Maestro. O prazo de 30 segundos recomeça quando o SIAGE muda de página, para o login não consumir o tempo dessa etapa.

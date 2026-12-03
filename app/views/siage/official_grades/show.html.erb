@@ -34,10 +34,12 @@
     <h2>Confirme a turma do SIAGE</h2>
     <p><%= @pedido.message %></p>
     <% Array(@pedido.matches).each do |item| %>
+      <% next if item["siage_turma_id"].blank? %>
       <%= button_to "Usar #{item["turma"]} · #{item["componente"]}",
                     confirm_siage_grade_fetch_path(@pedido),
                     method: :post,
                     params: { siage_turma_id: item["siage_turma_id"] },
+                    form: { data: { skip_confirm: true } },
                     class: "button button-primary" %>
     <% end %>
   </section>

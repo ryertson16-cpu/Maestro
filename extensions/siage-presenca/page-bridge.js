@@ -1121,6 +1121,22 @@
         window.postMessage({ __siage: 2, acao: "loginPerfil:ok", ok: false, aviso: "erro-login: " + ((erro && erro.message) || erro) }, "*");
       });
     }
+    if (d.acao === "abrirTurma") {
+      const linha = document.querySelector("[data-siage-abrir]");
+      let ok = false;
+      if (linha) {
+        const link = [ ...linha.querySelectorAll("a") ].find((a) => /\/turma\//.test(a.getAttribute("href") || a.href || ""));
+        if (link && link.href && !/^javascript:/i.test(link.href)) {
+          location.assign(link.href);
+          ok = true;
+        } else {
+          const botoes = [ ...linha.querySelectorAll("button, a, [role=button]") ].filter(visivel);
+          const alvo = botoes[botoes.length - 1] || linha.querySelector("td:last-child");
+          ok = !!(alvo && clickEl(alvo));
+        }
+      }
+      window.postMessage({ __siage: 2, acao: "abrirTurma:ok", ok }, "*");
+    }
     if (d.acao === "confirmarAno") {
       const r = confirmarAnoMatricula(d.escola);
       window.postMessage({ __siage: 2, acao: "confirmarAno:ok", ok: !!(r && r.ok), aviso: (r && r.aviso) || "" }, "*");

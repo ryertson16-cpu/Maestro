@@ -92,6 +92,7 @@ module Siage
         ready: pedido.status == "ready",
         failed: pedido.status == "failed",
         needs_user: pedido.status == "needs_user",
+        awaiting_link: pedido.status == "awaiting_link",
         review_url: siage_official_grades_path
       }
     end
