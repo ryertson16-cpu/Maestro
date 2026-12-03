@@ -85,20 +85,30 @@
 
 <section class="portal-card portal-secao" id="notas" data-secao="notas" hidden>
   <h2>Notas</h2>
-  <p>A situação abaixo é parcial e não é o resultado final do ano.</p>
+  <p>A média anual usa os quatro bimestres. Com 6,0 ou mais, o resultado é aprovado. Abaixo de 6,0, o aluno fica em recuperação.</p>
   <% if resumo[:notas].empty? %>
     <p>Nenhuma turma com o portal ativo.</p>
   <% else %>
     <% resumo[:notas].each do |item| %>
       <article class="portal-bloco">
         <h3><%= disciplina_portal(item[:matricula].classroom) %></h3>
-        <p class="portal-kicker">Média parcial do ano</p>
+        <p class="portal-kicker"><%= item[:resultado] == :em_andamento ? "Média parcial do ano" : "Média anual" %></p>
         <% if item[:media_parcial] %>
           <p class="portal-numero"><%= nota_portal(item[:media_parcial]) %></p>
-          <p><%= item[:situacao] %> · não é o resultado final</p>
+          <% if item[:resultado] == :aprovado %>
+            <p class="portal-ok">Aprovado</p>
+          <% elsif item[:resultado] == :recuperacao %>
+            <p class="portal-risco">Recuperação</p>
+            <p>Para ser aprovado, precisa tirar <%= nota_portal(item[:nota_recuperacao]) %> na recuperação.</p>
+          <% elsif item[:resultado] == :reprovado %>
+            <p class="portal-risco">Reprovado</p>
+            <p>Mesmo com 10,0 na recuperação, a nota não é suficiente para a aprovação.</p>
+          <% else %>
+            <p><%= item[:situacao] %> · os quatro bimestres ainda não fecharam</p>
+          <% end %>
         <% else %>
           <p class="portal-numero">—</p>
-          <p>em andamento · não é o resultado final</p>
+          <p>em andamento · os quatro bimestres ainda não fecharam</p>
         <% end %>
         <div class="portal-notas">
           <% item[:bimestres].each do |bimestre| %>

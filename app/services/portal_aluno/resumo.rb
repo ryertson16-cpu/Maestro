@@ -174,13 +174,14 @@ module PortalAluno
             componentes: componentes_da_media(matricula, atividades)
           }
         end
-        exibidas = bimestres.filter_map { |item| item[:exibida] }
-        media_parcial = exibidas.empty? ? nil : (exibidas.sum(&:to_d) / exibidas.size).round(2)
+        anual = Grades::ResultadoAnual.call(bimestres.map { |item| item[:exibida] })
 
         {
           matricula: matricula,
           bimestres: bimestres,
-          media_parcial: media_parcial,
+          media_parcial: anual[:media],
+          resultado: anual[:resultado],
+          nota_recuperacao: anual[:nota_recuperacao],
           situacao: bimestres.any? { |item| item[:abaixo] } ? "abaixo da média" : "em andamento"
         }
       end

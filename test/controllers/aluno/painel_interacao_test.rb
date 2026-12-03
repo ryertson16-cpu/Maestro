@@ -70,6 +70,7 @@ class Aluno::PainelInteracaoTest < ActionDispatch::IntegrationTest
 
     assert_includes response.body, "1º bimestre"
     assert_includes response.body, "Média parcial do ano"
+    assert_includes response.body, "os quatro bimestres ainda não fecharam"
     assert_includes response.body, 'data-filtro="bimestre"'
     assert_includes response.body, 'data-grupo-atividade="a_fazer"'
     assert_includes response.body, 'data-grupo-atividade="entregues"'
@@ -79,5 +80,31 @@ class Aluno::PainelInteracaoTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Dezembro"
     assert_includes Rails.root.join("app/assets/stylesheets/portal_aluno.css").read, "[hidden]"
     assert_includes Rails.root.join("app/assets/stylesheets/portal_aluno.css").read, "display: none !important"
+  end
+
+  test "a media anual abaixo de 6 mostra a nota da recuperacao" do
+    4.times do |indice|
+      OfficialGrade.create!(
+        student: @maria,
+        classroom: @sala,
+        course: @sala.course,
+        imported_by_professor: @professor,
+        bimester: indice + 1,
+        disciplina: "Química",
+        disciplina_key: OfficialGrade.chave("Química"),
+        period_average: 5,
+        source: "siage",
+        imported_at: Time.current
+      )
+    end
+
+    post aluno_entrar_path, params: { nome: @maria.name, senha: "segredo1" }
+    follow_redirect!
+    get aluno_root_path
+
+    assert_response :success
+    assert_includes response.body, "Média anual"
+    assert_includes response.body, "Recuperação"
+    assert_includes response.body, "Para ser aprovado, precisa tirar 5,0 na recuperação."
   end
 end

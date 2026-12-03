@@ -224,6 +224,11 @@ body.portal-aluno .portal-risco {
   font-weight: 700;
 }
 
+body.portal-aluno .portal-ok {
+  color: #1b7f4a;
+  font-weight: 700;
+}
+
 body.portal-aluno .portal-notas details {
   margin-top: 12px;
   padding-top: 8px;

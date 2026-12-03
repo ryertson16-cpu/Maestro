@@ -78,7 +78,26 @@ class PortalAluno::ResumoTest < ActiveSupport::TestCase
     assert_equal BigDecimal("4.0"), bimestre[:media]
     assert_equal BigDecimal("9.0"), bimestre[:final]
     assert_equal false, bimestre[:abaixo]
+    assert_equal :em_andamento, resumo[:notas].first[:resultado]
     assert_not_includes titulos, "Oculta"
+  end
+
+  test "os quatro bimestres definem aprovado ou a nota da recuperacao" do
+    [ 5.0, 5.0, 5.0, 5.0 ].each_with_index { |media, indice| nota_oficial(indice + 1, media) }
+
+    item = PortalAluno::Resumo.call(@conta)[:notas].first
+
+    assert_equal :recuperacao, item[:resultado]
+    assert_equal BigDecimal("5.0"), item[:media_parcial]
+    assert_equal BigDecimal("5.0"), item[:nota_recuperacao]
+
+    OfficialGrade.where(student: @aluno).delete_all
+    [ 7, 6, 6, 6 ].each_with_index { |media, indice| nota_oficial(indice + 1, media) }
+    assert_equal :aprovado, PortalAluno::Resumo.call(@conta)[:notas].first[:resultado]
+
+    OfficialGrade.where(student: @aluno).delete_all
+    [ 1, 1, 1, 1 ].each_with_index { |media, indice| nota_oficial(indice + 1, media) }
+    assert_equal :reprovado, PortalAluno::Resumo.call(@conta)[:notas].first[:resultado]
   end
 
   test "nota sem entrega entra como avaliada e prova sem nota nao fica atrasada" do
@@ -252,6 +271,21 @@ class PortalAluno::ResumoTest < ActiveSupport::TestCase
   end
 
   private
+
+  def nota_oficial(bimestre, media)
+    OfficialGrade.create!(
+      student: @aluno,
+      classroom: @sala,
+      course: @curso,
+      imported_by_professor: @professor,
+      bimester: bimestre,
+      disciplina: "Química",
+      disciplina_key: OfficialGrade.chave("Química"),
+      period_average: media,
+      source: "siage",
+      imported_at: Time.current
+    )
+  end
 
   def chamada(dias_atras, status, notes: nil)
     AttendanceRecord.create!(
