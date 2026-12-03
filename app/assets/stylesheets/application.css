@@ -6141,6 +6141,25 @@ button.monitoring-filter-chip:hover {
   text-transform: none;
 }
 
+.grades-summary-grid .summary-origem,
+.grades-summary-grid .summary-aviso {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.grades-diverge {
+  background: #fef3c7;
+}
+
+.grades-sem-siage {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .recovery-form {
   display: flex;
   align-items: center;

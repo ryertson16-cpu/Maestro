@@ -159,7 +159,7 @@ module PortalAluno
           minimo = matricula.classroom.bimester_settings.find { |item| item.bimester == numero }&.minimum_score || 6
           final = calculo.final_score
           oficial = oficial_de(matricula, numero)
-          exibida = NumericScore.recorded?(oficial&.period_average) ? oficial.period_average : final
+          exibida = Grades::MediaBimestral.exibida(oficial: oficial, caderno: final)
 
           {
             numero: numero,
@@ -195,8 +195,7 @@ module PortalAluno
 
     def oficial_de(matricula, numero)
       lista = oficiais.select { |nota| nota.student_id == matricula.student_id && nota.classroom_id == matricula.classroom_id && nota.bimester == numero }
-      chave = OfficialGrade.chave(matricula.classroom.nome_da_disciplina)
-      lista.find { |nota| nota.disciplina_key == chave } || (lista.one? ? lista.first : nil)
+      Grades::MediaBimestral.escolher(lista, matricula.classroom)
     end
 
     def faltam_pontos(nota, minimo)

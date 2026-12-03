@@ -45,6 +45,10 @@
                   classroom_id: @classroom.id
                 ),
                 class: "button button-secondary" %>
+
+    <%= link_to "Atualizar do SIAGE",
+                siage_help_path(anchor: "copiar-notas"),
+                class: "button button-secondary" %>
   </div>
 </div>
 
@@ -66,6 +70,9 @@
   <div class="classroom-summary-card summary-purple">
     <span class="summary-label">Alunos</span>
     <strong><%= @statistics[:students] %></strong>
+    <% if @statistics[:siage_students].present? && @statistics[:siage_students] != @statistics[:students] %>
+      <small class="summary-aviso"><%= @statistics[:students] %> no Maestro · <%= @statistics[:siage_students] %> no SIAGE</small>
+    <% end %>
   </div>
 
   <div class="classroom-summary-card summary-blue">
@@ -76,23 +83,31 @@
   <div class="classroom-summary-card summary-green">
     <span class="summary-label">Média da turma</span>
     <strong>
-      <%= @statistics[:average].present? ?
-          number_with_precision(
-            @statistics[:average],
-            precision: 2
-          ) :
-          "—" %>
+      <% if @statistics[:average].present? %>
+        <%= number_with_precision(@statistics[:average], precision: 2, separator: @statistics[:origem] == :siage ? "," : ".") %>
+      <% else %>
+        —
+      <% end %>
     </strong>
+    <% if @statistics[:origem] == :siage %>
+      <small class="summary-origem">(SIAGE)</small>
+    <% end %>
   </div>
 
   <div class="classroom-summary-card summary-orange">
     <span class="summary-label">Aprovados</span>
     <strong><%= @statistics[:approved] %></strong>
+    <% if @statistics[:origem] == :siage %>
+      <small class="summary-origem">(SIAGE)</small>
+    <% end %>
   </div>
 
   <div class="classroom-summary-card summary-red">
     <span class="summary-label">Recuperação</span>
     <strong><%= @statistics[:recovery] %></strong>
+    <% if @statistics[:origem] == :siage %>
+      <small class="summary-origem">(SIAGE)</small>
+    <% end %>
   </div>
 </section>
 
@@ -173,7 +188,15 @@
 <section class="data-card">
   <div class="section-header">
     <div>
-      <h2>Notas do <%= @bimester %>º bimestre</h2>
+      <h2>
+        Notas do <%= @bimester %>º bimestre
+        <% if @oficiais.any? %>
+          <span class="status-badge status-active">Oficial (SIAGE)</span>
+        <% end %>
+      </h2>
+      <% if @imported_at.present? %>
+        <p>importado em <%= l(@imported_at, format: :default) %></p>
+      <% end %>
 
       <p>
         A média ponderada inclui nota 0. Só fica de fora atividade sem nota lançada.
@@ -182,7 +205,104 @@
     </div>
   </div>
 
-  <% if @activities.any? %>
+  <% if @oficiais.any? %>
+    <div class="table-wrapper">
+      <table class="grades-table">
+        <thead>
+          <tr>
+            <th>Aluno</th>
+            <th>1ª un.<small>nota</small></th>
+            <th>1ª un.<small>rec/rep</small></th>
+            <th>2ª un.<small>nota</small></th>
+            <th>2ª un.<small>rec/rep</small></th>
+            <th>3ª un.<small>nota</small></th>
+            <th>3ª un.<small>rec/rep</small></th>
+            <th>Rec. global</th>
+            <th>Média do período<small>SIAGE</small></th>
+            <% @activities.each do |activity| %>
+              <th>
+                <%= activity.title %>
+                <small>Peso: <%= activity.weight %></small>
+              </th>
+            <% end %>
+            <% if @activities.any? %>
+              <th>Média do caderno</th>
+              <th>Recuperação</th>
+              <th>Situação</th>
+              <th>Ação</th>
+            <% else %>
+              <th>Situação</th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% @rows.each do |row| %>
+            <% nota = row[:oficial] %>
+            <tr>
+              <td>
+                <strong><%= row[:student].name %></strong>
+                <%= enrollment_caderno_tag(row[:enrollment]) %>
+                <% if nota.blank? %>
+                  <span class="grades-sem-siage">sem nota no SIAGE</span>
+                <% end %>
+              </td>
+              <td><%= nota_da_tela(nota&.unit1_score) %></td>
+              <td><%= nota_da_tela(nota&.unit1_recovery) %></td>
+              <td><%= nota_da_tela(nota&.unit2_score) %></td>
+              <td><%= nota_da_tela(nota&.unit2_recovery) %></td>
+              <td><%= nota_da_tela(nota&.unit3_score) %></td>
+              <td><%= nota_da_tela(nota&.unit3_recovery) %></td>
+              <td><%= nota_da_tela(nota&.global_recovery) %></td>
+              <td class="<%= "grades-diverge" if row[:diverge] %>">
+                <strong><%= nota_da_tela(nota&.period_average) %></strong>
+              </td>
+              <% if @activities.any? %>
+                <% row[:grades].each do |grade| %>
+                  <td>
+                    <%= grade[:score].present? ? number_with_precision(grade[:score], precision: 1, separator: ",") : "—" %>
+                  </td>
+                <% end %>
+                <td class="<%= "grades-diverge" if row[:diverge] %>">
+                  <strong><%= nota_da_tela(row[:final_score]) %></strong>
+                </td>
+                <td><%= nota_da_tela(row[:recovery]&.score) %></td>
+              <% end %>
+              <td>
+                <% case row[:situation] %>
+                <% when :approved %>
+                  <span class="status-badge status-active">Aprovado</span>
+                <% when :recovery %>
+                  <span class="status-badge status-inactive">Recuperação</span>
+                <% else %>
+                  <span class="muted-text">Sem notas</span>
+                <% end %>
+              </td>
+              <% if @activities.any? %>
+                <td>
+                  <%= form_with(
+                        url: save_recovery_grade_path(@classroom.id, row[:student].id),
+                        method: :post,
+                        local: true,
+                        class: "recovery-form"
+                      ) do %>
+                    <%= hidden_field_tag :bimester, @bimester %>
+                    <%= number_field_tag :score,
+                                         row[:recovery]&.score,
+                                         min: 0,
+                                         max: 10,
+                                         step: 0.1,
+                                         placeholder: "Rec.",
+                                         class: "recovery-score-input" %>
+                    <%= submit_tag "Salvar", class: "button button-small" %>
+                  <% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% elsif @activities.any? %>
     <div class="table-wrapper">
       <table class="grades-table">
         <thead>

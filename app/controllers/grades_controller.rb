@@ -10,6 +10,7 @@ class GradesController < ApplicationController
     load_classroom_students
     @activities = load_activities
     @recovery_grades_by_student = load_recovery_grades
+    load_official_grades
     @rows = build_student_rows
     @statistics = build_statistics
   end
@@ -111,6 +112,7 @@ class GradesController < ApplicationController
     load_classroom_students
     @activities = load_activities
     @recovery_grades_by_student = load_recovery_grades
+    load_official_grades
     @rows = build_student_rows
 
     pdf = build_grades_pdf
@@ -155,6 +157,11 @@ class GradesController < ApplicationController
     Grades::BimesterScore.activities_for(@classroom, @bimester)
   end
 
+  def load_official_grades
+    @oficiais = Grades::MediaBimestral.da_turma(@classroom, @bimester)
+    @imported_at = @oficiais.values.filter_map(&:imported_at).max
+  end
+
   def load_classroom_students
     @enrollments = @classroom.enrollments.includes(:student).joins(:student).order("students.name")
     @students = @enrollments.map(&:student)
@@ -169,6 +176,8 @@ class GradesController < ApplicationController
         activities: @activities,
         recovery: recovery
       )
+      oficial = @oficiais[student.id]
+      exibida = Grades::MediaBimestral.exibida(oficial: oficial, caderno: score.final_score)
 
       grades = @activities.filter_map do |activity|
         next unless activity.assigned_to?(student)
@@ -192,8 +201,11 @@ class GradesController < ApplicationController
         average: score.average,
         recovery: recovery,
         final_score: score.final_score,
+        oficial: oficial,
+        exibida: exibida,
+        diverge: Grades::MediaBimestral.diverge?(oficial: oficial, caderno: score.final_score),
         situation: situation_for(
-          score.final_score,
+          exibida,
           @setting&.minimum_score || 6.0
         )
       }
@@ -208,24 +220,33 @@ class GradesController < ApplicationController
   end
 
   def build_statistics
-    scores = @rows.filter_map do |row|
-      row[:final_score]
-    end
-
-    {
+    base = {
       students: @students.count,
       activities: @activities.count,
-      average: scores.any? ? (scores.sum / scores.size).round(2) : nil,
-      approved: @rows.count do |row|
-        row[:situation] == :approved
-      end,
-      recovery: @rows.count do |row|
-        row[:situation] == :recovery
-      end,
-      without_grades: @rows.count do |row|
-        row[:situation] == :without_grades
-      end
+      origem: @oficiais.present? ? :siage : :caderno,
+      siage_students: @oficiais.present? ? @oficiais.size : nil
     }
+    if @oficiais.present?
+      medias = @rows.filter_map do |row|
+        nota = row[:oficial]&.period_average
+        nota if NumericScore.recorded?(nota)
+      end
+      minimo = (@setting&.minimum_score || 6.0).to_d
+      base.merge(
+        average: medias.any? ? (medias.sum(&:to_d) / medias.size).round(2) : nil,
+        approved: medias.count { |nota| nota.to_d >= minimo },
+        recovery: medias.count { |nota| nota.to_d < minimo },
+        without_grades: @students.count - medias.size
+      )
+    else
+      scores = @rows.filter_map { |row| row[:final_score] }
+      base.merge(
+        average: scores.any? ? (scores.sum / scores.size).round(2) : nil,
+        approved: @rows.count { |row| row[:situation] == :approved },
+        recovery: @rows.count { |row| row[:situation] == :recovery },
+        without_grades: @rows.count { |row| row[:situation] == :without_grades }
+      )
+    end
   end
 
   def build_grades_pdf
@@ -257,7 +278,7 @@ class GradesController < ApplicationController
           row[:student].name,
           format_score(row[:average]),
           format_score(row[:recovery]&.score),
-          format_score(row[:final_score]),
+          format_score(row[:exibida]),
           situation_label(row[:situation])
         ]
       end

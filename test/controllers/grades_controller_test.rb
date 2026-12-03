@@ -1,0 +1,133 @@
+require "test_helper"
+
+class GradesControllerTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
+  def load_fixtures(_config = ActiveRecord::Base)
+    {}
+  end
+
+  setup do
+    @professor = Professor.create!(
+      name: "Ana Souza",
+      email: "notas-pagina-#{SecureRandom.hex(3)}@maestro.test",
+      password: "password123",
+      password_confirmation: "password123"
+    )
+    serie = @professor.grade_levels.create!(name: "2º ano", active: true)
+    curso = @professor.courses.create!(name: "Química", knowledge_area: "matematica", active: true)
+    @sala = @professor.classrooms.create!(
+      name: "2ª F",
+      school_year: Date.current.year,
+      grade_level: serie,
+      course: curso,
+      active: true
+    )
+    @maria = @professor.students.create!(name: "Maria Silva")
+    @joao = @professor.students.create!(name: "Joao Souza")
+    [ @maria, @joao ].each do |aluno|
+      Enrollment.create!(professor: @professor, student: aluno, classroom: @sala, enrolled_on: Date.current, status: "active")
+    end
+    sign_in @professor
+  end
+
+  test "bimestre so com notas oficiais preenche tabela e cards" do
+    nota(@maria, period_average: 7, unit1_score: 7, unit2_score: 0)
+
+    get grades_path(classroom_id: @sala.id, bimester: 3)
+
+    assert_response :success
+    assert_includes response.body, "Oficial (SIAGE)"
+    assert_includes response.body, "importado em #{I18n.l(Time.zone.local(2026, 12, 3, 10, 5), format: :default)}"
+    assert_includes response.body, "7,0"
+    assert_includes response.body, "0,0"
+    assert_includes response.body, "sem nota no SIAGE"
+    assert_includes response.body, "2 no Maestro · 1 no SIAGE"
+    assert_includes response.body, "(SIAGE)"
+    assert_includes response.body, "Atualizar do SIAGE"
+    assert_not_includes response.body, "Nenhuma atividade neste bimestre."
+
+    get grades_path(classroom_id: @sala.id, bimester: 4)
+    assert_includes response.body, "Nenhuma atividade neste bimestre."
+  end
+
+  test "bimestre so com atividades mantem a tabela do caderno" do
+    criar_atividade("Prova do caderno", 8)
+
+    get grades_path(classroom_id: @sala.id, bimester: 3)
+
+    assert_response :success
+    assert_includes response.body, "Prova do caderno"
+    assert_includes response.body, "Aprovado"
+    assert_not_includes response.body, "Oficial (SIAGE)"
+    assert_not_includes response.body, "(SIAGE)"
+    assert_not_includes response.body, "sem nota no SIAGE"
+    assert_not_includes response.body, "Nenhuma atividade neste bimestre."
+  end
+
+  test "bimestre com os dois destaca a divergencia e os cards usam o SIAGE" do
+    criar_atividade("Prova do caderno", 8)
+    nota(@maria, period_average: 5, unit1_score: 5)
+
+    get grades_path(classroom_id: @sala.id, bimester: 3)
+
+    assert_response :success
+    assert_includes response.body, "Prova do caderno"
+    assert_includes response.body, "Média do caderno"
+    assert_includes response.body, "grades-diverge"
+    assert_includes response.body, "5,0"
+    assert_includes response.body, "8,0"
+    assert_includes response.body, "(SIAGE)"
+    assert_includes response.body, "5,00"
+    assert_includes response.body, "Recuperação"
+  end
+
+  test "o boletim exportado usa a media oficial" do
+    criar_atividade("Prova do caderno", 8)
+    nota(@maria, period_average: 5, unit1_score: 5)
+
+    get grades_report_path(classroom_id: @sala.id, bimester: 3)
+
+    assert_equal "application/pdf", response.media_type
+    assert_includes response.body, "5.0"
+  end
+
+  private
+
+  def nota(aluno, period_average:, unit1_score: nil, unit2_score: nil)
+    OfficialGrade.create!(
+      student: aluno,
+      classroom: @sala,
+      course: @sala.course,
+      disciplina: "Química",
+      disciplina_key: OfficialGrade.chave("Química"),
+      bimester: 3,
+      unit1_score: unit1_score,
+      unit2_score: unit2_score,
+      period_average: period_average,
+      source: "siage",
+      imported_at: Time.zone.local(2026, 12, 3, 10, 5),
+      imported_by_professor: @professor
+    )
+  end
+
+  def criar_atividade(titulo, score)
+    aula = @professor.lessons.create!(
+      classroom: @sala,
+      course: @sala.course,
+      lesson_date: Date.current,
+      theme: titulo
+    )
+    atividade = Activity.create!(
+      lesson: aula,
+      title: titulo,
+      activity_type: "Prova",
+      due_date: Date.current,
+      bimester: 3,
+      weight: 1,
+      visible_to_students: true
+    )
+    ActivitySubmission.create!(activity: atividade, student: @maria, professor: @professor, score: score)
+    atividade
+  end
+end

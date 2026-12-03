@@ -11,8 +11,7 @@ module Siage
           activities: Grades::BimesterScore.activities_for(nota.classroom, nota.bimester),
           recovery: RecoveryGrade.find_by(student_id: nota.student_id, classroom_id: nota.classroom_id, bimester: nota.bimester)
         ).final_score
-        next unless NumericScore.recorded?(nota.period_average) && NumericScore.recorded?(calculo)
-        next if nota.period_average.to_d == calculo.to_d
+        next unless Grades::MediaBimestral.diverge?(oficial: nota, caderno: calculo)
 
         {
           classroom: nota.classroom,

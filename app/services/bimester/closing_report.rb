@@ -153,6 +153,8 @@ module Bimester
     end
 
     def student_has_average?(student)
+      return true if NumericScore.recorded?(oficiais[student.id]&.period_average)
+
       NumericScore.recorded?(average_for(student))
     end
 
@@ -174,7 +176,14 @@ module Bimester
     end
 
     def final_score_for(student)
-      score_calculator(student).final_score
+      Grades::MediaBimestral.exibida(
+        oficial: oficiais[student.id],
+        caderno: score_calculator(student).final_score
+      )
+    end
+
+    def oficiais
+      @oficiais ||= Grades::MediaBimestral.da_turma(@classroom, @bimester)
     end
   end
 end
