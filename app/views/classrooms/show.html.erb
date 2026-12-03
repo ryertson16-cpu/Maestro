@@ -156,6 +156,10 @@
                       desativar_portal_classroom_path(@classroom),
                       method: :post,
                       class: "button button-secondary" %>
+        <%= button_to "Atualizar acessos",
+                      ativar_portal_classroom_path(@classroom),
+                      method: :post,
+                      class: "button button-primary" %>
       <% else %>
         <%= button_to "Ativar portal",
                       ativar_portal_classroom_path(@classroom),

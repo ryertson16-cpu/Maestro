@@ -97,6 +97,27 @@ class ClassroomsControllerPortalTest < ActionDispatch::IntegrationTest
     assert_redirected_to aluno_trocar_senha_path
   end
 
+  test "atualizar acessos cria a conta de um nome unico que divide o sobrenome" do
+    School.create!(professor: @professor, name: "Escola Estadual Modelo")
+    joao = criar_aluno(@professor, "João Silva", @sala)
+    maria = criar_aluno(@professor, "MARIA GABRIELA DA SILVA CUNHA", @sala)
+    apagar_conta(joao)
+    apagar_conta(maria)
+    @sala.update!(portal_ativo: true)
+
+    post ativar_portal_classroom_path(@sala)
+    assert_redirected_to classroom_path(@sala)
+    follow_redirect!
+    assert_includes response.body, "Acessos atualizados. 2 contas criadas."
+
+    maria.reload
+    assert maria.portal_account.active?
+    assert_equal "maria gabriela da silva cunha", maria.portal_account.login_normalizado
+
+    post aluno_entrar_path, params: { nome: "MARIA GABRIELA DA SILVA CUNHA", senha: "cunha" }
+    assert_redirected_to aluno_trocar_senha_path
+  end
+
   private
 
   def criar_professor(nome)

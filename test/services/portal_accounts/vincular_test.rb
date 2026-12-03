@@ -29,16 +29,19 @@ class PortalAccounts::VincularTest < ActiveSupport::TestCase
     assert_equal "siage_turma", ana.portal_link_method
   end
 
-  test "nome parecido por prefixo ou palavra em comum fica pendente" do
+  test "nome incompleto fica pendente e sobrenome em comum ganha conta" do
     ana = criar_aluno("Ana", "Maria Silva", turma_id: "turma-2")
     bruno = criar_aluno("Bruno", "Maria Silva Santos", turma_id: "turma-2")
     carla = criar_aluno("Carla", "João Silva", turma_id: "turma-silva")
-    diego = criar_aluno("Diego", "Maria Silva", turma_id: "turma-silva")
+    diego = criar_aluno("Diego", "Maria Gabriela da Silva Cunha", turma_id: "turma-silva")
 
     assert_nil ana.reload.portal_account_id
     assert_nil bruno.reload.portal_account_id
-    assert_nil carla.reload.portal_account_id
-    assert_nil diego.reload.portal_account_id
+    assert carla.reload.portal_account.active? == false
+    assert_equal "joao silva", carla.portal_account.login_normalizado
+    assert diego.reload.portal_account.present?
+    assert_equal "maria gabriela da silva cunha", diego.portal_account.login_normalizado
+    assert_equal true, BCrypt::Password.new(diego.portal_account.password_digest) == "cunha"
   end
 
   test "dois homonimos na mesma turma do mesmo professor ficam pendentes" do

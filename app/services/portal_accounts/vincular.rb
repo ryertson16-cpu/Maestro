@@ -32,6 +32,7 @@ module PortalAccounts
 
       conta = criar_conta(aluno)
       new(aluno).ligar(aluno, conta, "manual", force: true)
+      PortalAccounts::Acesso.liberar_conta_se_turma_ativa!(aluno.reload)
       conta
     end
 
@@ -279,12 +280,21 @@ module PortalAccounts
 
     def nomes_parecidos?(login, school_key)
       parecidos = alunos_no_mesmo_contexto.select do |aluno|
-        aluno.id != @student.id && Nome.parecido?(login, Nome.login(aluno.name)) && mesmo_contexto?(aluno, school_key)
+        outro = Nome.login(aluno.name)
+        aluno.id != @student.id && nome_incompleto?(login, outro) && mesmo_contexto?(aluno, school_key)
       end
       return false if parecidos.empty?
 
       (parecidos + [ @student ]).each { |aluno| desfazer_conta_automatica_sola_de(aluno) }
       true
+    end
+
+    def nome_incompleto?(esquerda, direita)
+      a = Nome.tokens_de_pessoa(esquerda)
+      b = Nome.tokens_de_pessoa(direita)
+      return false if a.empty? || b.empty? || a == b
+
+      Nome.prefixo_de_tokens?(a, b) || Nome.prefixo_de_tokens?(b, a)
     end
 
     def alunos_no_mesmo_contexto

@@ -34,9 +34,10 @@ class ClassroomsController < ApplicationController
   end
 
   def ativar_portal
+    ja_estava = @classroom.portal_ativo?
     resultado = PortalAccounts::Vincular.para_turma!(@classroom)
     PortalAccounts::Acesso.liberar_turma!(@classroom)
-    redirect_to classroom_path(@classroom), notice: aviso_portal_ativado(resultado)
+    redirect_to classroom_path(@classroom), notice: aviso_portal_ativado(resultado, atualizacao: ja_estava)
   end
 
   def desativar_portal
@@ -236,12 +237,13 @@ class ClassroomsController < ApplicationController
 
   private
 
-  def aviso_portal_ativado(resultado)
+  def aviso_portal_ativado(resultado, atualizacao: false)
     criadas = resultado[:criadas].to_i
     pendentes = resultado[:pendentes].to_i
     contas = criadas == 1 ? "1 conta criada" : "#{criadas} contas criadas"
     conflitos = pendentes == 1 ? "1 ficou em Vínculos pendentes" : "#{pendentes} ficaram em Vínculos pendentes"
-    "Portal ativado. #{contas}. #{conflitos}."
+    titulo = atualizacao ? "Acessos atualizados" : "Portal ativado"
+    "#{titulo}. #{contas}. #{conflitos}."
   end
 
   def set_classroom
