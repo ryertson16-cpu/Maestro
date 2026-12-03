@@ -271,6 +271,56 @@
     return !!(marca && Number(marca[3]) > lidas);
   }
 
+  function periodoDe(texto) {
+    const trecho = String(texto || "").replace(/\s+/g, " ");
+    const marca = trecho.match(/per[ií]odo:\s*(recupera\S*(?:\s+final)?|\d+\s*º?\s*(?:per[ií]odo|bimestre))/i);
+    const bruto = marca ? marca[1] : "";
+    if (/recuperacao final/.test(norm(bruto))) return { bimester: null, recuperacao_final: true };
+    const numero = Number((bruto.match(/\d+/) || [])[0]);
+    return { bimester: numero >= 1 && numero <= 4 ? numero : null, recuperacao_final: false };
+  }
+
+  function valorDoInput(tag) {
+    return ((String(tag || "").match(/\bvalue=["']([^"']*)["']/i) || [])[1] || "").trim();
+  }
+
+  function filtroDeHtml(html) {
+    const semTabela = String(html).replace(/<table\b[\s\S]*?<\/table>/gi, " ");
+    const labels = [...semTabela.matchAll(/<label\b([^>]*)>([\s\S]*?)<\/label>/gi)];
+    for (const label of labels) {
+      if (norm(label[2].replace(/<[^>]+>/g, " ")) !== "estudante") continue;
+      const forId = (label[1].match(/\bfor=["']([^"']+)["']/i) || [])[1];
+      let tag = "";
+      if (forId) {
+        const idRe = new RegExp(`\\bid=["']${forId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']`, "i");
+        const achado = [...semTabela.matchAll(/<input\b[^>]*>/gi)].find((item) => idRe.test(item[0]));
+        tag = achado ? achado[0] : "";
+      }
+      if (!tag) {
+        const depois = semTabela.slice(label.index + label[0].length);
+        tag = (depois.match(/<input\b[^>]*>/i) || [])[0] || "";
+      }
+      if (valorDoInput(tag)) return true;
+    }
+    return [...semTabela.matchAll(/<input\b[^>]*>/gi)].some((item) => {
+      const rotulo = norm(`${(item[0].match(/\bplaceholder=["']([^"']*)["']/i) || [])[1] || ""} ${(item[0].match(/\baria-label=["']([^"']*)["']/i) || [])[1] || ""}`);
+      return rotulo === "estudante" && valorDoInput(item[0]);
+    });
+  }
+
+  function resumoDaCopia(dados) {
+    const rows = dados.rows || [];
+    const comMedia = rows.filter((linha) => String(linha.period_average || "").trim()).length;
+    const alunos = rows.length === 1 ? "1 aluno" : `${rows.length} alunos`;
+    return `${dados.bimester}º bimestre · ${dados.componente || "componente"} · ${dados.turma || "turma"} · ${alunos} · ${comMedia} com média`;
+  }
+
+  function telaDeHtml(html) {
+    const lido = tabelaDeHtml(html);
+    const texto = String(html).replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ");
+    return Object.assign({}, lido, periodoDe(texto), { filtrada: filtroDeHtml(html) });
+  }
+
   function tabelaDeHtml(html) {
     const tabela = String(html).match(/<table\b[\s\S]*?<\/table>/i);
     if (!tabela) return { ok: false, error: "Não achei a tabela de notas.", rows: [] };
@@ -296,5 +346,5 @@
     return lido;
   }
 
-  return { lerTabelaDeNotas, tabelaDeHtml, classificar, textosDasColunas };
+  return { lerTabelaDeNotas, tabelaDeHtml, telaDeHtml, periodoDe, resumoDaCopia, classificar, textosDasColunas };
 });

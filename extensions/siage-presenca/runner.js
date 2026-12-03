@@ -2386,7 +2386,7 @@
         await enviarRoster(job, true);
         job.status = "aguardando-notas";
         await gravarRosterJob(job);
-        desenharPainel(job, "Pare aqui. A extensão só lê esta tela. Use Trazer notas para o Maestro.");
+        desenharPainel(job, "Pare aqui. A extensão só lê esta tela. Use Copiar notas para o Maestro.");
         return;
       }
       if (ehListaDePeriodos()) {

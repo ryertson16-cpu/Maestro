@@ -86,6 +86,27 @@ async function enviarNotasOficiais(msg) {
   return { ok: false, error: ultimo };
 }
 
+async function listarVinculos(msg) {
+  let ultimo = "Não consegui falar com o Maestro.";
+  for (const origem of origensDoMaestro(msg.origin)) {
+    try {
+      const res = await fetch(`${origem}/siage/extensao/vinculos`, {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          "X-Maestro-Token": msg.token || ""
+        },
+        credentials: "include"
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) return data;
+      if (data.error) ultimo = data.error;
+      if (res.status === 401) return { ok: false, error: data.error || "unauthorized" };
+    } catch (e) {}
+  }
+  return { ok: false, error: ultimo };
+}
+
 async function prepararAbaSiage() {
   const abertas = await chrome.tabs.query({ url: "https://professor.see.pb.gov.br/*" });
   if (abertas.length) return { tab: abertas[0], criada: false };
@@ -189,6 +210,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg.tipo === "maestro-notas-oficiais") {
     enviarNotasOficiais(msg).then(sendResponse);
+    return true;
+  }
+  if (msg.tipo === "maestro-vinculos") {
+    listarVinculos(msg).then(sendResponse);
     return true;
   }
   if (msg.tipo === "maestro-busca-progresso") {

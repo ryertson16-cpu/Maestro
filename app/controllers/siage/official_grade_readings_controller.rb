@@ -21,6 +21,7 @@ module Siage
 
       registrar_leitura(professor, import) if import.pending_review?
       pedido = professor.grade_fetch_requests.find_by(id: params[:request_id])
+      atualizou_pedido = false
       if pedido && import.pending_review?
         contagem = Array(import.preview["linhas"]).size
         pedido.update!(
@@ -30,7 +31,9 @@ module Siage
           official_grade_import: import,
           stage_started_at: Time.current
         )
+        atualizou_pedido = true
       end
+      registrar_busca(professor, import) if import.pending_review? && !atualizou_pedido
       render json: {
         ok: import.preview["ok"] != false,
         status: import.status,
@@ -88,6 +91,26 @@ module Siage
         )
         criada.update!(notes: nota)
       end
+    end
+
+    def registrar_busca(professor, import)
+      sala = professor.classrooms.find_by(id: import.preview["classroom_id"])
+      return if sala.blank?
+
+      contagem = Array(import.preview["linhas"]).size
+      professor.grade_fetch_requests.create!(
+        classroom: sala,
+        bimester: import.preview["bimester"],
+        componente: import.preview["disciplina"],
+        siage_turma_id: import.preview["siage_turma_id"],
+        turma_name: sala.name,
+        status: "ready",
+        stage: "read",
+        message: "#{contagem} #{contagem == 1 ? "aluno" : "alunos"}",
+        official_grade_import: import,
+        stage_started_at: Time.current,
+        responded_at: Time.current
+      )
     end
   end
 end

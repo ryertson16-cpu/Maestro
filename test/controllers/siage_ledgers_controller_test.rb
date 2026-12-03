@@ -63,4 +63,24 @@ class SiageLedgersControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "/siage/grades?"
     assert_includes response.body, "bimester=4"
   end
+
+  test "buscas de notas mostra data turma bimestre e quantidade" do
+    GradeFetchRequest.create!(
+      professor: @professor,
+      classroom: @classroom,
+      bimester: 1,
+      turma_name: "3ª O",
+      status: "ready",
+      stage: "read",
+      message: "38 alunos",
+      stage_started_at: Time.current,
+      responded_at: Time.current
+    )
+
+    get siage_ledger_path
+
+    assert_response :success
+    assert_includes response.body, "Buscas de notas"
+    assert_match(%r{\d{2}/\d{2}/\d{4} · 3ª O · 1º · 38 alunos}, response.body)
+  end
 end

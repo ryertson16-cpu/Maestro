@@ -25,6 +25,26 @@ if (semMedia.ok || !/MÉDIA DO PERÍODO/.test(semMedia.error || "")) erros.push(
 const paginada = tabelaDeHtml(`${html}<p>1 - 1 de 38</p>`);
 if (!paginada.mais) erros.push("deveria avisar que a tabela tem mais linhas");
 
+const tela = require("./ler-notas").telaDeHtml(fs.readFileSync(path.join(__dirname, "../../test/fixtures/files/siage_copiar_notas.html"), "utf8"));
+const { resumoDaCopia } = require("./ler-notas");
+if (!tela.ok) erros.push(tela.error || "tela");
+if (tela.bimester !== 1 || tela.recuperacao_final) erros.push(`periodo: ${tela.bimester}`);
+if (!tela.filtrada) erros.push("filtro preenchido deveria impedir a copia");
+const maria = (tela.rows || []).find((item) => item.name === "MARIA SILVA");
+if (!maria) erros.push("maria ausente");
+else {
+  if (maria.unit1_score !== "7,5") erros.push(`7,5: ${JSON.stringify(maria.unit1_score)}`);
+  if (maria.unit1_recovery !== "") erros.push(`vazio: ${JSON.stringify(maria.unit1_recovery)}`);
+  if (maria.unit2_score !== "0,0") erros.push(`zero: ${JSON.stringify(maria.unit2_score)}`);
+  if (maria.name !== "MARIA SILVA") erros.push(`remanejado: ${JSON.stringify(maria.name)}`);
+}
+const resumo = resumoDaCopia({ bimester: 1, componente: "Química", turma: "2ª F", rows: tela.rows || [] });
+if (resumo !== "1º bimestre · Química · 2ª F · 2 alunos · 1 com média") erros.push(`resumo: ${resumo}`);
+const limpa = require("./ler-notas").telaDeHtml(fs.readFileSync(path.join(__dirname, "../../test/fixtures/files/siage_copiar_notas.html"), "utf8").replace('value="Maria"', 'value=""'));
+if (limpa.filtrada) erros.push("filtro vazio nao deveria bloquear");
+const final = require("./ler-notas").telaDeHtml(fs.readFileSync(path.join(__dirname, "../../test/fixtures/files/siage_copiar_notas.html"), "utf8").replace("1º Período", "Recuperação Final"));
+if (!final.recuperacao_final || final.bimester) erros.push("recuperacao final deveria ficar de fora");
+
 if (erros.length) {
   console.error(erros.join("\n"));
   process.exit(1);

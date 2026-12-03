@@ -246,7 +246,7 @@
     <h2>Buscas de notas</h2>
     <ul>
       <% @buscas_de_notas.each do |pedido| %>
-        <li><%= pedido.turma_name %> · <%= pedido.bimester %>º · <%= pedido.texto_visivel %></li>
+        <li><%= l(pedido.created_at, format: :short) %> · <%= pedido.turma_name %> · <%= pedido.bimester %>º · <%= pedido.texto_visivel %></li>
       <% end %>
     </ul>
   </section>

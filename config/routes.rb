@@ -433,6 +433,10 @@ Rails.application.routes.draw do
        to: "siage/grade_fetches#progress",
        as: :siage_extension_progress
 
+  get "/siage/extensao/vinculos",
+      to: "siage/extension_bindings#index",
+      as: :siage_extension_bindings
+
   post "/siage/trazer/andamento",
        to: "siage/rosters#start",
        as: :start_siage_roster

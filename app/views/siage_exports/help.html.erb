@@ -41,9 +41,9 @@
       traz frequência nem nota.
     </li>
     <li>
-      Em <strong>Trazer notas para o Maestro</strong>, na tela de notas do
+      Em <strong>Copiar notas para o Maestro</strong>, na tela de notas do
       bimestre, lê a tabela oficial e abre a conferência no caderno.
-      Não clica em salvar nem em lançar.
+      Não clica em salvar, no lápis nem em lançar.
     </li>
   </ul>
 </section>
@@ -131,21 +131,28 @@
       Sem esse vínculo, a extensão avisa e não envia.
     </li>
     <li>
-      No SIAGE, abra a turma, a página <strong>Avaliações</strong>, e clique
-      em visualizar ou editar o bimestre (1º a 4º). A extensão guarda o período.
-      Recuperação Final fica de fora.
+      No SIAGE, abra a turma e a aba <strong>Registro de Avaliações</strong>
+      até a tabela de notas. O bimestre sai do texto
+      <strong>Período</strong> no alto da página. Recuperação Final fica de fora.
     </li>
     <li>
-      Na tela de notas, clique em <strong>Trazer notas para o Maestro</strong>.
-      Confira o resumo (bimestre, componente, turma e quantos alunos foram lidos)
-      e envie. Se o período não foi capturado nos últimos 30 minutos, escolha o bimestre.
-      A extensão não adivinha.
+      Com a tabela visível, clique em <strong>Copiar notas para o Maestro</strong>.
+      Se o campo <strong>Estudante</strong> estiver preenchido, a extensão avisa
+      para limpar e buscar a turma toda e não envia. Se não reconhecer a turma,
+      escolha a turma vinculada no próprio painel.
     </li>
     <li>
-      O Maestro abre a conferência. Nada é gravado no caderno antes de
-      <strong>Confirmar</strong>. O envio aparece no
-      <%= link_to "livro-razão", siage_ledger_path %>
-      como leitura de notas oficiais.
+      Confira o resumo (bimestre, componente, turma, alunos e quantos têm média).
+      <strong>Enviar para o Maestro</strong> abre a conferência numa aba nova.
+      <strong>Cancelar</strong> não envia. Nada é gravado antes de
+      <strong>Confirmar</strong> no Maestro.
+    </li>
+    <li>
+      Se o envio falhar, <strong>Copiar JSON</strong> deixa a leitura na área de
+      transferência para colar no <strong>Modo avançado</strong> de Notas oficiais.
+      Cada cópia entra no
+      <%= link_to "livro-razão", siage_ledger_path %>,
+      em <strong>Buscas de notas</strong>, com data, turma, bimestre e quantidade de alunos.
     </li>
   </ol>
 </section>

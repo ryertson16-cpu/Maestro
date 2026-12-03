@@ -1,3 +1,7 @@
+# Novidades: versão 4.11.2 (03/12/2026)
+
+Na tela Registro de Avaliação e Notas, **Copiar notas para o Maestro** lê o período do alto da página e as notas dos campos desabilitados. Recuperação Final e a tabela filtrada por estudante não são enviadas. O professor confere o resumo e só então envia. A conferência abre no Maestro; nada é gravado antes de confirmar. Se o envio falhar, **Copiar JSON** serve para o Modo avançado.
+
 # Novidades: versão 4.10.0 (02/12/2026)
 
 Na tela de notas do SIAGE, **Trazer notas para o Maestro** lê a tabela (unidades, REC/REP, REC GLOBAL e média do período) e abre a conferência no caderno. A extensão não salva nem lança nada no SIAGE. O bimestre vem do clique na página Avaliações; se ele não estiver guardado, o professor escolhe.

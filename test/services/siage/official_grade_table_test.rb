@@ -6,6 +6,34 @@ class Siage::OfficialGradeTableTest < ActiveSupport::TestCase
     {}
   end
 
+  test "le a tela de copiar notas com periodo, filtro, vazio, zero e remanejado" do
+    html = file_fixture("siage_copiar_notas.html").read
+    tela = Siage::OfficialGradeTable.screen(html)
+
+    assert tela["ok"], tela["error"]
+    assert_equal 1, tela["bimester"]
+    assert_equal false, tela["recuperacao_final"]
+    assert_equal true, tela["filtrada"]
+    maria = tela["rows"].find { |linha| linha["name"] == "MARIA SILVA" }
+    assert_equal "MARIA SILVA", maria["name"]
+    assert_equal "7,5", maria["unit1_score"]
+    assert_equal "", maria["unit1_recovery"]
+    assert_equal "0,0", maria["unit2_score"]
+    assert_equal "", maria["unit2_recovery"]
+    assert_equal "7,5", maria["period_average"]
+    joao = tela["rows"].find { |linha| linha["name"] == "JOAO SOUZA" }
+    assert_equal "", joao["period_average"]
+    assert_equal "1º bimestre · Química · 2ª F · 2 alunos · 1 com média",
+                 Siage::OfficialGradeTable.resumo(bimester: tela["bimester"], componente: "Química", turma: "2ª F", rows: tela["rows"])
+
+    limpa = Siage::OfficialGradeTable.screen(html.sub('value="Maria"', 'value=""'))
+    assert_equal false, limpa["filtrada"]
+
+    final = Siage::OfficialGradeTable.screen(html.sub("1º Período", "Recuperação Final"))
+    assert_equal true, final["recuperacao_final"]
+    assert_nil final["bimester"]
+  end
+
   test "le virgula, vazio, zero e ignora a bolinha de remanejado" do
     html = file_fixture("siage_tabela_notas.html").read
     lido = Siage::OfficialGradeTable.read(html)

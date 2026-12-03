@@ -86,6 +86,14 @@
     return `<button type="button" id="${id}" style="width:100%;margin-top:8px;padding:10px;border:0;border-radius:12px;background:#5b4bdb;color:#fff;font-weight:600;cursor:pointer">${rotulo}</button>`;
   }
 
+  function botaoSecundario(rotulo, id) {
+    return `<button type="button" id="${id}" style="width:100%;margin-top:8px;padding:10px;border:1px solid #5b4bdb;border-radius:12px;background:#fff;color:#5b4bdb;font-weight:600;cursor:pointer">${rotulo}</button>`;
+  }
+
+  function escapar(texto) {
+    return String(texto || "").replace(/[&<>"]/g, (caractere) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[caractere]));
+  }
+
   function versao() {
     try { return chrome.runtime.getManifest().version; } catch (e) { return "?"; }
   }
@@ -136,38 +144,9 @@
     return marca ? Number(marca[3]) : 0;
   }
 
-  async function contextoValido() {
-    let guardado = null;
-    try { guardado = (await chrome.storage.session.get("maestroNotasContexto")).maestroNotasContexto; } catch (e) {}
-    const turma = turmaIdDaPagina();
-    const fresco = guardado && Date.now() - Number(guardado.at || 0) <= ESPERA_BIMESTRE;
-    const mesmaTurma = guardado && (!turma || !guardado.siage_turma_id || guardado.siage_turma_id === turma);
-    if (fresco && mesmaTurma && guardado.bimester >= 1 && guardado.bimester <= 4) return guardado;
-    return null;
-  }
-
-  function pedirBimestre() {
-    return new Promise((resolve) => {
-      const caixa = desenhar(`<b>Qual é o bimestre desta tela?</b>
-        <p style="margin:6px 0;color:#707891">A extensão não viu o período na página Avaliações.</p>
-        <select id="siage-bimestre-escolha" style="width:100%;padding:8px;border-radius:10px">
-          <option value="">Escolha</option>
-          <option value="1">1º bimestre</option>
-          <option value="2">2º bimestre</option>
-          <option value="3">3º bimestre</option>
-          <option value="4">4º bimestre</option>
-        </select>
-        ${botao("Usar este bimestre", "siage-bimestre-ok")}`);
-      caixa.querySelector("#siage-bimestre-ok").onclick = () => {
-        const valor = Number(caixa.querySelector("#siage-bimestre-escolha").value);
-        if (valor >= 1 && valor <= 4) resolve(valor);
-      };
-    });
-  }
-
   async function credenciais() {
-    const local = await chrome.storage.local.get(["handoff", "rosterHandoff"]);
-    const origem = local.handoff || local.rosterHandoff || {};
+    const local = await chrome.storage.local.get(["handoff", "gradeHandoff", "rosterHandoff"]);
+    const origem = local.handoff || local.gradeHandoff || local.rosterHandoff || {};
     return { token: origem.token || "", origin: origem.origin || "" };
   }
 
@@ -197,7 +176,194 @@
     });
   }
 
-  async function trazer() {
+  function filtroPreenchido() {
+    const labels = [...document.querySelectorAll("label")].filter((label) => norm(label.textContent) === "estudante");
+    for (const label of labels) {
+      let input = label.htmlFor ? document.getElementById(label.htmlFor) : null;
+      if (!input) input = label.querySelector("input, textarea");
+      if (!input) {
+        let no = label.nextElementSibling;
+        for (let passo = 0; passo < 4 && no; passo += 1, no = no.nextElementSibling) {
+          if (/^(INPUT|TEXTAREA)$/.test(no.tagName)) {
+            input = no;
+            break;
+          }
+          const interno = no.querySelector && no.querySelector("input, textarea");
+          if (interno && !interno.closest("table")) {
+            input = interno;
+            break;
+          }
+        }
+      }
+      if (input && String(input.value || "").trim()) return true;
+    }
+    return [...document.querySelectorAll("input, textarea")].some((input) => {
+      const rotulo = norm(input.getAttribute("placeholder") || input.getAttribute("aria-label") || "");
+      return rotulo === "estudante" && String(input.value || "").trim();
+    });
+  }
+
+  function serieLetra(texto) {
+    const marca = norm(texto).match(/(\d+)\s*(?:a|o)?\s*(?:serie)?\s*-?\s*([a-z])/);
+    return marca ? `${marca[1]}${marca[2]}` : "";
+  }
+
+  function contextoDaPagina(bimester) {
+    return {
+      bimester,
+      siage_turma_id: turmaIdDaPagina(),
+      componente: campoDaPagina(/componente(?:\s+curricular)?\s*[:\-]\s*([^\n]+)/i),
+      turma: campoDaPagina(/\bturma\s*[:\-]\s*([^\n]+)/i)
+    };
+  }
+
+  async function contextoDaTela(bimester) {
+    const pagina = contextoDaPagina(bimester);
+    let guardado = null;
+    try { guardado = (await chrome.storage.session.get("maestroNotasContexto")).maestroNotasContexto; } catch (e) {}
+    const fresco = guardado && Date.now() - Number(guardado.at || 0) <= ESPERA_BIMESTRE;
+    const mesmaTurma = !pagina.siage_turma_id || !guardado?.siage_turma_id || guardado.siage_turma_id === pagina.siage_turma_id;
+    if (!fresco || !mesmaTurma) return pagina;
+    return {
+      bimester,
+      siage_turma_id: pagina.siage_turma_id || guardado.siage_turma_id || "",
+      componente: pagina.componente || guardado.componente || "",
+      turma: pagina.turma || guardado.turma || ""
+    };
+  }
+
+  function filtrarVinculos(vinculos, base) {
+    const serie = serieLetra(base.turma);
+    const comp = norm(base.componente);
+    return vinculos.filter((item) => {
+      const mesmoComponente = !comp || !norm(item.componente) || norm(item.componente) === comp;
+      if (base.siage_turma_id) return item.siage_turma_id === base.siage_turma_id && mesmoComponente;
+      return !!(serie && serieLetra(item.turma) === serie && mesmoComponente);
+    });
+  }
+
+  function mesclar(base, vinculo) {
+    return {
+      bimester: base.bimester,
+      siage_turma_id: vinculo.siage_turma_id || base.siage_turma_id || "",
+      componente: vinculo.componente || base.componente || "",
+      turma: vinculo.turma || base.turma || ""
+    };
+  }
+
+  function jsonDaLeitura(leitura, contexto) {
+    return JSON.stringify({
+      siage_turma_id: contexto.siage_turma_id || "",
+      componente: contexto.componente || "",
+      bimester: contexto.bimester,
+      rows: leitura.rows
+    }, null, 2);
+  }
+
+  function copiarTexto(texto) {
+    const area = document.createElement("textarea");
+    area.value = texto;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.left = "-9999px";
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    area.remove();
+    return ok;
+  }
+
+  async function vinculosDoMaestro() {
+    const cred = await credenciais();
+    return await new Promise((resolve) => {
+      const timer = setTimeout(() => resolve({ ok: false, error: "O Maestro não respondeu a tempo." }), 20000);
+      try {
+        chrome.runtime.sendMessage({ tipo: "maestro-vinculos", origin: cred.origin, token: cred.token }, (resposta) => {
+          clearTimeout(timer);
+          if (chrome.runtime.lastError) resolve({ ok: false, error: "A extensão não conseguiu falar com o Maestro." });
+          else resolve(resposta || { ok: false, error: "O Maestro não respondeu." });
+        });
+      } catch (e) {
+        clearTimeout(timer);
+        resolve({ ok: false, error: "A extensão não conseguiu falar com o Maestro." });
+      }
+    });
+  }
+
+  async function resolverTurma(base) {
+    const lista = await vinculosDoMaestro();
+    if (!lista.ok) {
+      if (base.siage_turma_id) return { contexto: base };
+      return { escolher: true, vinculos: [], erro: lista.error, contexto: base };
+    }
+    const vinculos = lista.vinculos || [];
+    const candidatos = filtrarVinculos(vinculos, base);
+    if (candidatos.length === 1) return { contexto: mesclar(base, candidatos[0]) };
+    return { escolher: true, vinculos, contexto: base };
+  }
+
+  function mostrarFalha(erro, json) {
+    const caixa = desenhar(`<b>Notas oficiais</b> <span style="color:#707891">${versao()}</span><p style="margin:8px 0;color:#9f1239;line-height:1.4">${escapar(erro)}</p><p style="margin:0;color:#707891">Cole este JSON no Modo avançado de Notas oficiais.</p>${botao("Copiar JSON", "siage-copiar-json")}${botaoSecundario("Cancelar", "siage-cancelar-notas")}`);
+    caixa.querySelector("#siage-copiar-json").onclick = () => {
+      const botaoCopia = caixa.querySelector("#siage-copiar-json");
+      if (copiarTexto(json)) botaoCopia.textContent = "JSON copiado";
+      else botaoCopia.textContent = "Não consegui copiar";
+    };
+    caixa.querySelector("#siage-cancelar-notas").onclick = () => painelInicial();
+  }
+
+  function mostrarResumo(leitura, contexto) {
+    const resumo = window.SiageLerNotas.resumoDaCopia({
+      bimester: contexto.bimester,
+      componente: contexto.componente,
+      turma: contexto.turma,
+      rows: leitura.rows
+    });
+    const extra = leitura.aviso ? `<p style="color:#9f1239">${escapar(leitura.aviso)}</p>` : "";
+    const caixa = desenhar(`<b>Notas oficiais</b> <span style="color:#707891">${versao()}</span><p style="margin:8px 0;line-height:1.4">${escapar(resumo)}</p>${extra}${botao("Enviar para o Maestro", "siage-enviar-notas")}${botaoSecundario("Cancelar", "siage-cancelar-notas")}`);
+    caixa.querySelector("#siage-cancelar-notas").onclick = () => painelInicial();
+    caixa.querySelector("#siage-enviar-notas").onclick = async () => {
+      mensagem("Enviando…");
+      const resposta = await enviar(leitura, contexto);
+      if (!resposta || !resposta.ok) {
+        mostrarFalha(resposta && resposta.error ? resposta.error : "Não consegui enviar as notas.", jsonDaLeitura(leitura, contexto));
+        return;
+      }
+      mensagem("Abri a conferência no Maestro. Nada foi gravado ainda.");
+    };
+  }
+
+  function pedirTurma(vinculos, leitura, base) {
+    if (!vinculos.length) {
+      const aviso = "Nenhuma turma vinculada. Use Trazer do SIAGE antes de copiar.";
+      mostrarFalha(aviso, jsonDaLeitura(leitura, base));
+      return;
+    }
+    const opcoes = vinculos.map((item, indice) => `<option value="${indice}">${escapar(item.turma)} · ${escapar(item.componente || "componente")}</option>`).join("");
+    const caixa = desenhar(`<b>Notas oficiais</b> <span style="color:#707891">${versao()}</span><p style="margin:8px 0;line-height:1.4">Não identifiquei a turma nesta tela. Escolha a turma vinculada.</p><select id="siage-turma-escolha" style="width:100%;padding:8px;border-radius:10px"><option value="">Escolha</option>${opcoes}</select>${botao("Usar esta turma", "siage-turma-ok")}${botaoSecundario("Cancelar", "siage-cancelar-notas")}`);
+    caixa.querySelector("#siage-cancelar-notas").onclick = () => painelInicial();
+    caixa.querySelector("#siage-turma-ok").onclick = () => {
+      const indice = Number(caixa.querySelector("#siage-turma-escolha").value);
+      if (!vinculos[indice]) return;
+      mostrarResumo(leitura, mesclar(base, vinculos[indice]));
+    };
+  }
+
+  async function copiar() {
+    const periodo = window.SiageLerNotas.periodoDe((document.body?.innerText || "").slice(0, 4000));
+    if (periodo.recuperacao_final) {
+      mensagem("Recuperação Final fica de fora. Nada foi enviado.", true);
+      return;
+    }
+    if (!periodo.bimester) {
+      mensagem("Não achei o período no alto da página. Nada foi enviado.", true);
+      return;
+    }
+    if (filtroPreenchido()) {
+      mensagem("A tabela está filtrada. Clique em Limpar e Buscar para copiar a turma toda", true);
+      return;
+    }
     mensagem("Lendo a tabela…");
     let leitura;
     try {
@@ -210,28 +376,21 @@
       mensagem(leitura.error || "Não consegui ler a tabela.", true);
       return;
     }
-    let contexto = await contextoValido();
-    if (!contexto) {
-      const escolhido = await pedirBimestre();
-      contexto = {
-        bimester: escolhido,
-        siage_turma_id: turmaIdDaPagina(),
-        componente: campoDaPagina(/componente(?:\s+curricular)?\s*[:\-]\s*([^\n]+)/i),
-        turma: campoDaPagina(/turma\s*[:\-]\s*([^\n]+)/i)
-      };
+    if (!leitura.rows.length) {
+      mensagem("Não achei alunos nesta tabela.", true);
+      return;
     }
-    const resumo = `${contexto.bimester}º bimestre · ${contexto.componente || "componente"} · ${contexto.turma || "turma"} · ${leitura.rows.length} alunos lidos`;
-    const extra = leitura.aviso ? `<p style="color:#9f1239">${leitura.aviso}</p>` : "";
-    const caixa = desenhar(`<b>Notas oficiais</b> <span style="color:#707891">${versao()}</span><p style="margin:8px 0;line-height:1.4">${resumo}</p>${extra}${botao("Enviar para o Maestro", "siage-enviar-notas")}`);
-    caixa.querySelector("#siage-enviar-notas").onclick = async () => {
-      mensagem("Enviando…");
-      const resposta = await enviar(leitura, contexto);
-      if (!resposta || !resposta.ok) {
-        mensagem(resposta && resposta.error ? resposta.error : "Não consegui enviar as notas.", true);
+    const base = await contextoDaTela(periodo.bimester);
+    const resolvido = await resolverTurma(base);
+    if (resolvido.escolher) {
+      if (resolvido.erro && !resolvido.vinculos.length) {
+        mostrarFalha(resolvido.erro, jsonDaLeitura(leitura, base));
         return;
       }
-      mensagem("Abri a conferência no Maestro. Nada foi gravado ainda.");
-    };
+      pedirTurma(resolvido.vinculos, leitura, base);
+      return;
+    }
+    mostrarResumo(leitura, resolvido.contexto);
   }
 
   function lupaDoBimestre(numero) {
@@ -256,15 +415,28 @@
     }).catch(() => {});
   }
 
+  let telaAtual = "";
+
+  function painelInicial() {
+    telaAtual = "notas";
+    const caixa = desenhar(`<b>Notas oficiais</b> <span style="color:#707891">${versao()}</span><p style="margin:6px 0;color:#707891">A extensão só lê esta tela.</p>${botao("Copiar notas para o Maestro", "siage-copiar-notas")}`);
+    caixa.querySelector("#siage-copiar-notas").onclick = () => { copiar().catch(() => mensagem("Não consegui ler a tabela.", true)); };
+  }
+
   function montar() {
     if (!document.body) return;
     if (ehTelaDeNotas()) {
-      if (document.getElementById("siage-trazer-notas")) return;
-      const caixa = desenhar(`<b>Notas oficiais</b> <span style="color:#707891">${versao()}</span><p style="margin:6px 0;color:#707891">A extensão só lê esta tela.</p>${botao("Trazer notas para o Maestro", "siage-trazer-notas-botao")}`);
-      caixa.querySelector("#siage-trazer-notas-botao").onclick = () => { trazer().catch(() => mensagem("Não consegui ler a tabela.", true)); };
+      if (document.getElementById("siage-trazer-notas") && telaAtual === "notas") return;
+      painelInicial();
       return;
     }
-    if (!ehListaDeAvaliacoes() || document.getElementById("siage-trazer-notas")) return;
+    if (telaAtual === "notas") document.getElementById("siage-trazer-notas")?.remove();
+    telaAtual = "";
+    if (!ehListaDeAvaliacoes()) {
+      document.getElementById("siage-trazer-notas")?.remove();
+      return;
+    }
+    if (document.getElementById("siage-trazer-notas")) return;
     const escolha = [1, 2, 3, 4].map((numero) => `<button type="button" data-bimestre="${numero}" style="margin:4px 4px 0 0;padding:8px 10px;border:0;border-radius:10px;background:#5b4bdb;color:#fff;font-weight:600;cursor:pointer">${numero}º</button>`).join("");
     const caixa = desenhar(`<b>Notas oficiais</b> <span style="color:#707891">${versao()}</span><p style="margin:6px 0;color:#707891">Escolha o bimestre. A extensão clica na lupa e para na tabela.</p><div>${escolha}</div>`);
     caixa.querySelectorAll("[data-bimestre]").forEach((item) => {

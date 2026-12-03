@@ -16,9 +16,29 @@ module Siage
       new(html).read
     end
 
+    def self.screen(html)
+      new(html).screen
+    end
+
+    def self.resumo(bimester:, componente:, turma:, rows:)
+      lista = Array(rows)
+      com_media = lista.count { |linha| linha["period_average"].to_s.strip.present? }
+      alunos = lista.size
+      "#{bimester}º bimestre · #{componente.presence || "componente"} · #{turma.presence || "turma"} · #{alunos} #{alunos == 1 ? "aluno" : "alunos"} · #{com_media} com média"
+    end
+
     def initialize(html)
       @html = html.to_s
       @doc = Nokogiri::HTML(@html)
+    end
+
+    def screen
+      periodo = periodo_do_topo
+      read.merge(
+        "bimester" => periodo[:bimester],
+        "recuperacao_final" => periodo[:recuperacao_final],
+        "filtrada" => filtro_preenchido?
+      )
     end
 
     def read
@@ -45,6 +65,54 @@ module Siage
     end
 
     private
+
+    def periodo_do_topo
+      texto = @doc.at("body")&.inner_text.to_s.gsub(/\s+/, " ")
+      marca = texto[/Per[ií]odo:\s*(Recupera\S*(?:\s+Final)?|\d+\s*º?\s*(?:Per[ií]odo|Bimestre))/i]
+      bruto = marca.to_s.sub(/Per[ií]odo:\s*/i, "")
+      if norm(bruto).match?(/recuperacao/)
+        return { bimester: nil, recuperacao_final: true }
+      end
+
+      numero = bruto[/\d+/].to_i
+      { bimester: (1..4).cover?(numero) ? numero : nil, recuperacao_final: false }
+    end
+
+    def filtro_preenchido?
+      @doc.css("label").each do |rotulo|
+        next unless norm(rotulo.text) == "estudante"
+
+        campo = input_do_rotulo(rotulo)
+        return true if campo && campo["value"].to_s.strip.present?
+      end
+      @doc.css("input, textarea").any? do |campo|
+        rotulo = norm("#{campo["placeholder"]} #{campo["aria-label"]}")
+        rotulo == "estudante" && campo["value"].to_s.strip.present?
+      end
+    end
+
+    def input_do_rotulo(rotulo)
+      if rotulo["for"].present?
+        encontrado = @doc.at_css(%(##{rotulo["for"]}))
+        return encontrado if encontrado
+      end
+
+      rotulo.at_css("input, textarea") || irmao_input(rotulo)
+    end
+
+    def irmao_input(rotulo)
+      no = rotulo.next_element
+      4.times do
+        return nil unless no
+        return no if %w[input textarea].include?(no.name)
+
+        interno = no.at_css("input, textarea")
+        return interno if interno && interno.ancestors("table").empty?
+
+        no = no.next_element
+      end
+      nil
+    end
 
     def falha(mensagem)
       { "ok" => false, "error" => mensagem, "rows" => [] }

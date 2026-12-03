@@ -59,6 +59,9 @@ class Siage::OfficialGradeReadingsControllerTest < ActionDispatch::IntegrationTe
     assert_includes response.parsed_body["review_url"], "/siage/notas"
     assert_equal 1, @professor.official_grade_imports.where(status: "pending_review").count
     assert_equal 1, SiageShipment.where(professor: @professor, kind: "official_grades", bimester: 3).count
+    busca = GradeFetchRequest.where(professor: @professor, bimester: 3, status: "ready").newest.first
+    assert_equal "2ª F", busca.turma_name
+    assert_equal "1 aluno", busca.message
 
     post siage_official_grade_readings_path,
          params: leitura.deep_merge(rows: [ leitura[:rows][0].merge(period_average: "8,0") ]),
@@ -69,6 +72,7 @@ class Siage::OfficialGradeReadingsControllerTest < ActionDispatch::IntegrationTe
     assert_equal 1, @professor.official_grade_imports.where(status: "pending_review").count
     assert_equal "8,0", @professor.official_grade_imports.newest.first.payload["rows"][0]["period_average"]
     assert_equal 1, SiageShipment.where(professor: @professor, kind: "official_grades", bimester: 3).count
+    assert_equal 2, GradeFetchRequest.where(professor: @professor, bimester: 3, status: "ready").count
   end
 
   private
