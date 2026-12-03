@@ -52,6 +52,39 @@ class Siage::GradeFetchTest < ActiveSupport::TestCase
     assert_match "https://professor.see.pb.gov.br/auth", pedido.message
   end
 
+  test "a troca de pagina do SIAGE reinicia o prazo da etapa" do
+    pedido = Siage::GradeFetch.open!(professor: @professor, classroom: @sala, bimester: 1)
+    pedido.update!(
+      status: "running",
+      stage_started_at: 20.seconds.ago,
+      page_url: "https://professor.see.pb.gov.br/auth",
+      detail: "login aceito"
+    )
+
+    Siage::GradeFetch.advance!(
+      pedido,
+      stage: "entering",
+      status: "running",
+      message: "Entrando no SIAGE",
+      page_url: "https://professor.see.pb.gov.br/auth/selecionar-ano-matricula",
+      page_title: "SIAGE | Professores",
+      detail: "login aceito"
+    )
+
+    assert pedido.stage_started_at > 5.seconds.ago
+    marcado = pedido.stage_started_at
+
+    Siage::GradeFetch.advance!(
+      pedido,
+      stage: "entering",
+      status: "running",
+      message: "Selecionando ano letivo e matrícula",
+      page_url: "https://professor.see.pb.gov.br/auth/selecionar-ano-matricula?ok=1"
+    )
+
+    assert_equal marcado.to_i, pedido.reload.stage_started_at.to_i
+  end
+
   test "avisa quando a extensão não responde em 10 segundos" do
     pedido = Siage::GradeFetch.open!(professor: @professor, classroom: @sala, bimester: 1)
     pedido.update_columns(created_at: 11.seconds.ago)

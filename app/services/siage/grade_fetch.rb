@@ -47,7 +47,8 @@ module Siage
     def self.advance!(pedido, stage:, status:, message: nil, siage_turma_id: nil, matches: nil, page_url: nil, page_title: nil, detail: nil)
       etapa = stage.presence || pedido.stage
       estado = status.presence || pedido.status
-      mesma_etapa = pedido.stage == etapa && pedido.stage_started_at.present?
+      pagina = page_url.presence || pedido.page_url
+      mesma_etapa = pedido.stage == etapa && pedido.stage_started_at.present? && caminho(pedido.page_url) == caminho(pagina)
       atributos = {
         stage: etapa,
         status: estado,
@@ -128,6 +129,12 @@ module Siage
 
     def self.mesma_materia?(esperada, atual)
       atual.include?(esperada) || esperada.include?(atual)
+    end
+
+    def self.caminho(url)
+      URI.parse(url.to_s).path.to_s.chomp("/")
+    rescue URI::InvalidURIError
+      ""
     end
 
     def self.serie_e_letra(texto)

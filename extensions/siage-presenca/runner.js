@@ -192,11 +192,13 @@
   }
 
   function botaoSelecionarAno() {
-    return q("button, a, [role=button], input[type=submit], .p-button, p-button").filter((el) => {
+    const lista = q("button, a, [role=button], input[type=submit]").filter((el) => {
       if (!visivel(el) || el.closest("#siage-fila-painel")) return false;
       if (el.disabled || el.getAttribute("aria-disabled") === "true" || el.classList.contains("p-disabled")) return false;
+      if (el.classList.contains("p-autocomplete-dropdown")) return false;
       return /^selecionar$/.test(norm(el.innerText || el.value || el.getAttribute("aria-label") || ""));
-    })[0] || null;
+    });
+    return lista.find((el) => !lista.some((outro) => outro !== el && el.contains(outro))) || lista[0] || null;
   }
 
   function textoDaMatricula() {
@@ -235,7 +237,6 @@
   async function escolherAnoEMatricula(handoff) {
     const escola = await escolaSalva(handoff);
     const resposta = await pedirPaginaDetalhe("confirmarAno", { escola }, 4000);
-    if (resposta && resposta.aviso === "escolher-matricula") return "escolher-matricula";
     await esperar(500);
     if (!ehTelaAnoLetivo()) {
       await lembrarEscolaVista();
@@ -247,6 +248,7 @@
       clicarNativo(pronto);
       return;
     }
+    if (resposta && resposta.aviso === "escolher-matricula" && !textoDaMatricula()) return "escolher-matricula";
     const combos = q(".p-dropdown, p-dropdown, .p-select, p-select, ng-select, .p-autocomplete, p-autocomplete").filter(visivel);
     for (const combo of combos) {
       const rotulo = norm(combo.innerText || "");
@@ -2536,7 +2538,8 @@
     const detalhe = campos.detail || "";
     const mesmo = job.stage === campos.stage && job.message === campos.message && job.detail === detalhe && job.page_url === (campos.page_url || "") && job.status === (campos.status || job.status);
     if (mesmo) return;
-    const mesmaEtapa = job.stage === (campos.stage || job.stage) && job.stageAt;
+    const paginaNova = caminhoDaPagina(campos.page_url || "") !== caminhoDaPagina(job.page_url || "");
+    const mesmaEtapa = job.stage === (campos.stage || job.stage) && job.stageAt && !paginaNova;
     job.stage = campos.stage || job.stage;
     job.message = campos.message || job.message;
     job.detail = detalhe;
@@ -2609,8 +2612,24 @@
     });
   }
 
+  function caminhoDaPagina(url) {
+    try { return new URL(url, location.origin).pathname.replace(/\/$/, ""); } catch (e) { return ""; }
+  }
+
   function buscaEstourou(job) {
     return !!(job.stageAt && Date.now() - job.stageAt > 30000);
+  }
+
+  async function confirmarAnoNaBusca(job, handoff) {
+    await reportarBusca(job, { stage: "entering", status: "running", message: "Selecionando ano letivo e matrícula", ...relatoDaTela() });
+    const escolha = await escolherAnoEMatricula(handoff || {});
+    if (escolha === "escolher-matricula") {
+      await reportarBusca(job, { status: "needs_user", stage: "entering", message: "Você tem mais de uma matrícula. Escolha a escola na tela do SIAGE.", ...relatoDaTela() });
+      await pedirFoco("focar-aba-siage", job);
+      return "escolher-matricula";
+    }
+    await aguardar(() => !ehTelaAnoLetivo() || ehHubDiario() || chegouNoDiario(), 12000);
+    return "ok";
   }
 
   async function trabalharBusca(job, handoff) {
@@ -2618,9 +2637,13 @@
     trabalhando = true;
     try {
       if (![ "needs_user", "awaiting_link" ].includes(job.status) && buscaEstourou(job)) {
-        const relato = relatoDaTela(job.detail);
-        await reportarBusca(job, { status: "failed", stage: job.stage || "entering", message: "A etapa passou de 30 segundos.", ...relato });
-        return;
+        if (ehTelaAnoLetivo() || /selecionar-ano-matricula/.test(location.pathname)) {
+          job.stageAt = Date.now();
+        } else {
+          const relato = relatoDaTela(job.detail);
+          await reportarBusca(job, { status: "failed", stage: job.stage || "entering", message: "A etapa passou de 30 segundos.", ...relato });
+          return;
+        }
       }
       if (ehTrocaDeSenha() || /captcha|nao sou um robo|verificacao extra/.test(norm(textoDaPagina(4000)))) {
         await reportarBusca(job, { status: "needs_user", stage: job.stage || "entering", message: "O SIAGE precisa de você nesta etapa.", ...relatoDaTela("O SIAGE pediu verificação extra no login") });
@@ -2651,8 +2674,12 @@
           await reportarBusca(job, { status: "failed", message: /senha|inválid|inval|incorret/i.test(aviso) ? "Senha do SIAGE recusada" : "Entrando no SIAGE", ...relatoDaTela(motivo) });
           return;
         }
-        await pedirFoco("devolver-foco", job);
         await reportarBusca(job, { stage: "entering", status: "running", message: "Entrando no SIAGE", ...relatoDaTela("login aceito") });
+        if (ehTelaAnoLetivo() || /selecionar-ano-matricula/.test(location.pathname)) {
+          const ano = await confirmarAnoNaBusca(job, handoff);
+          if (ano === "escolher-matricula") return;
+        }
+        await pedirFoco("devolver-foco", job);
         return;
       }
       if (!job.siage_turma_id && ehListagemTurmas()) {

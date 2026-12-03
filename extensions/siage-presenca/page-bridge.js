@@ -1011,20 +1011,26 @@
     return lista.find((item) => nrm(JSON.stringify(item)).includes(alvo)) || null;
   }
 
+  function soLetras(texto) {
+    return nrm(texto).replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
   function itemCombina(item, texto) {
     if (!item) return false;
-    const nome = nrm([ item.nome, item.descricao, item.label, item.matricula, item.codigo ].filter(Boolean).join(" "));
-    const alvo = nrm(texto);
+    const nome = soLetras([ item.nome, item.descricao, item.label, item.matricula, item.codigo ].filter(Boolean).join(" "));
+    const alvo = soLetras(texto);
     if (!nome || !alvo) return false;
     return nome.includes(alvo.slice(0, 18)) || alvo.includes(nome.slice(0, 18));
   }
 
   function clicarBotaoSelecionar() {
-    const btn = [ ...document.querySelectorAll("button, a, [role=button], input[type=submit]") ].find((el) => {
+    const candidatos = [ ...document.querySelectorAll("button, a, [role=button], input[type=submit]") ].filter((el) => {
       if (!visivel(el) || el.closest("#siage-fila-painel")) return false;
       if (el.disabled || el.getAttribute("aria-disabled") === "true" || el.classList.contains("p-disabled")) return false;
+      if (el.classList.contains("p-autocomplete-dropdown")) return false;
       return /^selecionar$/.test(nrm(el.innerText || el.value || el.getAttribute("aria-label") || ""));
     });
+    const btn = candidatos.find((el) => !candidatos.some((outro) => outro !== el && el.contains(outro))) || candidatos[0];
     if (!btn) return false;
     clickEl(btn);
     return true;
@@ -1036,38 +1042,59 @@
       cmp = componenteAngular(seletor);
       if (cmp) break;
     }
-    if (!cmp || !cmp.form) {
-      return { ok: clicarBotaoSelecionar(), aviso: cmp ? "" : "tela-ausente" };
+    if (!cmp) {
+      const host = [ ...document.querySelectorAll("body *") ].find((el) => {
+        const tag = el.tagName.toLowerCase();
+        return tag.startsWith("app-") && /ano/.test(tag) && /matricula/.test(tag);
+      });
+      if (host) cmp = componenteAngular(host.tagName.toLowerCase());
     }
+    if (cmp && cmp.form) preencherAnoMatricula(cmp, escola);
+    const metodo = cmp && [ "selecionar", "onSelecionar", "confirmar", "submit", "onSubmit", "next" ].find((nome) => typeof cmp[nome] === "function");
+    if (cmp && cmp.form && cmp.form.valid && metodo) {
+      try { cmp[metodo](); } catch (e) {}
+    }
+    const clicou = clicarBotaoSelecionar();
+    if (clicou || (cmp && cmp.form && cmp.form.valid)) return { ok: true, aviso: "" };
+    const matriculas = cmp && Array.isArray(cmp.matriculasAutocomplete) ? cmp.matriculasAutocomplete : [];
+    const visto = textoVisivelDaMatricula();
+    if (!visto && matriculas.length > 1) return { ok: false, aviso: "escolher-matricula" };
+    return { ok: false, aviso: cmp ? "aguardando" : "tela-ausente" };
+  }
+
+  function textoVisivelDaMatricula() {
+    const host = document.querySelector("app-selecionar-ano-matricula, app-selecao-ano-matricula, app-ano-matricula") || document.body;
+    return [ ...host.querySelectorAll("input") ]
+      .filter((el) => visivel(el) && el.type !== "hidden" && el.type !== "password")
+      .map((el) => (el.value || "").trim())
+      .find((valor) => valor && !/^20\d{2}$/.test(valor)) || "";
+  }
+
+  function preencherAnoMatricula(cmp, escola) {
     const ano = controleDoFormulario(cmp.form, [ "anoletivo", "ano" ]);
     const matricula = controleDoFormulario(cmp.form, [ "matricula" ]);
     const anos = Array.isArray(cmp.anosLetivosAutocomplete) ? cmp.anosLetivosAutocomplete : [];
     const matriculas = Array.isArray(cmp.matriculasAutocomplete) ? cmp.matriculasAutocomplete : [];
-    const host = document.querySelector("app-selecionar-ano-matricula, app-selecao-ano-matricula, app-ano-matricula");
+    const host = cmp.form && cmp.form._element || document.querySelector("app-selecionar-ano-matricula, app-selecao-ano-matricula, app-ano-matricula");
     const inputs = host ? [ ...host.querySelectorAll("input") ].filter((el) => visivel(el) && el.type !== "hidden") : [];
+    const marcar = (controle, valor) => {
+      if (!controle || valor == null) return;
+      controle.setValue(valor);
+      if (typeof controle.markAsDirty === "function") controle.markAsDirty();
+      if (typeof controle.updateValueAndValidity === "function") controle.updateValueAndValidity();
+    };
     if (ano && !ano.value && anos.length) {
       const atual = String(new Date().getFullYear());
       const visto = inputs[0] && inputs[0].value;
-      ano.setValue(anos.find((item) => itemCombina(item, visto) || String(item.nome) === atual || String(item.descricao) === atual) || anos[0]);
-      if (typeof ano.markAsDirty === "function") ano.markAsDirty();
-      if (typeof ano.updateValueAndValidity === "function") ano.updateValueAndValidity();
+      marcar(ano, anos.find((item) => itemCombina(item, visto) || String(item.nome) === atual || String(item.descricao) === atual) || anos[anos.length - 1]);
     }
     if (matricula && !matricula.value && matriculas.length) {
-      const visto = (inputs[1] && inputs[1].value) || "";
+      const visto = textoVisivelDaMatricula();
       const pelaTela = matriculas.find((item) => itemCombina(item, visto));
-      const escolhida = pelaTela || escolherMatricula(matriculas, escola);
-      if (!escolhida) return { ok: false, aviso: "escolher-matricula" };
-      matricula.setValue(escolhida);
-      if (typeof matricula.markAsDirty === "function") matricula.markAsDirty();
-      if (typeof matricula.updateValueAndValidity === "function") matricula.updateValueAndValidity();
+      const escolhida = pelaTela || (matriculas.length === 1 ? matriculas[0] : escolherMatricula(matriculas, escola));
+      if (escolhida) marcar(matricula, escolhida);
     }
     if (typeof cmp.form.updateValueAndValidity === "function") cmp.form.updateValueAndValidity();
-    const metodo = [ "next", "selecionar", "confirmar", "submit", "onSubmit" ].find((nome) => typeof cmp[nome] === "function");
-    if (cmp.form.valid && metodo) {
-      try { cmp[metodo](); } catch (e) {}
-    }
-    const clicou = clicarBotaoSelecionar();
-    return { ok: !!(cmp.form.valid || clicou), aviso: cmp.form.valid || clicou ? "" : "aguardando" };
   }
 
   window.addEventListener("message", (ev) => {

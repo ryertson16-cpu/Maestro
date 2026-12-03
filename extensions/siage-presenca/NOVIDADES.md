@@ -1,3 +1,7 @@
+# Novidades: versão 4.11.3 (03/12/2026)
+
+Depois do login, a busca de notas aperta **Selecionar** na tela de ano letivo e matrícula antes de devolver o foco ao Maestro. O prazo de 30 segundos recomeça quando o SIAGE muda de página, para o login não consumir o tempo dessa etapa.
+
 # Novidades: versão 4.11.2 (03/12/2026)
 
 Na tela Registro de Avaliação e Notas, **Copiar notas para o Maestro** lê o período do alto da página e as notas dos campos desabilitados. Recuperação Final e a tabela filtrada por estudante não são enviadas. O professor confere o resumo e só então envia. A conferência abre no Maestro; nada é gravado antes de confirmar. Se o envio falhar, **Copiar JSON** serve para o Modo avançado.
