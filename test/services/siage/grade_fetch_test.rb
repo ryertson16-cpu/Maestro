@@ -28,21 +28,38 @@ class Siage::GradeFetchTest < ActiveSupport::TestCase
     segundo = Siage::GradeFetch.open!(professor: @professor, classroom: @sala, bimester: 3)
 
     assert_equal "failed", primeiro.reload.status
-    assert_equal "Substituída por nova leitura.", primeiro.message
+    assert_equal "Cancelada por nova tentativa.", primeiro.message
     assert_equal "pending", segundo.status
     assert_equal 3, segundo.bimester
     assert_equal "Entrando no SIAGE", segundo.message
   end
 
-  test "expira a etapa que passou de 30 segundos" do
+  test "expira a etapa que passou de 30 segundos e guarda o relato" do
     pedido = Siage::GradeFetch.open!(professor: @professor, classroom: @sala, bimester: 1)
-    pedido.update!(stage_started_at: 31.seconds.ago)
+    pedido.update!(
+      stage_started_at: 31.seconds.ago,
+      responded_at: 20.seconds.ago,
+      detail: "botão Entrar clicado, sem redirecionamento",
+      page_url: "https://professor.see.pb.gov.br/auth",
+      page_title: "SIAGE"
+    )
 
     pedido.expire_if_stale!
 
     assert_equal "failed", pedido.status
     assert_match "30 segundos", pedido.message
-    assert_match "Entrando no SIAGE", pedido.message
+    assert_match "botão Entrar clicado, sem redirecionamento", pedido.message
+    assert_match "https://professor.see.pb.gov.br/auth", pedido.message
+  end
+
+  test "avisa quando a extensão não responde em 10 segundos" do
+    pedido = Siage::GradeFetch.open!(professor: @professor, classroom: @sala, bimester: 1)
+    pedido.update_columns(created_at: 11.seconds.ago)
+
+    pedido.expire_if_stale!
+
+    assert_equal "failed", pedido.reload.status
+    assert_equal "A extensão não respondeu. Confira se ela está ativa (versão 4.11.x) e recarregue a página.", pedido.message
   end
 
   test "casa a turma pelo nome e pelo componente" do

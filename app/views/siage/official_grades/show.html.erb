@@ -26,7 +26,7 @@
 <% if @pedido && @pedido.status.in?(%w[pending running]) %>
   <section class="form-card" data-siage-fetch-poll="<%= siage_grade_fetch_status_path %>" <%= "data-siage-auto=1" if @auto %>>
     <h2>Buscando no SIAGE</h2>
-    <p data-siage-fetch-message><%= @pedido.message.presence || @pedido.stage_label %></p>
+    <p data-siage-fetch-message><%= @pedido.texto_visivel %></p>
     <p class="form-help"><%= @pedido.turma_name %> · <%= @pedido.componente %> · <%= @pedido.bimester %>º bimestre</p>
   </section>
 <% elsif @pedido && @pedido.status == "awaiting_link" %>
@@ -44,12 +44,13 @@
 <% elsif @pedido && @pedido.status.in?(%w[failed needs_user]) %>
   <section class="form-card">
     <p class="form-errors" role="alert">
-      <%= @pedido.status == "needs_user" ? "O SIAGE precisa de você nesta etapa. #{@pedido.message}" : @pedido.message %>
+      <%= @pedido.status == "needs_user" ? "O SIAGE precisa de você nesta etapa. #{@pedido.texto_visivel}" : @pedido.texto_visivel %>
     </p>
     <%= button_to "Tentar de novo",
                   fetch_siage_official_grades_path,
                   method: :post,
                   params: { classroom_id: @pedido.classroom_id, bimester: @pedido.bimester },
+                  form: { data: { skip_confirm: true } },
                   class: "button button-primary" %>
   </section>
 <% end %>

@@ -25,11 +25,35 @@ class GradeFetchRequest < ApplicationRecord
     end
   end
 
+  def texto_visivel
+    pedacos = [ message.presence || stage_label ]
+    [ detail, page_title, page_url ].each do |parte|
+      texto = parte.to_s.strip
+      pedacos << texto if texto.present? && pedacos.none? { |item| item.include?(texto) }
+    end
+    pedacos.join(" · ")
+  end
+
   def expire_if_stale!
     return self unless status.in?(%w[pending running])
+
+    if responded_at.blank? && created_at <= 10.seconds.ago
+      update!(
+        status: "failed",
+        message: "A extensão não respondeu. Confira se ela está ativa (versão 4.11.x) e recarregue a página."
+      )
+      Siage::GradeFetch.anotar(self)
+      return self
+    end
+
     return self if stage_started_at.blank? || stage_started_at > PRAZO.ago
 
-    update!(status: "failed", message: "A etapa passou de 30 segundos: #{stage_label}.")
+    relato = [ detail, page_title, page_url ].map { |parte| parte.to_s.strip }.compact_blank
+    update!(
+      status: "failed",
+      message: relato.any? ? "A etapa passou de 30 segundos. #{relato.join(' · ')}" : "A etapa passou de 30 segundos: #{stage_label}."
+    )
+    Siage::GradeFetch.anotar(self)
     self
   end
 end

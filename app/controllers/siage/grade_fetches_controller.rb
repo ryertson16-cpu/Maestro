@@ -57,7 +57,10 @@ module Siage
           stage: params[:stage].presence || pedido.stage,
           status: params[:status].presence || "running",
           message: params[:message],
-          siage_turma_id: params[:siage_turma_id]
+          siage_turma_id: params[:siage_turma_id],
+          page_url: params[:page_url],
+          page_title: params[:page_title],
+          detail: params[:detail]
         )
       end
       render json: { ok: true, status: pedido.status, message: pedido.message }
@@ -85,7 +88,7 @@ module Siage
         ok: true,
         status: pedido.status,
         stage: pedido.stage,
-        message: pedido.message.presence || pedido.stage_label,
+        message: pedido.texto_visivel,
         ready: pedido.status == "ready",
         failed: pedido.status == "failed",
         needs_user: pedido.status == "needs_user",

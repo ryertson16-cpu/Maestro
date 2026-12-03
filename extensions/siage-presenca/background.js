@@ -93,6 +93,25 @@ async function prepararAbaSiage() {
   return { tab, criada: true };
 }
 
+function pareceLogado(url) {
+  const endereco = String(url || "");
+  return /^https:\/\/professor\.see\.pb\.gov\.br\//.test(endereco) && !/\/auth\/?($|\?)/.test(endereco);
+}
+
+function acordarAba(tabId) {
+  chrome.tabs.sendMessage(tabId, { tipo: "iniciar" }, () => void chrome.runtime.lastError);
+}
+
+chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
+  if (info.status !== "complete" || !tab || !/^https:\/\/professor\.see\.pb\.gov\.br\//.test(tab.url || "")) return;
+  chrome.storage.local.get("gradeJob", (data) => {
+    const job = data.gradeJob;
+    if (!job || [ "concluido", "parado", "failed" ].includes(job.status)) return;
+    if (job.tabId && job.tabId !== tabId) return;
+    acordarAba(tabId);
+  });
+});
+
 async function reportarAndamento(msg) {
   const corpo = JSON.stringify({
     token: msg.token || "",
@@ -102,6 +121,9 @@ async function reportarAndamento(msg) {
     status: msg.status,
     message: msg.message || "",
     siage_turma_id: msg.siage_turma_id || "",
+    page_url: msg.page_url || "",
+    page_title: msg.page_title || "",
+    detail: msg.detail || "",
     matches: msg.matches || null
   });
   for (const origem of origensDoMaestro(msg.origin)) {
@@ -155,7 +177,7 @@ async function reportarLivro(msg) {
   return { ok: false };
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg) return;
   if (msg.tipo === "maestro-ledger") {
     reportarLivro(msg).then(sendResponse);
@@ -177,22 +199,38 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     const handoff = msg.handoff || {};
     const senha = String(handoff.senha || "").trim();
     const modo = handoff.mode || (handoff.job && handoff.job.kind) || "";
+    const maestroTabId = sender && sender.tab && sender.tab.id;
     (async () => {
       try {
         if (senha) await chrome.storage.session.set({ senha });
       } catch (e) {}
-      const aba = await prepararAbaSiage();
-      const job = Object.assign({}, handoff.job || {}, { tabId: aba.tab.id, abertaPelaExtensao: aba.criada });
-      handoff.job = job;
+      const jobBase = Object.assign({}, handoff.job || {}, { maestroTabId });
+      handoff.job = jobBase;
       if (modo === "grade_fetch") {
-        await chrome.storage.local.set({ gradeHandoff: handoff, gradeJob: job });
+        await chrome.storage.local.set({ gradeHandoff: handoff, gradeJob: jobBase });
       } else if (modo === "roster") {
-        await chrome.storage.local.set({ rosterHandoff: handoff, rosterJob: job });
+        await chrome.storage.local.set({ rosterHandoff: handoff, rosterJob: jobBase });
       } else {
-        await chrome.storage.local.set({ handoff, job });
+        await chrome.storage.local.set({ handoff, job: jobBase });
         await chrome.storage.local.remove(["rosterHandoff", "rosterJob"]);
       }
-      if (!aba.criada) {
+      const aba = await prepararAbaSiage();
+      const job = Object.assign({}, jobBase, { tabId: aba.tab.id, abertaPelaExtensao: aba.criada });
+      handoff.job = job;
+      const logado = !aba.criada && pareceLogado(aba.tab.url);
+      if (modo === "grade_fetch") {
+        await chrome.storage.local.set({ gradeHandoff: handoff, gradeJob: job });
+        if (logado) {
+          await chrome.tabs.update(aba.tab.id, { active: false });
+          acordarAba(aba.tab.id);
+        } else {
+          await chrome.tabs.update(aba.tab.id, { url: "https://professor.see.pb.gov.br/auth", active: true });
+        }
+      } else if (modo === "roster") {
+        await chrome.storage.local.set({ rosterHandoff: handoff, rosterJob: job });
+        if (!aba.criada) await chrome.tabs.update(aba.tab.id, { url: "https://professor.see.pb.gov.br/diario/minhas-turmas/listagem-turmas", active: false });
+      } else if (!aba.criada) {
+        await chrome.storage.local.set({ handoff, job });
         await chrome.tabs.update(aba.tab.id, { url: "https://professor.see.pb.gov.br/diario/minhas-turmas/listagem-turmas", active: false });
       }
       sendResponse({ ok: true, tabId: aba.tab.id });
@@ -200,7 +238,13 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
   if (msg.tipo === "focar-aba-siage") {
-    if (msg.tabId) chrome.tabs.update(msg.tabId, { active: true });
+    const id = msg.tabId || (sender && sender.tab && sender.tab.id);
+    if (id) chrome.tabs.update(id, { active: true });
+    sendResponse({ ok: true });
+    return true;
+  }
+  if (msg.tipo === "devolver-foco") {
+    if (msg.maestroTabId) chrome.tabs.update(msg.maestroTabId, { active: true });
     sendResponse({ ok: true });
     return true;
   }

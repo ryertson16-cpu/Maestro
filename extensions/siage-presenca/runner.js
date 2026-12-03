@@ -2528,12 +2528,22 @@
   }
 
   async function reportarBusca(job, campos) {
-    const mesmo = job.stage === campos.stage && job.message === campos.message && job.status === (campos.status || job.status);
+    const tela = relatoDaTela();
+    campos = Object.assign({}, tela, campos);
+    if (campos.detail && tela.detail && campos.detail !== tela.detail && !campos.detail.includes(tela.detail)) {
+      campos.detail = `${campos.detail}. ${tela.detail}`;
+    }
+    const detalhe = campos.detail || "";
+    const mesmo = job.stage === campos.stage && job.message === campos.message && job.detail === detalhe && job.page_url === (campos.page_url || "") && job.status === (campos.status || job.status);
     if (mesmo) return;
+    const mesmaEtapa = job.stage === (campos.stage || job.stage) && job.stageAt;
     job.stage = campos.stage || job.stage;
     job.message = campos.message || job.message;
+    job.detail = detalhe;
+    job.page_url = campos.page_url || "";
+    job.page_title = campos.page_title || "";
     job.status = campos.status || job.status || "rodando";
-    if (!mesmo) job.stageAt = Date.now();
+    if (!mesmaEtapa) job.stageAt = Date.now();
     await chrome.storage.local.set({ gradeJob: job });
     try {
       chrome.runtime.sendMessage({
@@ -2545,10 +2555,58 @@
         stage: job.stage,
         status: campos.status === "failed" ? "failed" : (campos.status === "needs_user" ? "needs_user" : "running"),
         message: job.message,
+        detail: job.detail,
+        page_url: job.page_url,
+        page_title: job.page_title,
         siage_turma_id: campos.siage_turma_id || job.siage_turma_id || "",
         matches: campos.matches || null
       }, () => void chrome.runtime.lastError);
     } catch (e) {}
+  }
+
+  function relatoDaTela(extra) {
+    const cpfCampo = document.querySelector('input[formcontrolname="login"]') || campoUsuarioLogin();
+    const senhaCampo = q("input[type=password]").find(visivel);
+    const entrar = botaoAcessar();
+    const achados = [];
+    if (ehTelaDeLogin() || /\/auth\/?$/.test(location.pathname)) {
+      achados.push(cpfCampo ? "campo CPF encontrado" : "campo CPF não encontrado");
+      achados.push(senhaCampo ? "campo senha encontrado" : "campo senha não encontrado");
+      achados.push(entrar ? "botão Entrar encontrado" : "botão Entrar não encontrado");
+    }
+    if (extra) achados.push(extra);
+    const aviso = mensagemDoSistema();
+    if (aviso) achados.push(`mensagem do SIAGE: ${aviso}`);
+    return {
+      page_url: location.href,
+      page_title: document.title || "",
+      detail: achados.filter(Boolean).join(". ")
+    };
+  }
+
+  async function credenciaisDaBusca(job, handoff) {
+    const origem = handoff || {};
+    let senha = String(origem.senha || "").trim();
+    if (!senha) {
+      try { senha = String((await chrome.storage.session.get("senha")).senha || "").trim(); } catch (e) {}
+    }
+    return {
+      cpf: String(origem.cpf || job.cpf || "").replace(/\D/g, ""),
+      senha
+    };
+  }
+
+  function pedirFoco(tipo, job) {
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage({ tipo, tabId: job && job.tabId, maestroTabId: job && job.maestroTabId }, () => {
+          void chrome.runtime.lastError;
+          resolve();
+        });
+      } catch (e) {
+        resolve();
+      }
+    });
   }
 
   function buscaEstourou(job) {
@@ -2560,22 +2618,41 @@
     trabalhando = true;
     try {
       if (![ "needs_user", "awaiting_link" ].includes(job.status) && buscaEstourou(job)) {
-        await reportarBusca(job, { status: "failed", stage: job.stage || "entering", message: `A etapa passou de 30 segundos: ${job.message || "Entrando no SIAGE"}` });
+        const relato = relatoDaTela(job.detail);
+        await reportarBusca(job, { status: "failed", stage: job.stage || "entering", message: "A etapa passou de 30 segundos.", ...relato });
         return;
       }
       if (ehTrocaDeSenha() || /captcha|nao sou um robo|verificacao extra/.test(norm(textoDaPagina(4000)))) {
-        await reportarBusca(job, { status: "needs_user", stage: job.stage || "entering", message: "O SIAGE precisa de você nesta etapa." });
-        try { chrome.runtime.sendMessage({ tipo: "focar-aba-siage", tabId: job.tabId }, () => void chrome.runtime.lastError); } catch (e) {}
+        await reportarBusca(job, { status: "needs_user", stage: job.stage || "entering", message: "O SIAGE precisa de você nesta etapa.", ...relatoDaTela("O SIAGE pediu verificação extra no login") });
+        await pedirFoco("focar-aba-siage", job);
         return;
       }
       if (ehTelaDeLogin()) {
-        await reportarBusca(job, { stage: "entering", status: "running", message: "Entrando no SIAGE" });
-        const entrou = await loginUnico(handoff || { cpf: job.cpf || "" });
-        if (entrou === "definir-senha") {
-          await reportarBusca(job, { status: "needs_user", message: "O SIAGE pediu para trocar a senha." });
-          try { chrome.runtime.sendMessage({ tipo: "focar-aba-siage", tabId: job.tabId }, () => void chrome.runtime.lastError); } catch (e) {}
+        const acesso = await credenciaisDaBusca(job, handoff);
+        if (!acesso.cpf) {
+          await reportarBusca(job, { status: "failed", stage: "entering", message: "Entrando no SIAGE", ...relatoDaTela("CPF do perfil não chegou") });
+          return;
         }
-        if (!entrou) await reportarBusca(job, { status: "failed", message: "Senha do SIAGE recusada" });
+        if (!acesso.senha) {
+          await reportarBusca(job, { status: "failed", stage: "entering", message: "Entrando no SIAGE", ...relatoDaTela("senha do perfil não chegou") });
+          return;
+        }
+        await reportarBusca(job, { stage: "entering", status: "running", message: "Entrando no SIAGE", ...relatoDaTela("CPF e senha do perfil chegaram") });
+        if (document.hidden || !document.hasFocus()) await pedirFoco("focar-aba-siage", job);
+        const entrou = await loginUnico(Object.assign({}, handoff || {}, acesso));
+        if (entrou === "definir-senha") {
+          await reportarBusca(job, { status: "needs_user", message: "O SIAGE pediu para trocar a senha.", ...relatoDaTela() });
+          await pedirFoco("focar-aba-siage", job);
+          return;
+        }
+        if (!entrou || ehTelaDeLogin()) {
+          const aviso = mensagemDoSistema();
+          const motivo = aviso ? `mensagem do SIAGE: ${aviso}` : "botão Entrar clicado, sem redirecionamento";
+          await reportarBusca(job, { status: "failed", message: /senha|inválid|inval|incorret/i.test(aviso) ? "Senha do SIAGE recusada" : "Entrando no SIAGE", ...relatoDaTela(motivo) });
+          return;
+        }
+        await pedirFoco("devolver-foco", job);
+        await reportarBusca(job, { stage: "entering", status: "running", message: "Entrando no SIAGE", ...relatoDaTela("login aceito") });
         return;
       }
       if (!job.siage_turma_id && ehListagemTurmas()) {
@@ -2653,7 +2730,7 @@
         clicarIconeAcao(btn);
         return;
       }
-      await reportarBusca(job, { stage: "entering", status: "running", message: "Entrando no SIAGE" });
+      await reportarBusca(job, { stage: "entering", status: "running", message: "Entrando no SIAGE", ...relatoDaTela("página ainda sem a lista de turmas") });
     } finally {
       trabalhando = false;
     }
@@ -2898,13 +2975,14 @@
     if (trabalhando) return;
     try {
     await migrarFilasAntigas();
-    const extra = await chrome.storage.local.get(["job", "handoff", "rosterJob", "rosterHandoff"]);
+    const extra = await chrome.storage.local.get(["job", "handoff", "rosterJob", "rosterHandoff", "gradeJob", "gradeHandoff"]);
     const chamada = chamadaAtiva(extra.job) || temAulasPendentes(extra.job) ||
       (extra.job && extra.job.kind !== "roster" && (extra.job.status === "rodando" || extra.job.status === "aguardando-login"));
     const lista = rosterAtivo(extra.rosterJob) || extra.rosterHandoff ||
       (extra.handoff && extra.handoff.mode === "roster");
     const notas = extra.handoff && extra.handoff.mode !== "roster";
-    if (!chamada && !lista && !notas) return;
+    const busca = extra.gradeJob && ![ "concluido", "parado", "failed" ].includes(extra.gradeJob.status);
+    if (!chamada && !lista && !notas && !busca) return;
     trabalhar();
     } catch (e) {
       if (!contextoVivo()) clearInterval(pulso);

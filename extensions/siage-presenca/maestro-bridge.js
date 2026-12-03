@@ -61,13 +61,16 @@
     marcarAndamento().finally(() => enviar(handoff));
   });
 
-  mostrarVersaoInstalada();
-  document.addEventListener("turbo:load", mostrarVersaoInstalada);
-
-  const auto = document.querySelector("[data-siage-auto]");
-  if (auto && auto.dataset.enviado !== "1") {
+  function enviarAutomatico() {
+    const auto = document.querySelector("[data-siage-auto]");
+    if (!auto || auto.dataset.enviado === "1") return;
     auto.dataset.enviado = "1";
     const handoff = payload();
     if (handoff) enviar(handoff);
   }
+
+  mostrarVersaoInstalada();
+  document.addEventListener("turbo:load", mostrarVersaoInstalada);
+  document.addEventListener("turbo:load", enviarAutomatico);
+  enviarAutomatico();
 })();

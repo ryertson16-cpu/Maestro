@@ -3,7 +3,7 @@ module Siage
     def self.open!(professor:, classroom:, bimester:)
       professor.grade_fetch_requests.abertos.update_all(
         status: "failed",
-        message: "Substituída por nova leitura.",
+        message: "Cancelada por nova tentativa.",
         updated_at: Time.current
       )
       vinculo = classroom.siage_classroom_bindings.order(:id).first
@@ -44,15 +44,22 @@ module Siage
       }
     end
 
-    def self.advance!(pedido, stage:, status:, message: nil, siage_turma_id: nil, matches: nil)
+    def self.advance!(pedido, stage:, status:, message: nil, siage_turma_id: nil, matches: nil, page_url: nil, page_title: nil, detail: nil)
+      etapa = stage.presence || pedido.stage
+      estado = status.presence || pedido.status
+      mesma_etapa = pedido.stage == etapa && pedido.stage_started_at.present?
       atributos = {
-        stage: stage.presence || pedido.stage,
-        status: status.presence || pedido.status,
+        stage: etapa,
+        status: estado,
         message: message.presence || pedido.stage_label,
-        stage_started_at: Time.current
+        stage_started_at: mesma_etapa ? pedido.stage_started_at : Time.current,
+        responded_at: Time.current
       }
       atributos[:siage_turma_id] = siage_turma_id if siage_turma_id.present?
       atributos[:matches] = matches if matches
+      atributos[:page_url] = page_url if page_url.present?
+      atributos[:page_title] = page_title if page_title.present?
+      atributos[:detail] = detail if detail.present?
       pedido.update!(atributos)
       anotar(pedido)
       pedido
@@ -139,10 +146,12 @@ module Siage
         kind: "grade_fetch",
         bimester: pedido.bimester
       ).newest.first
-      nota = pedido.message.to_s
+      nota = pedido.texto_visivel
       estado = pedido.status == "failed" ? "failed" : "exported"
       if envio
-        envio.update!(status: estado, notes: nota, exported_at: Time.current)
+        linhas = envio.notes.to_s.split("\n").reject(&:blank?)
+        linhas << nota unless linhas.last == nota
+        envio.update!(status: estado, notes: linhas.last(12).join("\n"), exported_at: Time.current)
       else
         criada = SiageShipment.record!(
           professor: pedido.professor,

@@ -241,6 +241,17 @@
   <% end %>
 </section>
 
+<% if @buscas_de_notas&.any? %>
+  <section class="data-card">
+    <h2>Buscas de notas</h2>
+    <ul>
+      <% @buscas_de_notas.each do |pedido| %>
+        <li><%= pedido.turma_name %> · <%= pedido.bimester %>º · <%= pedido.texto_visivel %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
 <% if @andamentos&.any? %>
   <section class="data-card">
     <h2>Andamento da extensão</h2>

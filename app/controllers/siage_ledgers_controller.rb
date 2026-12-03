@@ -11,10 +11,8 @@ class SiageLedgersController < ApplicationController
     leituras = SiageShipment.where(professor: current_professor, kind: "official_grades").newest.limit(8)
     leituras = leituras.where(classroom: @classroom) if @classroom
     @leituras_oficiais = leituras
-    @andamentos = (
-      current_professor.grade_fetch_requests.newest.limit(6).map { |pedido| "Notas · #{pedido.turma_name} · #{pedido.message.presence || pedido.stage_label}" } +
-      current_professor.siage_roster_imports.newest.limit(6).map { |item| "Turmas · #{item.error_message.presence || item.status}" }
-    )
+    @buscas_de_notas = current_professor.grade_fetch_requests.newest.limit(8)
+    @andamentos = current_professor.siage_roster_imports.newest.limit(6).map { |item| "Turmas · #{item.error_message.presence || item.status}" }
     @classrooms = current_professor.classrooms.order(:name)
   end
 

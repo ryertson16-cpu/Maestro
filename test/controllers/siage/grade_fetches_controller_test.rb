@@ -44,9 +44,55 @@ class Siage::GradeFetchesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "turma-2f", GradeFetchRequest.last.siage_turma_id
   end
 
+  test "tentar de novo cancela o pedido anterior e recomeça" do
+    velho = Siage::GradeFetch.open!(professor: @professor, classroom: @sala, bimester: 3)
+    velho.update!(status: "failed", message: "A etapa passou de 30 segundos: Entrando no SIAGE.")
+
+    assert_difference -> { GradeFetchRequest.count }, 1 do
+      post fetch_siage_official_grades_path, params: { classroom_id: @sala.id, bimester: 3 }
+    end
+
+    novo = GradeFetchRequest.order(:id).last
+    assert_not_equal velho.id, novo.id
+    assert_equal "pending", novo.status
+    assert_equal "Entrando no SIAGE", novo.message
+    follow_redirect!
+    assert_includes response.body, "Entrando no SIAGE"
+    assert_includes response.body, "data-siage-auto"
+  end
+
   test "a extensão registra a etapa e o erro" do
     pedido = Siage::GradeFetch.open!(professor: @professor, classroom: @sala, bimester: 3)
     token = Siage::ExtensionToken.generate(@professor)
+
+    post siage_extension_progress_path, params: {
+      request_id: pedido.id,
+      stage: "entering",
+      status: "running",
+      message: "Entrando no SIAGE",
+      page_url: "https://professor.see.pb.gov.br/auth",
+      page_title: "Login",
+      detail: "campo CPF não encontrado",
+      token: token
+    }, as: :json
+
+    assert_response :success
+    pedido.reload
+    assert_equal "campo CPF não encontrado", pedido.detail
+    assert_equal "https://professor.see.pb.gov.br/auth", pedido.page_url
+    comeco = pedido.stage_started_at
+
+    post siage_extension_progress_path, params: {
+      request_id: pedido.id,
+      stage: "entering",
+      status: "running",
+      message: "Entrando no SIAGE",
+      detail: "botão Entrar clicado, sem redirecionamento",
+      token: token
+    }, as: :json
+
+    assert_equal comeco.to_i, pedido.reload.stage_started_at.to_i
+    assert_equal "botão Entrar clicado, sem redirecionamento", pedido.detail
 
     post siage_extension_progress_path, params: {
       request_id: pedido.id,
