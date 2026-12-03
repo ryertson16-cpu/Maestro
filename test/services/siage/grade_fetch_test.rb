@@ -1,0 +1,74 @@
+require "test_helper"
+
+class Siage::GradeFetchTest < ActiveSupport::TestCase
+  def load_fixtures(_config = ActiveRecord::Base)
+    {}
+  end
+
+  setup do
+    @professor = Professor.create!(
+      name: "Ana Souza",
+      email: "busca-#{SecureRandom.hex(4)}@maestro.test",
+      password: "password123",
+      password_confirmation: "password123"
+    )
+    serie = @professor.grade_levels.create!(name: "2º ano", active: true)
+    @curso = @professor.courses.create!(name: "Química", knowledge_area: "matematica", active: true)
+    @sala = @professor.classrooms.create!(
+      name: "2ª F",
+      school_year: Date.current.year,
+      grade_level: serie,
+      course: @curso,
+      active: true
+    )
+  end
+
+  test "cria o pedido e substitui outro pendente" do
+    primeiro = Siage::GradeFetch.open!(professor: @professor, classroom: @sala, bimester: 2)
+    segundo = Siage::GradeFetch.open!(professor: @professor, classroom: @sala, bimester: 3)
+
+    assert_equal "failed", primeiro.reload.status
+    assert_equal "Substituída por nova leitura.", primeiro.message
+    assert_equal "pending", segundo.status
+    assert_equal 3, segundo.bimester
+    assert_equal "Entrando no SIAGE", segundo.message
+  end
+
+  test "expira a etapa que passou de 30 segundos" do
+    pedido = Siage::GradeFetch.open!(professor: @professor, classroom: @sala, bimester: 1)
+    pedido.update!(stage_started_at: 31.seconds.ago)
+
+    pedido.expire_if_stale!
+
+    assert_equal "failed", pedido.status
+    assert_match "30 segundos", pedido.message
+    assert_match "Entrando no SIAGE", pedido.message
+  end
+
+  test "casa a turma pelo nome e pelo componente" do
+    pedido = Siage::GradeFetch.open!(professor: @professor, classroom: @sala, bimester: 3)
+    Siage::GradeFetch.propor_vinculo!(pedido, [
+      { "turma" => "3ª SÉRIE K - AGROECOLOGIA", "componente" => "Física", "siage_turma_id" => "outra" },
+      { "turma" => "2ª SÉRIE F - AGROECOLOGIA", "componente" => "Química", "siage_turma_id" => "turma-real" }
+    ])
+
+    assert_equal "awaiting_link", pedido.status
+    assert_equal [ "turma-real" ], pedido.matches.map { |item| item["siage_turma_id"] }
+
+    Siage::GradeFetch.confirmar_vinculo!(pedido, "turma-real")
+
+    assert_equal "pending", pedido.reload.status
+    assert_equal "turma-real", pedido.siage_turma_id
+    assert_equal "turma-real", @sala.siage_classroom_bindings.first.siage_turma_id
+  end
+
+  test "diz quando a turma não aparece na lista" do
+    pedido = Siage::GradeFetch.open!(professor: @professor, classroom: @sala, bimester: 3)
+    Siage::GradeFetch.propor_vinculo!(pedido, [
+      { "turma" => "3ª SÉRIE K", "componente" => "Física", "siage_turma_id" => "outra" }
+    ])
+
+    assert_equal "failed", pedido.status
+    assert_equal "Não achei a turma 2ª F – Química na lista do SIAGE", pedido.message
+  end
+end

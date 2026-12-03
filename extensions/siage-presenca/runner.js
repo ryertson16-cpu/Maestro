@@ -529,6 +529,37 @@
     return null;
   }
 
+  function ehListaDePeriodos() {
+    if (ehTelaDeAvaliacoes()) return false;
+    const t = norm(textoDaPagina(8000));
+    return /tipo de avaliacoes/.test(t) && /periodo/.test(t) && /bimestre|recuperacao final/.test(t);
+  }
+
+  async function bimesterDaSessao() {
+    try {
+      const guardado = (await chrome.storage.session.get("maestroNotasContexto")).maestroNotasContexto;
+      const bim = Number(guardado && guardado.bimester);
+      if (bim >= 1 && bim <= 4 && Date.now() - Number(guardado.at || 0) <= 30 * 60 * 1000) return bim;
+    } catch (e) {}
+    return null;
+  }
+
+  function clicarLupaDoBimestre(numero) {
+    const linha = q("tbody tr, .p-datatable-tbody > tr").find((tr) => {
+      const t = norm(tr.innerText || "");
+      if (/recuperacao final/.test(t)) return false;
+      return new RegExp(`(^|[^0-9])${numero}\\s*(o|bimestre)`).test(t);
+    });
+    if (!linha) return false;
+    const botoes = q("button, a", linha).filter(visivel);
+    const rotulo = (el) => norm(`${el.getAttribute("aria-label") || ""} ${el.title || ""} ${el.className || ""}`);
+    const lupa = botoes.find((el) => /visualizar|lupa|search|pi-eye|pi-search/.test(rotulo(el)) && !/editar|pencil|lock|salvar|lancar/.test(rotulo(el)))
+      || botoes.find((el) => !/editar|pencil|lock|salvar|lancar/.test(rotulo(el)) && (el.innerText || "").trim().length < 3);
+    if (!lupa) return false;
+    clicarIconeAcao(lupa);
+    return true;
+  }
+
   function ehTelaDeAvaliacoes() {
     const t = document.body?.innerText || "";
     return /1[ªa]\s*unidade/i.test(t) && /rec\s*\/?\s*rep/i.test(t);
@@ -771,6 +802,13 @@
     return q("tbody tr, .p-datatable-tbody > tr").filter((tr) => visivel(tr) && !tr.closest("#siage-fila-painel") && q("td", tr).length >= 2);
   }
 
+  function proximaPaginaDaLista() {
+    return q("li.pagination-next:not(.disabled) a, .pagination-next:not(.disabled) a, a[aria-label*='Next'], a[aria-label*='Próxima'], button.p-paginator-next, .p-paginator-next").find((el) => {
+      if (!visivel(el) || el.disabled || el.getAttribute("aria-disabled") === "true" || el.classList.contains("p-disabled")) return false;
+      return true;
+    });
+  }
+
   async function acharNaListagem(grupo) {
     const rt = reTurma(grupo.turma);
     const chave = "siageBusca:" + norm(grupo.turma) + "|" + norm(grupo.componente);
@@ -791,7 +829,7 @@
         return turmaOk && compOk;
       });
       if (candidatos.length) { sessionStorage.removeItem(chave); return candidatos[0]; }
-      const proxima = q("li.pagination-next:not(.disabled) a, .pagination-next:not(.disabled) a, a[aria-label*='Next'], a[aria-label*='Próxima']").find(visivel);
+      const proxima = proximaPaginaDaLista();
       if (!proxima) { sessionStorage.removeItem(chave); return null; }
       sessionStorage.setItem(chave, String(paginas + 1));
       const antes = linhasListagemTurmas().map((tr) => tr.innerText).join("|");
@@ -2172,7 +2210,7 @@
         const key = norm(aluno.name);
         if (key && !mapa.has(key)) mapa.set(key, aluno);
       });
-      const proxima = q("li.pagination-next:not(.disabled) a, .pagination-next:not(.disabled) a, a[aria-label*='Next'], a[aria-label*='Próxima']").find(visivel);
+      const proxima = proximaPaginaDaLista();
       if (!proxima) break;
       const antes = nomesDosAlunosNaTurma().map((a) => a.name).join("|");
       proxima.click();
@@ -2198,7 +2236,7 @@
         const chave = `${norm(row.turma)}|${norm(row.componente)}|${row.turmaId}`;
         if (!mapa.has(chave)) mapa.set(chave, row);
       });
-      const proxima = q("li.pagination-next:not(.disabled) a, .pagination-next:not(.disabled) a, a[aria-label*='Next'], a[aria-label*='Próxima']").find(visivel);
+      const proxima = proximaPaginaDaLista();
       if (!proxima) break;
       const antes = linhasListagemTurmas().map((tr) => tr.innerText).join("|");
       proxima.click();
@@ -2227,13 +2265,17 @@
       }
       return { ...base, students: null, estado: "pendente" };
     });
+    if (job && job.kind === "grade_fetch") {
+      await chrome.storage.local.set({ gradeJob: job });
+      return job.turmas;
+    }
     if (job && job.kind === "roster") await gravarRosterJob(job);
     else await gravarJob(job);
     return job.turmas;
   }
 
-  async function enviarRoster(job) {
-    const classrooms = (job.turmas || []).map((t) => ({
+  async function enviarRoster(job, somenteLidas = false) {
+    const classrooms = (job.turmas || []).filter((t) => !somenteLidas || (Array.isArray(t.students) && t.students.length)).map((t) => ({
       name: t.turma,
       componente: t.componente,
       turma_id: t.turmaId || "",
@@ -2252,6 +2294,44 @@
         classrooms
       }, () => void chrome.runtime.lastError);
     } catch (e) {}
+  }
+
+  async function etapaRoster(job, mensagem) {
+    if (job.etapaMsg !== mensagem) {
+      job.etapaMsg = mensagem;
+      job.etapaAt = Date.now();
+      await gravarRosterJob(job);
+      try {
+        chrome.runtime.sendMessage({
+          tipo: "maestro-busca-progresso",
+          kind: "roster",
+          origin: job.origin,
+          token: job.token,
+          stage: "entering",
+          status: "running",
+          message: mensagem
+        }, () => void chrome.runtime.lastError);
+      } catch (e) {}
+      return true;
+    }
+    if (job.etapaAt && Date.now() - job.etapaAt > 30000) {
+      job.status = "parado";
+      await gravarRosterJob(job);
+      try {
+        chrome.runtime.sendMessage({
+          tipo: "maestro-busca-progresso",
+          kind: "roster",
+          origin: job.origin,
+          token: job.token,
+          stage: "entering",
+          status: "failed",
+          message: `A etapa passou de 30 segundos: ${mensagem}`
+        }, () => void chrome.runtime.lastError);
+      } catch (e) {}
+      desenharPainel(job, `A etapa passou de 30 segundos: ${mensagem}`);
+      return false;
+    }
+    return true;
   }
 
   async function trabalharRoster() {
@@ -2302,6 +2382,25 @@
         await gravarRosterJob(job);
       }
       if (job.status !== "rodando") return;
+      if (ehTelaDeAvaliacoes()) {
+        await enviarRoster(job, true);
+        job.status = "aguardando-notas";
+        await gravarRosterJob(job);
+        desenharPainel(job, "Pare aqui. A extensão só lê esta tela. Use Trazer notas para o Maestro.");
+        return;
+      }
+      if (ehListaDePeriodos()) {
+        const bim = await bimesterDaSessao();
+        if (bim && clicarLupaDoBimestre(bim)) {
+          desenharPainel(job, `Abrindo a lupa do ${bim}º bimestre…`);
+          await esperar(800);
+          return;
+        }
+        desenharPainel(job, "Clique na lupa do bimestre. Recuperação Final fica de fora.");
+        return;
+      }
+      const etapaAtual = ehListagemTurmas() ? "Abrindo a turma" : (ehVisualizarTurma() ? "Lendo os alunos" : "Entrando no SIAGE");
+      if (!(await etapaRoster(job, etapaAtual))) return;
       desenharPainel(job, "Entrando no SIAGE: ano letivo, matrícula e Visualizar Minhas Turmas…");
       const entrada = await entrarNoDiario(handoff);
       if (entrada === "escolher-matricula") {
@@ -2383,7 +2482,11 @@
         grupo.students = alunos;
         marcarTurmaLida(grupo, job);
         await gravarRosterJob(job);
-        desenharPainel(job, `${nomeTurmaPainel(grupo)} ${grupo.estado === "ja" ? "já lida." : "lida."}`);
+        desenharPainel(job, `${nomeTurmaPainel(grupo)} lida. Abrindo Registro de Avaliações…`);
+        if (clicarNav(/registro de avaliacoes/)) {
+          await esperar(800);
+          return;
+        }
         location.href = URL_LISTAGEM;
         return;
       }
@@ -2400,9 +2503,16 @@
         if (linha) {
           const btn = botaoPrancheta(linha);
           if (btn) {
+            desenharPainel(job, `Abrindo ${nomeTurmaPainel(grupo)} pelo botão de ação…`);
             clicarIconeAcao(btn);
-            await esperar(800);
-            return;
+            const abriu = await aguardar(() => !ehListagemTurmas() && /\/turma\//.test(location.pathname), 8000);
+            if (abriu) return;
+            grupo.tentativasAbertura = (grupo.tentativasAbertura || 0) + 1;
+            await gravarRosterJob(job);
+            if (grupo.tentativasAbertura < 3) {
+              desenharPainel(job, `O botão de ação de ${nomeTurmaPainel(grupo)} não abriu a turma. Tentando de novo…`);
+              return;
+            }
           }
         }
         grupo.students = [];
@@ -2417,11 +2527,147 @@
     }
   }
 
+  async function reportarBusca(job, campos) {
+    const mesmo = job.stage === campos.stage && job.message === campos.message && job.status === (campos.status || job.status);
+    if (mesmo) return;
+    job.stage = campos.stage || job.stage;
+    job.message = campos.message || job.message;
+    job.status = campos.status || job.status || "rodando";
+    if (!mesmo) job.stageAt = Date.now();
+    await chrome.storage.local.set({ gradeJob: job });
+    try {
+      chrome.runtime.sendMessage({
+        tipo: "maestro-busca-progresso",
+        kind: "grades",
+        origin: job.origin,
+        token: job.token,
+        request_id: job.request_id,
+        stage: job.stage,
+        status: campos.status === "failed" ? "failed" : (campos.status === "needs_user" ? "needs_user" : "running"),
+        message: job.message,
+        siage_turma_id: campos.siage_turma_id || job.siage_turma_id || "",
+        matches: campos.matches || null
+      }, () => void chrome.runtime.lastError);
+    } catch (e) {}
+  }
+
+  function buscaEstourou(job) {
+    return !!(job.stageAt && Date.now() - job.stageAt > 30000);
+  }
+
+  async function trabalharBusca(job, handoff) {
+    if (trabalhando) return;
+    trabalhando = true;
+    try {
+      if (![ "needs_user", "awaiting_link" ].includes(job.status) && buscaEstourou(job)) {
+        await reportarBusca(job, { status: "failed", stage: job.stage || "entering", message: `A etapa passou de 30 segundos: ${job.message || "Entrando no SIAGE"}` });
+        return;
+      }
+      if (ehTrocaDeSenha() || /captcha|nao sou um robo|verificacao extra/.test(norm(textoDaPagina(4000)))) {
+        await reportarBusca(job, { status: "needs_user", stage: job.stage || "entering", message: "O SIAGE precisa de você nesta etapa." });
+        try { chrome.runtime.sendMessage({ tipo: "focar-aba-siage", tabId: job.tabId }, () => void chrome.runtime.lastError); } catch (e) {}
+        return;
+      }
+      if (ehTelaDeLogin()) {
+        await reportarBusca(job, { stage: "entering", status: "running", message: "Entrando no SIAGE" });
+        const entrou = await loginUnico(handoff || { cpf: job.cpf || "" });
+        if (entrou === "definir-senha") {
+          await reportarBusca(job, { status: "needs_user", message: "O SIAGE pediu para trocar a senha." });
+          try { chrome.runtime.sendMessage({ tipo: "focar-aba-siage", tabId: job.tabId }, () => void chrome.runtime.lastError); } catch (e) {}
+        }
+        if (!entrou) await reportarBusca(job, { status: "failed", message: "Senha do SIAGE recusada" });
+        return;
+      }
+      if (!job.siage_turma_id && ehListagemTurmas()) {
+        await reportarBusca(job, { stage: "opening_classroom", status: "running", message: "Abrindo a turma" });
+        await coletarListagemTurmas(job);
+        const atual = await chrome.storage.local.get("gradeJob");
+        const linhas = (atual.gradeJob && atual.gradeJob.turmas) || job.turmas || [];
+        await reportarBusca(job, {
+          stage: "opening_classroom",
+          status: "awaiting_link",
+          message: "Confirme a turma do SIAGE.",
+          matches: linhas.map((item) => ({ turma: item.turma, componente: item.componente, siage_turma_id: item.turmaId || "" }))
+        });
+        return;
+      }
+      if (!ehTelaDeAvaliacoes()) {
+        const entrada = await entrarNoDiario(handoff);
+        if (entrada === "definir-senha") {
+          await reportarBusca(job, { status: "needs_user", message: "O SIAGE pediu para trocar a senha." });
+          return;
+        }
+      }
+      if (ehTelaDeAvaliacoes()) {
+        await reportarBusca(job, { stage: "reading", status: "running", message: `Lendo ${job.bimester}º bimestre` });
+        const lido = window.SiageLerNotas ? window.SiageLerNotas.lerTabelaDeNotas(document) : { ok: false, error: "Não achei o leitor de notas." };
+        if (!lido.ok) {
+          await reportarBusca(job, { status: "failed", stage: "reading", message: lido.error || "Não consegui ler a tabela." });
+          return;
+        }
+        await reportarBusca(job, { stage: "read", status: "running", message: `${lido.rows.length} alunos lidos` });
+        chrome.runtime.sendMessage({
+          tipo: "maestro-notas-oficiais",
+          origin: job.origin,
+          token: job.token,
+          request_id: job.request_id,
+          siage_turma_id: job.siage_turma_id || idTurmaNaUrl(),
+          componente: job.componente,
+          turma: job.turma,
+          bimester: job.bimester,
+          rows: lido.rows
+        }, () => void chrome.runtime.lastError);
+        job.status = "concluido";
+        await chrome.storage.local.set({ gradeJob: job });
+        try { chrome.runtime.sendMessage({ tipo: "fechar-aba-siage", tabId: job.tabId, abertaPelaExtensao: job.abertaPelaExtensao }, () => void chrome.runtime.lastError); } catch (e) {}
+        return;
+      }
+      if (ehListaDePeriodos()) {
+        await reportarBusca(job, { stage: "reading", status: "running", message: `Lendo ${job.bimester}º bimestre` });
+        if (!clicarLupaDoBimestre(Number(job.bimester))) {
+          await reportarBusca(job, { status: "failed", message: `Não achei a lupa do ${job.bimester}º bimestre.` });
+        }
+        return;
+      }
+      if (ehVisualizarTurma() || (/\/turma\//.test(location.pathname) && !ehListagemTurmas() && !ehListaDePeriodos())) {
+        const id = idTurmaNaUrl();
+        if (id) job.siage_turma_id = id;
+        await reportarBusca(job, { stage: "opening_grades", status: "running", message: "Abrindo Registro de Avaliações", siage_turma_id: job.siage_turma_id });
+        if (!clicarNav(/registro de avaliacoes/)) {
+          await reportarBusca(job, { status: "failed", message: "Não achei a aba Registro de Avaliações." });
+        }
+        return;
+      }
+      if (ehListagemTurmas()) {
+        await reportarBusca(job, { stage: "opening_classroom", status: "running", message: "Abrindo a turma" });
+        const linha = await acharNaListagem({ turma: job.turma, componente: job.componente });
+        if (!linha) {
+          await reportarBusca(job, { status: "failed", message: `Não achei a turma ${job.turma} – ${job.componente} na lista do SIAGE` });
+          return;
+        }
+        const btn = botaoPrancheta(linha);
+        if (!btn) {
+          await reportarBusca(job, { status: "failed", message: "Não achei o botão de ação da turma." });
+          return;
+        }
+        clicarIconeAcao(btn);
+        return;
+      }
+      await reportarBusca(job, { stage: "entering", status: "running", message: "Entrando no SIAGE" });
+    } finally {
+      trabalhando = false;
+    }
+  }
+
   // ---------- Laço principal ----------
   let trabalhando = false;
   async function trabalhar() {
     if (trabalhando) return;
     await migrarFilasAntigas();
+    const busca = await chrome.storage.local.get(["gradeJob", "gradeHandoff"]);
+    if (busca.gradeJob && busca.gradeJob.status !== "concluido" && busca.gradeJob.status !== "parado" && busca.gradeJob.status !== "failed") {
+      return trabalharBusca(busca.gradeJob, busca.gradeHandoff || {});
+    }
     const extra = await chrome.storage.local.get(["handoff", "job", "rosterJob", "rosterHandoff"]);
     const jobAtual = extra.job;
     const rosterJob = extra.rosterJob;

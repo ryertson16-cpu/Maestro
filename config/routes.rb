@@ -414,6 +414,26 @@ Rails.application.routes.draw do
        to: "siage/extension_official_grades#create",
        as: :siage_extension_official_grades
 
+  post "/siage/notas/buscar",
+       to: "siage/grade_fetches#create",
+       as: :fetch_siage_official_grades
+
+  get "/siage/notas/pedido",
+      to: "siage/grade_fetches#status",
+      as: :siage_grade_fetch_status
+
+  post "/siage/notas/pedidos/:id/confirmar",
+       to: "siage/grade_fetches#confirm",
+       as: :confirm_siage_grade_fetch
+
+  post "/siage/extensao/andamento",
+       to: "siage/grade_fetches#progress",
+       as: :siage_extension_progress
+
+  post "/siage/trazer/andamento",
+       to: "siage/rosters#start",
+       as: :start_siage_roster
+
   get "/siage/notas",
       to: "siage/official_grades#show",
       as: :siage_official_grades

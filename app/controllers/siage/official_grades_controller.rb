@@ -8,7 +8,14 @@ module Siage
       if @import&.pending_review?
         @preview = @import.preview
         render :review
+        return
       end
+
+      @pedido = current_professor.grade_fetch_requests.newest.first
+      @pedido&.expire_if_stale!
+      @turmas = current_professor.classrooms.includes(:siage_classroom_bindings, :course).order(:name)
+      @auto = params[:buscar].present? && @pedido&.id == params[:buscar].to_i && @pedido.status.in?(%w[pending running])
+      @handoff = GradeFetch.handoff(@pedido, request.base_url) if @auto
     end
 
     def create

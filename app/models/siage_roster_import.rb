@@ -1,5 +1,5 @@
 class SiageRosterImport < ApplicationRecord
-  STATUSES = %w[pending_review applied empty failed].freeze
+  STATUSES = %w[pending_review applied empty failed running].freeze
 
   belongs_to :professor
 

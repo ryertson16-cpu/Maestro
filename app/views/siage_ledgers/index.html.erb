@@ -241,6 +241,17 @@
   <% end %>
 </section>
 
+<% if @andamentos&.any? %>
+  <section class="data-card">
+    <h2>Andamento da extensão</h2>
+    <ul>
+      <% @andamentos.each do |item| %>
+        <li><%= item %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
 <% if @leituras_oficiais.any? %>
   <section class="data-card">
     <h2>Leituras de notas oficiais</h2>

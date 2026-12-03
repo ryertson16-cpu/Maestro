@@ -51,7 +51,8 @@ async function enviarNotasOficiais(msg) {
     siage_turma_id: msg.siage_turma_id || "",
     componente: msg.componente || "",
     bimester: msg.bimester,
-    rows: msg.rows || []
+    rows: msg.rows || [],
+    request_id: msg.request_id || null
   });
   let ultimo = "Não consegui falar com o Maestro.";
   for (const origem of origensDoMaestro(msg.origin)) {
@@ -71,7 +72,7 @@ async function enviarNotasOficiais(msg) {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok && data.review_url) {
-        await chrome.tabs.create({ url: data.review_url });
+        if (!msg.request_id) await chrome.tabs.create({ url: data.review_url });
         return { ok: true, review_url: data.review_url };
       }
       if (data.error) ultimo = data.error;
@@ -83,6 +84,43 @@ async function enviarNotasOficiais(msg) {
     }
   }
   return { ok: false, error: ultimo };
+}
+
+async function prepararAbaSiage() {
+  const abertas = await chrome.tabs.query({ url: "https://professor.see.pb.gov.br/*" });
+  if (abertas.length) return { tab: abertas[0], criada: false };
+  const tab = await chrome.tabs.create({ url: "https://professor.see.pb.gov.br/auth", active: false });
+  return { tab, criada: true };
+}
+
+async function reportarAndamento(msg) {
+  const corpo = JSON.stringify({
+    token: msg.token || "",
+    kind: msg.kind || "grades",
+    request_id: msg.request_id,
+    stage: msg.stage,
+    status: msg.status,
+    message: msg.message || "",
+    siage_turma_id: msg.siage_turma_id || "",
+    matches: msg.matches || null
+  });
+  for (const origem of origensDoMaestro(msg.origin)) {
+    try {
+      const res = await fetch(`${origem}/siage/extensao/andamento`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-Maestro-Token": msg.token || ""
+        },
+        credentials: "include",
+        body: corpo
+      });
+      if (res.ok) return { ok: true };
+      if (res.status === 401) return { ok: false, error: "unauthorized" };
+    } catch (e) {}
+  }
+  return { ok: false };
 }
 
 async function reportarLivro(msg) {
@@ -131,26 +169,44 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     enviarNotasOficiais(msg).then(sendResponse);
     return true;
   }
+  if (msg.tipo === "maestro-busca-progresso") {
+    reportarAndamento(msg).then(sendResponse);
+    return true;
+  }
   if (msg.tipo === "abrir-siage") {
     const handoff = msg.handoff || {};
     const senha = String(handoff.senha || "").trim();
-    const ehRoster = handoff.mode === "roster" || (handoff.job && handoff.job.kind === "roster");
+    const modo = handoff.mode || (handoff.job && handoff.job.kind) || "";
     (async () => {
       try {
         if (senha) await chrome.storage.session.set({ senha });
       } catch (e) {}
-      if (ehRoster) {
-        await chrome.storage.local.set({
-          rosterHandoff: handoff,
-          rosterJob: handoff.job || null
-        });
+      const aba = await prepararAbaSiage();
+      const job = Object.assign({}, handoff.job || {}, { tabId: aba.tab.id, abertaPelaExtensao: aba.criada });
+      handoff.job = job;
+      if (modo === "grade_fetch") {
+        await chrome.storage.local.set({ gradeHandoff: handoff, gradeJob: job });
+      } else if (modo === "roster") {
+        await chrome.storage.local.set({ rosterHandoff: handoff, rosterJob: job });
       } else {
-        await chrome.storage.local.set({ handoff, job: handoff.job || null });
+        await chrome.storage.local.set({ handoff, job });
         await chrome.storage.local.remove(["rosterHandoff", "rosterJob"]);
       }
-      await chrome.tabs.create({ url: "https://professor.see.pb.gov.br/auth" });
-      sendResponse({ ok: true });
+      if (!aba.criada) {
+        await chrome.tabs.update(aba.tab.id, { url: "https://professor.see.pb.gov.br/diario/minhas-turmas/listagem-turmas", active: false });
+      }
+      sendResponse({ ok: true, tabId: aba.tab.id });
     })().catch((erro) => sendResponse({ ok: false, erro: String(erro && erro.message || erro) }));
+    return true;
+  }
+  if (msg.tipo === "focar-aba-siage") {
+    if (msg.tabId) chrome.tabs.update(msg.tabId, { active: true });
+    sendResponse({ ok: true });
+    return true;
+  }
+  if (msg.tipo === "fechar-aba-siage") {
+    if (msg.tabId && msg.abertaPelaExtensao) chrome.tabs.remove(msg.tabId);
+    sendResponse({ ok: true });
     return true;
   }
 });

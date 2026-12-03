@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_223000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_013000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -406,6 +406,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_223000) do
     t.index ["student_id"], name: "index_enrollments_on_student_id"
   end
 
+  create_table "grade_fetch_requests", force: :cascade do |t|
+    t.integer "bimester", null: false
+    t.integer "classroom_id"
+    t.string "componente"
+    t.datetime "created_at", null: false
+    t.json "matches"
+    t.text "message"
+    t.integer "official_grade_import_id"
+    t.integer "professor_id", null: false
+    t.string "siage_turma_id"
+    t.string "stage", default: "entering", null: false
+    t.datetime "stage_started_at"
+    t.string "status", default: "pending", null: false
+    t.string "turma_name"
+    t.datetime "updated_at", null: false
+    t.index ["classroom_id"], name: "index_grade_fetch_requests_on_classroom_id"
+    t.index ["official_grade_import_id"], name: "index_grade_fetch_requests_on_official_grade_import_id"
+    t.index ["professor_id"], name: "index_grade_fetch_requests_on_professor_id"
+    t.check_constraint "bimester BETWEEN 1 AND 4", name: "grade_fetch_requests_bimester_range"
+  end
+
   create_table "grade_levels", force: :cascade do |t|
     t.boolean "active"
     t.datetime "created_at", null: false
@@ -783,6 +804,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_223000) do
     t.json "payload", default: {}, null: false
     t.json "preview", default: {}
     t.integer "professor_id", null: false
+    t.string "stage"
+    t.datetime "stage_started_at"
     t.string "status", default: "pending_review", null: false
     t.datetime "updated_at", null: false
     t.index ["professor_id", "created_at"], name: "index_siage_roster_imports_on_professor_id_and_created_at"
@@ -1094,6 +1117,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_223000) do
   add_foreign_key "enrollments", "classrooms"
   add_foreign_key "enrollments", "professors"
   add_foreign_key "enrollments", "students"
+  add_foreign_key "grade_fetch_requests", "classrooms"
+  add_foreign_key "grade_fetch_requests", "official_grade_imports"
+  add_foreign_key "grade_fetch_requests", "professors"
   add_foreign_key "grade_levels", "professors"
   add_foreign_key "guardian_invitations", "portal_accounts"
   add_foreign_key "lesson_plan_templates", "courses"

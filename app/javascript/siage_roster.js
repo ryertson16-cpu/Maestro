@@ -33,11 +33,36 @@ function startSiageRosterPoll() {
       })
       if (!response.ok) return
       const data = await response.json()
+      if (data.message && wait) wait.textContent = data.message
+      if (data.failed && wait) {
+        wait.removeAttribute("hidden")
+        return
+      }
       if (data.ready) window.location.reload()
     } catch (_error) {}
-  }, 2500)
+  }, 2000)
 }
 
 document.addEventListener("turbo:load", startSiageRosterPoll)
+document.addEventListener("turbo:load", startSiageFetchPoll)
 guardSiageExtension()
 startSiageRosterPoll()
+startSiageFetchPoll()
+
+function startSiageFetchPoll() {
+  const root = document.querySelector("[data-siage-fetch-poll]")
+  if (!root || root.dataset.observando === "1") return
+  root.dataset.observando = "1"
+  const url = root.getAttribute("data-siage-fetch-poll")
+  const message = root.querySelector("[data-siage-fetch-message]")
+  window.setInterval(async () => {
+    try {
+      const response = await fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+      if (!response.ok) return
+      const data = await response.json()
+      if (data.message && message) message.textContent = data.message
+      if (data.ready) window.location.assign(data.review_url || window.location.pathname)
+      if (data.failed || data.needs_user) window.location.reload()
+    } catch (_error) {}
+  }, 2000)
+}

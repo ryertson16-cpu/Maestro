@@ -20,6 +20,17 @@ module Siage
       end
 
       registrar_leitura(professor, import) if import.pending_review?
+      pedido = professor.grade_fetch_requests.find_by(id: params[:request_id])
+      if pedido && import.pending_review?
+        contagem = Array(import.preview["linhas"]).size
+        pedido.update!(
+          status: "ready",
+          stage: "read",
+          message: "#{contagem} alunos lidos",
+          official_grade_import: import,
+          stage_started_at: Time.current
+        )
+      end
       render json: {
         ok: import.preview["ok"] != false,
         status: import.status,

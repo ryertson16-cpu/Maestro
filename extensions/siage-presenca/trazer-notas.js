@@ -234,11 +234,51 @@
     };
   }
 
+  function lupaDoBimestre(numero) {
+    const linha = [...document.querySelectorAll("tbody tr")].find((tr) => bimestreDaLinha(tr) === numero);
+    if (!linha) return null;
+    const rotulo = (el) => norm(`${el.getAttribute("aria-label") || ""} ${el.title || ""} ${el.className || ""}`);
+    const botoes = [...linha.querySelectorAll("button, a")];
+    return botoes.find((el) => /visualizar|lupa|search|pi-eye|pi-search/.test(rotulo(el)) && !/editar|pencil|lock|salvar|lancar/.test(rotulo(el)))
+      || botoes.find((el) => !/editar|pencil|lock|salvar|lancar/.test(rotulo(el)) && (el.innerText || "").trim().length < 3)
+      || null;
+  }
+
+  function guardarBimestre(numero) {
+    chrome.storage.session.set({
+      maestroNotasContexto: {
+        bimester: numero,
+        siage_turma_id: turmaIdDaPagina(),
+        componente: campoDaPagina(/componente(?:\s+curricular)?\s*[:\-]\s*([^\n]+)/i),
+        turma: campoDaPagina(/turma\s*[:\-]\s*([^\n]+)/i),
+        at: Date.now()
+      }
+    }).catch(() => {});
+  }
+
   function montar() {
-    if (!ehTelaDeNotas() || !document.body) return;
-    if (document.getElementById("siage-trazer-notas")) return;
-    const caixa = desenhar(`<b>Notas oficiais</b> <span style="color:#707891">${versao()}</span><p style="margin:6px 0;color:#707891">A extensão só lê esta tela.</p>${botao("Trazer notas para o Maestro", "siage-trazer-notas-botao")}`);
-    caixa.querySelector("#siage-trazer-notas-botao").onclick = () => { trazer().catch(() => mensagem("Não consegui ler a tabela.", true)); };
+    if (!document.body) return;
+    if (ehTelaDeNotas()) {
+      if (document.getElementById("siage-trazer-notas")) return;
+      const caixa = desenhar(`<b>Notas oficiais</b> <span style="color:#707891">${versao()}</span><p style="margin:6px 0;color:#707891">A extensão só lê esta tela.</p>${botao("Trazer notas para o Maestro", "siage-trazer-notas-botao")}`);
+      caixa.querySelector("#siage-trazer-notas-botao").onclick = () => { trazer().catch(() => mensagem("Não consegui ler a tabela.", true)); };
+      return;
+    }
+    if (!ehListaDeAvaliacoes() || document.getElementById("siage-trazer-notas")) return;
+    const escolha = [1, 2, 3, 4].map((numero) => `<button type="button" data-bimestre="${numero}" style="margin:4px 4px 0 0;padding:8px 10px;border:0;border-radius:10px;background:#5b4bdb;color:#fff;font-weight:600;cursor:pointer">${numero}º</button>`).join("");
+    const caixa = desenhar(`<b>Notas oficiais</b> <span style="color:#707891">${versao()}</span><p style="margin:6px 0;color:#707891">Escolha o bimestre. A extensão clica na lupa e para na tabela.</p><div>${escolha}</div>`);
+    caixa.querySelectorAll("[data-bimestre]").forEach((item) => {
+      item.onclick = () => {
+        const numero = Number(item.getAttribute("data-bimestre"));
+        const lupa = lupaDoBimestre(numero);
+        if (!lupa) {
+          mensagem("Não achei a lupa desse bimestre.", true);
+          return;
+        }
+        guardarBimestre(numero);
+        lupa.click();
+      };
+    });
   }
 
   setInterval(montar, 1500);
