@@ -129,16 +129,17 @@ class OnlineActivitiesController < ApplicationController
             raw.to_h.symbolize_keys
           end
     return unless ActiveModel::Type::Boolean.new.cast(row[:include])
-    return if row[:classroom_id].blank? || row[:student_id].blank?
+    return if row[:classroom_id].blank?
 
     classroom = current_professor.classrooms.find(row[:classroom_id])
-    student = classroom.students.find(row[:student_id])
+    student = classroom.students.find(row[:student_id]) if row[:student_id].present?
+    return if student.nil? && row[:name].to_s.strip.blank?
     score = row[:score].presence && Float(row[:score].to_s.tr(",", "."))
     raise ArgumentError if score && !(score.finite? && score.between?(0, 10))
 
     {
       classroom_id: classroom.id,
-      student_id: student.id,
+      student_id: student&.id,
       score: score,
       submitted_at: row[:submitted_at].presence,
       name: row[:name]
@@ -170,6 +171,10 @@ class OnlineActivitiesController < ApplicationController
       }
       if skipped.positive?
         payload[:warning] = "#{skipped} aluno(s) já tinham nota nesta atividade e não foram alterados."
+      end
+      criados = created.sum { |item| item[:criados].to_i }
+      if criados.positive?
+        payload[:notice] = "#{criados} #{criados == 1 ? "aluno não estava" : "alunos não estavam"} na turma e #{criados == 1 ? "foi cadastrado" : "foram cadastrados"} com a nota da planilha."
       end
       return payload
     end

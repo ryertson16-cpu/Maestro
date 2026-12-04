@@ -6,6 +6,7 @@
     <p>
       Pontuação da planilha convertida para 0 a 10 (máximo encontrado: <%= format("%.1f", @max_raw_score).tr(".", ",") %>).
       Quem já tem nota nesta atividade não é alterado: só entram os alunos ainda sem nota.
+      Quem não está na turma entra no cadastro, na turma escolhida, com a nota da planilha.
     </p>
   </div>
 </div>
@@ -51,7 +52,7 @@
                   <%= hidden_field_tag "items[][include]", "1" %>
                   <%= check_box_tag "items[][include_locked]", "1", false, disabled: true %>
                 <% else %>
-                  <%= check_box_tag "items[][include]", "1", item[:student_id].present? && item[:classroom_id].present? %>
+                  <%= check_box_tag "items[][include]", "1", item[:classroom_id].present? && (item[:student_id].present? || item[:name].present?) %>
                 <% end %>
               </td>
               <td>

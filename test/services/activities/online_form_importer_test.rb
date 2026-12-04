@@ -33,6 +33,25 @@ class Activities::OnlineFormImporterTest < ActiveSupport::TestCase
     Enrollment.create!(professor: @professor, student: @other, classroom: @classroom_m, enrolled_on: Date.current, status: "active")
   end
 
+  test "aluno que nao esta na turma entra no cadastro com a nota da planilha" do
+    created = Activities::OnlineFormImporter.new(professor: @professor).import!(
+      title: "Lista de exercícios",
+      lesson_date: Date.new(2026, 10, 8),
+      course_id: nil,
+      items: [
+        { classroom_id: @classroom_m.id, name: "Maria Iracely Ferreira Rodrigues", score: 8.5, submitted_at: Date.new(2026, 10, 8) },
+        { classroom_id: @classroom_m.id, name: "maria iracely ferreira rodrigues", score: 1.0, submitted_at: Date.new(2026, 10, 8) }
+      ]
+    )
+
+    aluno = @professor.students.find_by!(name: "Maria Iracely Ferreira Rodrigues")
+    assert Enrollment.exists?(student: aluno, classroom: @classroom_m, status: "active")
+    assert_equal 1, @professor.students.where(name: "Maria Iracely Ferreira Rodrigues").count
+    assert_equal 1, created.first[:criados]
+    assert_equal 8.5, ActivitySubmission.find_by!(activity: created.first[:activity], student: aluno).score
+    assert_equal "present", AttendanceRecord.joins(:enrollment).find_by!(enrollments: { student_id: aluno.id }).status
+  end
+
   test "creates lesson activity scores and presence only for who submitted" do
     created = Activities::OnlineFormImporter.new(professor: @professor).import!(
       title: "Lista de exercícios",
@@ -140,6 +159,23 @@ class Activities::OnlineFormImporterTest < ActiveSupport::TestCase
     assert_equal 9.0, maria[:score]
     refute other[:already_scored]
     assert_equal 10.0, other[:score]
+
+    desconhecido = Activities::OnlineFormParser::Row.new(
+      name: "Gustavo dos Santos Silva",
+      classroom_label: "3ª M",
+      raw_score: 8.0,
+      submitted_at: date.to_time,
+      answers: ["C"]
+    )
+    item = Activities::OnlineFormPreview.new(
+      professor: @professor,
+      rows: [desconhecido],
+      title: "Lista de exercícios",
+      lesson_date: date
+    ).items.first
+    assert_nil item[:student_id]
+    assert_equal @classroom_m.id, item[:classroom_id]
+    assert_includes item[:match_label], "entra no cadastro"
   end
 
   test "treats Atividade online and Questionário online as the same activity" do

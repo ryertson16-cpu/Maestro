@@ -70,6 +70,27 @@ class OnlineActivitiesControllerTest < ActionDispatch::IntegrationTest
     assert_equal 9.0, activity.activity_submissions.find_by(student: @student).score
     assert_equal "present", AttendanceRecord.joins(:enrollment).find_by(enrollments: { student_id: @student.id }).status
 
+    post online_activity_path, params: {
+      title: "Lista online",
+      lesson_date: "2026-10-08",
+      items: [
+        {
+          include: "1",
+          classroom_id: @classroom.id,
+          student_id: "",
+          score: "6.5",
+          submitted_at: "2026-10-08 22:40:00",
+          name: "Gustavo dos Santos Silva"
+        }
+      ]
+    }
+
+    assert_response :redirect
+    novo = @professor.students.find_by!(name: "Gustavo dos Santos Silva")
+    assert Enrollment.exists?(student: novo, classroom: @classroom, status: "active")
+    assert_equal 6.5, ActivitySubmission.find_by!(activity: activity, student: novo).score
+    assert_match(/cadastrado com a nota da planilha/, flash[:notice])
+
     follow_redirect!
     assert_response :success
     assert_includes response.body, "toast-flashes"

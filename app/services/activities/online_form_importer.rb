@@ -60,10 +60,10 @@ module Activities
             lesson_date: lesson_date
           )
           lesson = activity&.lesson
-          added, skipped = apply_rows!(classroom, lesson, activity, rows) if activity
+          added, skipped, criados = apply_rows!(classroom, lesson, activity, rows) if activity
 
           if activity && added.zero?
-            created << { classroom: classroom, lesson: lesson, activity: activity, count: 0, skipped: skipped }
+            created << { classroom: classroom, lesson: lesson, activity: activity, count: 0, skipped: skipped, criados: criados }
             next
           end
 
@@ -72,10 +72,10 @@ module Activities
             lesson.save!
             lesson.activity.save! unless lesson.activity.persisted?
             activity = lesson.activity
-            added, skipped = apply_rows!(classroom, lesson, activity, rows)
+            added, skipped, criados = apply_rows!(classroom, lesson, activity, rows)
           end
 
-          created << { classroom: classroom, lesson: lesson, activity: activity, count: added, skipped: skipped }
+          created << { classroom: classroom, lesson: lesson, activity: activity, count: added, skipped: skipped, criados: criados }
         end
       end
 
@@ -114,9 +114,11 @@ module Activities
     def apply_rows!(classroom, lesson, activity, rows)
       added = 0
       skipped = 0
+      criados = 0
 
       rows.each do |row|
-        student = classroom.students.find(row[:student_id])
+        student, novo = aluno_da_linha!(classroom, row)
+        criados += 1 if novo
         submission = ActivitySubmission.find_or_initialize_by(activity: activity, student: student)
         already_scored = NumericScore.recorded?(submission.score)
         delivered = submission.submitted_on.present?
@@ -147,7 +149,40 @@ module Activities
         attendance.save!
       end
 
-      [added, skipped]
+      [added, skipped, criados]
+    end
+
+    def aluno_da_linha!(classroom, row)
+      if row[:student_id].present?
+        return [classroom.students.find(row[:student_id]), false]
+      end
+
+      nome = row[:name].to_s.strip.gsub(/\s+/, " ")
+      raise ArgumentError, "Informe o nome do aluno que será cadastrado." if nome.blank?
+
+      chave = [classroom.id, Lessons::NameMatcher.normalize(nome)]
+      @alunos_da_planilha ||= {}
+      return [@alunos_da_planilha[chave], false] if @alunos_da_planilha[chave]
+
+      existente = Student.joins(:enrollments).where(
+        professor_id: @professor.id,
+        enrollments: { classroom_id: classroom.id, status: "active" }
+      ).detect { |student| [classroom.id, Lessons::NameMatcher.normalize(student.name)] == chave }
+      if existente
+        @alunos_da_planilha[chave] = existente
+        return [existente, false]
+      end
+
+      aluno = @professor.students.create!(name: nome)
+      Enrollment.create!(
+        professor: @professor,
+        student: aluno,
+        classroom: classroom,
+        enrolled_on: Date.current,
+        status: "active"
+      )
+      @alunos_da_planilha[chave] = aluno
+      [aluno, true]
     end
 
     def submitted_on_for(row, lesson)

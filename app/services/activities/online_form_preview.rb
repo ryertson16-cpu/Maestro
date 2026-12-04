@@ -85,7 +85,7 @@ module Activities
       first_names = Lessons::NameMatcher.first_name_hits(name, students)
       return "Nome repetido na turma: escolha o aluno" if scored > 1 || first_names.size > 1
 
-      "Aluno não localizado: escolha manualmente"
+      "Não está na turma. Ao lançar, entra no cadastro desta turma com a nota da planilha."
     end
 
     def existing_score_for(classroom, student)
