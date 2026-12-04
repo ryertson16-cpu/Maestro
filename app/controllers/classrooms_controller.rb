@@ -1,6 +1,6 @@
 class ClassroomsController < ApplicationController
   before_action :authenticate_professor!
-  before_action :set_classroom, only: %i[show edit update destroy report ativar_portal desativar_portal portal_acessos]
+  before_action :set_classroom, only: %i[show edit update destroy report ativar_portal desativar_portal portal_acessos gerar_aulas]
 
   def index
     @classrooms = current_professor
@@ -52,6 +52,37 @@ class ClassroomsController < ApplicationController
                              .joins(:student)
                              .order("students.name")
     render layout: "portal_impressao"
+  end
+
+  def gerar_aulas
+    inicio = Date.parse(params[:starts_on].to_s)
+    fim = Date.parse(params[:ends_on].to_s)
+
+    if fim < inicio
+      redirect_to classroom_path(@classroom), alert: "A data final precisa ser igual ou posterior à inicial."
+      return
+    end
+
+    if (fim - inicio).to_i > 370
+      redirect_to classroom_path(@classroom), alert: "O intervalo pode ter no máximo um ano."
+      return
+    end
+
+    if current_professor.timetable_entries.where(classroom: @classroom).none?
+      redirect_to classroom_path(@classroom), alert: "Esta turma ainda não tem horário. Importe o PDF em Meu horário."
+      return
+    end
+
+    resultado = SchoolCalendar::LessonFactory.new(
+      professor: current_professor,
+      classroom: @classroom,
+      starts_on: inicio,
+      ends_on: fim
+    ).call
+
+    redirect_to classroom_path(@classroom), notice: aviso_aulas_geradas(resultado, inicio, fim)
+  rescue Date::Error
+    redirect_to classroom_path(@classroom), alert: "Informe a data inicial e a data final."
   end
 
   def show
@@ -236,6 +267,22 @@ class ClassroomsController < ApplicationController
   end
 
   private
+
+  def aviso_aulas_geradas(resultado, inicio, fim)
+    criadas = resultado[:created].to_i
+    puladas = resultado[:skipped].to_i
+    periodo = "#{I18n.l(inicio)} a #{I18n.l(fim)}"
+
+    if criadas.zero? && puladas.zero?
+      return "Nenhum tempo do horário cai em #{periodo}. Confira as datas e o horário da turma."
+    end
+
+    partes = []
+    partes << "Criei #{criadas} #{criadas == 1 ? "aula" : "aulas"} de #{@classroom.name} (#{periodo})." if criadas.positive?
+    partes << "#{puladas} já existiam." if puladas.positive?
+    partes << "Elas entram na fila da extensão para o SIAGE." if criadas.positive?
+    partes.join(" ")
+  end
 
   def aviso_portal_ativado(resultado, atualizacao: false)
     criadas = resultado[:criadas].to_i

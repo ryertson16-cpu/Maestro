@@ -191,6 +191,32 @@
   </article>
 </section>
 
+<section class="data-card" id="gerar-aulas">
+  <div class="section-header">
+    <div>
+      <h2>Gerar aulas</h2>
+      <p>
+        Escolha um dia ou um intervalo. Cada tempo do horário vira uma aula, de segunda a sexta,
+        fora de feriado e de dia sem aula. O que já existe não é recriado.
+        As aulas novas entram na fila da extensão para o SIAGE.
+        O horário vem de <%= link_to "Meu horário", timetable_path %>.
+      </p>
+    </div>
+  </div>
+
+  <%= form_with url: gerar_aulas_classroom_path(@classroom), method: :post, local: true, class: "grades-settings-form" do %>
+    <div>
+      <%= label_tag :starts_on, "De" %>
+      <%= date_field_tag :starts_on, Date.current, required: true %>
+    </div>
+    <div>
+      <%= label_tag :ends_on, "Até" %>
+      <%= date_field_tag :ends_on, Date.current, required: true %>
+    </div>
+    <%= submit_tag "Gerar aulas", class: "button button-primary" %>
+  <% end %>
+</section>
+
 <section class="attendance-summary classroom-show-summary" aria-label="Resumo da turma">
   <article class="summary-card">
     <span class="summary-label">Alunos ativos</span>

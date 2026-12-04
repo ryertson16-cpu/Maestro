@@ -156,6 +156,7 @@ Rails.application.routes.draw do
       get :report, defaults: { format: :pdf }
       post :ativar_portal
       post :desativar_portal
+      post :gerar_aulas
       get :portal_acessos
     end
   end
