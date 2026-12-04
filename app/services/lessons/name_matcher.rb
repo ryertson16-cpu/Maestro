@@ -67,13 +67,14 @@ module Lessons
       return 0 if a.empty? || b.empty?
       return 100 if a == b
       return 95 if a.sort == b.sort
+      return 0 unless first_tokens_agree?(a, b)
 
       shorter, longer = a.size <= b.size ? [a, b] : [b, a]
       if shorter.size >= 2 && tokens_covered?(shorter, longer)
         return 50 + (shorter.size * 10) - ((longer.size - shorter.size) * 2)
       end
 
-      run = consecutive_token_run(a, b)
+      run = leading_token_run(a, b)
       return 0 if run < 2
 
       30 + (run * 10)
@@ -83,31 +84,74 @@ module Lessons
       normalize(value).split.reject { |token| NAME_PARTICLES.include?(token) }
     end
 
-    def consecutive_token_run(left, right)
-      best = 0
-      left.each_index do |i|
-        right.each_index do |j|
-          length = 0
-          while left[i + length] &&
-                right[j + length] &&
-                name_token_match?(left[i + length], right[j + length])
-            length += 1
-          end
-          best = length if length > best
-        end
+    def leading_token_run(left, right)
+      return 0 unless first_tokens_agree?(left, right)
+
+      run = 1
+      while left[run] && right[run] && token_close?(left[run], right[run])
+        run += 1
       end
-      best
+      run
     end
 
-    def tokens_covered?(needles, haystack)
-      unused = haystack.dup
-      needles.all? do |needle|
-        index = unused.index { |candidate| name_token_match?(needle, candidate) }
+    def first_tokens_agree?(left, right)
+      return false if left.empty? || right.empty?
+      return true if token_close?(left.first, right.first)
+      return false unless later_agreements(left.drop(1), right.drop(1)) >= 2
+
+      spelling_slip?(left.first, right.first, limit: 2)
+    end
+
+    def later_agreements(left, right)
+      unused = right.dup
+      left.count do |token|
+        index = unused.index { |candidate| token_close?(token, candidate) }
         next false unless index
 
         unused.delete_at(index)
         true
       end
+    end
+
+    def tokens_covered?(needles, haystack)
+      unused = haystack.dup
+      needles.all? do |needle|
+        index = unused.index { |candidate| token_close?(needle, candidate) }
+        next false unless index
+
+        unused.delete_at(index)
+        true
+      end
+    end
+
+    def token_close?(left, right, limit: 1)
+      return true if name_token_match?(left, right)
+
+      spelling_slip?(left, right, limit: limit)
+    end
+
+    def spelling_slip?(left, right, limit:)
+      return false if left.length < 4 || right.length < 4
+      return false unless left[0] == right[0]
+
+      edit_distance(left, right) <= limit
+    end
+
+    def edit_distance(left, right)
+      previous = (0..right.length).to_a
+      left.each_char.with_index do |left_char, left_index|
+        current = [left_index + 1]
+        right.each_char.with_index do |right_char, right_index|
+          cost = left_char == right_char ? 0 : 1
+          current << [
+            current[right_index] + 1,
+            previous[right_index + 1] + 1,
+            previous[right_index] + cost
+          ].min
+        end
+        previous = current
+      end
+      previous.last
     end
 
     def name_token_match?(left, right)
