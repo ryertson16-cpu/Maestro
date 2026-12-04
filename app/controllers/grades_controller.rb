@@ -3,11 +3,18 @@ class GradesController < ApplicationController
   before_action :set_classroom
 
   def index
+    @visao_anual = params[:bimester].to_s == "ano"
+    load_classroom_students
+
+    if @visao_anual
+      @rows = build_annual_rows
+      @statistics = build_annual_statistics
+      return
+    end
+
     @bimester = selected_bimester
     @settings = load_bimester_settings
     @setting = @settings[@bimester]
-
-    load_classroom_students
     @activities = load_activities
     @recovery_grades_by_student = load_recovery_grades
     load_official_grades
@@ -217,6 +224,55 @@ class GradesController < ApplicationController
     return :approved if score >= minimum_score.to_d
 
     :recovery
+  end
+
+  def build_annual_rows
+    oficiais = OfficialGrade.where(classroom_id: @classroom.id, bimester: 1..4).to_a
+    @anual_tem_siage = oficiais.any?
+    atividades = (1..4).index_with { |numero| Grades::BimesterScore.activities_for(@classroom, numero) }
+    recuperacoes = RecoveryGrade.where(classroom: @classroom, bimester: 1..4)
+                                 .index_by { |item| [ item.student_id, item.bimester ] }
+
+    @students.map do |student|
+      medias = (1..4).map do |numero|
+        lista = oficiais.select { |nota| nota.student_id == student.id && nota.bimester == numero }
+        oficial = Grades::MediaBimestral.escolher(lista, @classroom)
+        caderno = Grades::BimesterScore.new(
+          student: student,
+          activities: atividades[numero],
+          recovery: recuperacoes[[ student.id, numero ]]
+        ).final_score
+        Grades::MediaBimestral.exibida(oficial: oficial, caderno: caderno)
+      end
+      anual = Grades::ResultadoAnual.call(medias)
+      situacao = case anual[:resultado]
+                 when :aprovado then :aprovado
+                 when :recuperacao, :reprovado then :recuperacao
+                 else :em_andamento
+                 end
+
+      {
+        student: student,
+        enrollment: @enrollment_by_student_id[student.id],
+        medias: medias,
+        media_anual: situacao == :em_andamento ? nil : anual[:media],
+        situacao: situacao
+      }
+    end
+  end
+
+  def build_annual_statistics
+    medias = @rows.filter_map { |row| row[:media_anual] }
+
+    {
+      students: @students.count,
+      fechados: medias.size,
+      average: medias.any? ? (medias.sum(&:to_d) / medias.size).round(2) : nil,
+      approved: @rows.count { |row| row[:situacao] == :aprovado },
+      recovery: @rows.count { |row| row[:situacao] == :recuperacao },
+      origem: @anual_tem_siage ? :siage : :caderno,
+      siage_students: nil
+    }
   end
 
   def build_statistics

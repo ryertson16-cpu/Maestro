@@ -92,7 +92,45 @@ class GradesControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "5.0"
   end
 
+  test "a aba da media anual reune os quatro bimestres e a situacao" do
+    ana = @professor.students.create!(name: "Ana Lima")
+    Enrollment.create!(professor: @professor, student: ana, classroom: @sala, enrolled_on: Date.current, status: "active")
+    [ 7, 7, 7, 7 ].each_with_index { |media, indice| nota_no_bimestre(ana, indice + 1, media) }
+    [ 5, 5, 5, 5 ].each_with_index { |media, indice| nota_no_bimestre(@maria, indice + 1, media) }
+    nota_no_bimestre(@joao, 1, 8)
+
+    get grades_path(classroom_id: @sala.id, bimester: "ano")
+
+    assert_response :success
+    html = Nokogiri::HTML(response.body)
+    linha_ana = html.at_xpath("//tr[td[contains(., 'Ana Lima')]]")
+    linha_maria = html.at_xpath("//tr[td[contains(., 'Maria Silva')]]")
+    linha_joao = html.at_xpath("//tr[td[contains(., 'Joao Souza')]]")
+
+    assert_includes linha_ana.text, "7,00"
+    assert_includes linha_ana.at_css(".status-aprovado").text, "Aprovado"
+    assert_includes linha_maria.text, "5,00"
+    assert_includes linha_maria.at_css(".status-recuperacao").text, "Recuperação"
+    assert_nil linha_joao.at_css(".status-aprovado")
+    assert_nil linha_joao.at_css(".status-recuperacao")
+  end
+
   private
+
+  def nota_no_bimestre(aluno, bimestre, media)
+    OfficialGrade.create!(
+      student: aluno,
+      classroom: @sala,
+      course: @sala.course,
+      disciplina: "Química",
+      disciplina_key: OfficialGrade.chave("Química"),
+      bimester: bimestre,
+      period_average: media,
+      source: "siage",
+      imported_at: Time.current,
+      imported_by_professor: @professor
+    )
+  end
 
   def nota(aluno, period_average:, unit1_score: nil, unit2_score: nil)
     OfficialGrade.create!(

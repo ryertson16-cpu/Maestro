@@ -6103,6 +6103,25 @@ button.monitoring-filter-chip:hover {
   color: #ffffff;
 }
 
+.status-badge.status-aprovado,
+.status-badge.status-recuperacao {
+  display: inline-flex;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.status-badge.status-aprovado {
+  background: var(--color-success-light);
+  color: var(--color-success);
+}
+
+.status-badge.status-recuperacao {
+  background: var(--color-warning-light);
+  color: var(--color-warning);
+}
+
 .grades-summary-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

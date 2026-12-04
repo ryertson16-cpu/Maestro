@@ -10,6 +10,7 @@
   </div>
 
   <div class="page-header-actions">
+    <% unless @visao_anual %>
     <%= link_to "Fechamento guiado",
                 bimester_closing_path(
                   classroom_id: @classroom.id,
@@ -39,6 +40,7 @@
                   spreadsheet: 1
                 ),
                 class: "button button-secondary" %>
+    <% end %>
 
     <%= link_to "Voltar para atividades",
                 grade_levels_path(
@@ -61,9 +63,12 @@
                 ),
                 class: [
                   "grades-bimester-tab",
-                  ("active" if @bimester == number)
+                  ("active" if !@visao_anual && @bimester == number)
                 ].compact.join(" ") %>
   <% end %>
+  <%= link_to "Média anual",
+              grades_path(classroom_id: @classroom.id, bimester: "ano"),
+              class: [ "grades-bimester-tab", ("active" if @visao_anual) ].compact.join(" ") %>
 </section>
 
 <section class="grades-summary-grid">
@@ -76,8 +81,8 @@
   </div>
 
   <div class="classroom-summary-card summary-blue">
-    <span class="summary-label">Atividades</span>
-    <strong><%= @statistics[:activities] %></strong>
+    <span class="summary-label"><%= @visao_anual ? "Com os 4 bimestres" : "Atividades" %></span>
+    <strong><%= @visao_anual ? @statistics[:fechados] : @statistics[:activities] %></strong>
   </div>
 
   <div class="classroom-summary-card summary-green">
@@ -111,6 +116,55 @@
   </div>
 </section>
 
+<% if @visao_anual %>
+<section class="data-card">
+  <div class="section-header">
+    <div>
+      <h2>Média anual</h2>
+      <p>A média anual reúne as quatro médias bimestrais. Com 6,0 ou mais, o aluno está aprovado. Abaixo de 6,0, fica em recuperação.</p>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table class="grades-table">
+      <thead>
+        <tr>
+          <th>Aluno</th>
+          <th>1º bimestre</th>
+          <th>2º bimestre</th>
+          <th>3º bimestre</th>
+          <th>4º bimestre</th>
+          <th>Média anual</th>
+          <th>Situação</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @rows.each do |row| %>
+          <tr>
+            <td>
+              <strong><%= row[:student].name %></strong>
+              <%= enrollment_caderno_tag(row[:enrollment]) %>
+            </td>
+            <% row[:medias].each do |media| %>
+              <td><%= nota_da_tela(media) %></td>
+            <% end %>
+            <td><strong><%= row[:media_anual].present? ? number_with_precision(row[:media_anual], precision: 2, separator: ",") : "—" %></strong></td>
+            <td>
+              <% if row[:situacao] == :aprovado %>
+                <span class="status-badge status-aprovado">Aprovado</span>
+              <% elsif row[:situacao] == :recuperacao %>
+                <span class="status-badge status-recuperacao">Recuperação</span>
+              <% else %>
+                <span class="muted-text">—</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<% else %>
 <section class="data-card grades-settings-card">
   <div class="section-header">
     <div>
@@ -435,3 +489,4 @@
     </div>
   <% end %>
 </section>
+<% end %>
