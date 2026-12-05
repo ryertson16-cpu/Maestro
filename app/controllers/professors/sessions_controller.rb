@@ -8,9 +8,10 @@ module Professors
     end
 
     def after_sign_in_path_for(resource)
+      session[:segundo_fator_pendente] = true
       session.delete(:segundo_fator_ok)
       session[:maestro_login_alerts] = true
-      Professors::SegundoFator.enviar!(resource)
+      session[:segundo_fator_falhou] = !Professors::SegundoFator.enviar!(resource)
       professor_second_factor_path
     end
 

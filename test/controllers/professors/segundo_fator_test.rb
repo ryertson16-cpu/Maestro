@@ -30,11 +30,20 @@ class Professors::SegundoFatorTest < ActionDispatch::IntegrationTest
     texto = mail.text_part&.body&.to_s.presence || mail.body.to_s
     codigo = texto[/\d{6}/]
     assert codigo.present?
+    assert_includes mail.subject, codigo
     post professor_second_factor_path, params: { codigo: codigo, aceito: "1" }
 
     assert_redirected_to root_path
     assert AuditEvent.exists?(professor: @professor, action: "entrou")
     assert @professor.reload.terms_accepted_at.present?
+  end
+
+  test "quem ja estava na conta nao fica parado no codigo" do
+    sign_in @professor
+
+    get root_path
+
+    assert_no_match(%r{/professors/segundo-fator}, response.location.to_s)
   end
 
   test "codigo errado nao entra" do

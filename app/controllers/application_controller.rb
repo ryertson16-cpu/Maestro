@@ -27,6 +27,7 @@ class ApplicationController < ActionController::Base
 
   def require_second_factor
     return unless professor_signed_in?
+    return unless session[:segundo_fator_pendente]
     return if session[:segundo_fator_ok]
     return if Rails.env.test? && session[:exigir_segundo_fator].blank?
     return if controller_path == "professors/second_factors"

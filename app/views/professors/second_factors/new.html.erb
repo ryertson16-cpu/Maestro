@@ -1,12 +1,16 @@
 <section class="auth-card">
   <h1>Confirme a entrada</h1>
-  <p class="auth-lead">Enviamos um código de 6 dígitos para <%= current_professor.email %>.</p>
+  <% if @envio_falhou %>
+    <p class="auth-alert" role="alert">O código não saiu para <%= current_professor.email %>. Peça outro código.</p>
+  <% else %>
+    <p>Enviamos um código para <%= current_professor.email %>. O assunto é “Seu código do Maestro”. Se não aparecer, olhe o spam.</p>
+  <% end %>
 
   <% if flash[:alert].present? %>
     <p class="auth-alert" role="alert"><%= flash[:alert] %></p>
   <% end %>
   <% if flash[:notice].present? %>
-    <p class="auth-lead"><%= flash[:notice] %></p>
+    <p><%= flash[:notice] %></p>
   <% end %>
 
   <%= form_with url: professor_second_factor_path, method: :post, class: "auth-form" do %>
