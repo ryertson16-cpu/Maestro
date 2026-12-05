@@ -2,11 +2,10 @@
   <div class="grade-level-card-content">
     <div class="grade-level-card-header">
       <h3><%= name %></h3>
-      <% if grade_level %>
-        <span class="discipline-status <%= grade_level.active? ? "active" : "inactive" %>">
-          <%= grade_level.active? ? "Ativo" : "Inativo" %>
-        </span>
-      <% end %>
+      <% com_turma = count.to_i.positive? %>
+      <span class="discipline-status <%= com_turma ? "active" : "inactive" %>">
+        <%= com_turma ? "Ativo" : "Inativo" %>
+      </span>
     </div>
     <% if grade_level&.description.present? %>
       <p><%= grade_level.description %></p>

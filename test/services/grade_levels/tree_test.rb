@@ -25,8 +25,9 @@ class GradeLevels::TreeTest < ActiveSupport::TestCase
 
     branches = GradeLevels::Tree.call(@professor)
 
-    assert_equal [ :integral_tecnico ], branches.map { |branch| branch[:key] }
+    assert_equal [ :integral_tecnico, :integral, :regular ], branches.map { |branch| branch[:key] }
     assert_equal 3, branches.first[:count]
+    assert_equal [ 0, 0 ], branches[1..].map { |branch| branch[:count] }
     assert_equal [ "2º ano", "3º ano" ], branches.first[:years].map { |year| year[:label] }
     assert_equal [ 2, 1 ], branches.first[:years].map { |year| year[:count] }
   end

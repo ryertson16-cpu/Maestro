@@ -43,8 +43,8 @@ class CoursesIndexTest < ActionDispatch::IntegrationTest
     get courses_path
 
     assert_response :success
-    assert_match(/grade-level-map-root[\s\S]*Integral Técnico[\s\S]*grade-level-map-children[\s\S]*2º ano[\s\S]*3º ano/, response.body)
-    assert_not_includes response.body, ">Integral<"
-    assert_not_includes response.body, ">Regular<"
+    assert_match(/grade-level-map-root[\s\S]*Integral Técnico[\s\S]*discipline-status active[\s\S]*grade-level-map-children[\s\S]*2º ano[\s\S]*3º ano/, response.body)
+    assert_includes response.body, "discipline-status inactive"
+    assert_includes response.body, "Inativo"
   end
 end

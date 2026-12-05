@@ -54,13 +54,13 @@ module GradeLevels
         grouped[:regular].concat(pending)
       end
 
-      ORDER.filter_map { |key| branch_for(key, grouped[key]) }
+      ORDER.map { |key| branch_for(key, grouped[key]) }
     end
 
     private
 
     def branch_for(key, rooms)
-      return if rooms.blank?
+      rooms = Array(rooms)
 
       {
         key: key,
