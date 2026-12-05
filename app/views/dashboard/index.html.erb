@@ -161,7 +161,14 @@
     <%= link_to lira_path, class: "dashboard-launch-tile" do %>
       <%= maestro_assistant_mark(size: :sm) %>
       <h2>Maestro</h2>
-      <p>Aulas, chamada, SIAGE e alertas. Sem OpenAI/Gemini, só comandos locais.</p>
+      <p>
+        Aulas, chamada, SIAGE e alertas.
+        <% if Lira.llm_enabled? %>
+          O Assistente usa <%= Lira.brain_label %>.
+        <% else %>
+          Sem a chave do modelo, valem os comandos locais.
+        <% end %>
+      </p>
     <% end %>
 
     <% if platform_operator? %>

@@ -47,15 +47,11 @@ module Maestro
       failed = summary[:failed].to_i
       return true if pending.zero? && failed.zero?
 
-      parts = []
-      parts << "#{pending} #{pending == 1 ? "aula pendente" : "aulas pendentes"}" if pending.positive?
-      parts << "#{failed} #{failed == 1 ? "falha" : "falhas"}" if failed.positive?
-
       record_notice(
         rule: rule,
         fingerprint: "siage_pending:#{@now.to_date}",
         title: "SIAGE",
-        body: "Há #{parts.to_sentence} no livro-razão.",
+        body: Siage::Ledger.aviso(@professor),
         url: helpers.siage_ledger_path
       )
       true
@@ -81,7 +77,7 @@ module Maestro
         rule: rule,
         fingerprint: "weekly_backup:#{@now.to_date.cwyear}-#{@now.to_date.cweek}",
         title: "Backup do caderno",
-        body: "Os dados ficam só neste computador. Guarde uma cópia (pasta do Maestro ou exportação) para não perder o ano letivo.",
+        body: "Os dados do caderno ficam no servidor do Maestro. Guarde uma cópia exportada se quiser um backup seu.",
         url: helpers.settings_path
       )
       true

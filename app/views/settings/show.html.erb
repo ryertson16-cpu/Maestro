@@ -101,7 +101,7 @@
       </div>
       <div>
         <dt>CPF do SIAGE</dt>
-        <dd><%= @professor.cpf.present? ? @professor.cpf.gsub(/(\d{3})(\d{3})(\d{3})(\d{2})/, '\1.\2.\3-\4') : "Não informado" %></dd>
+        <dd><%= cpf_mascarado(@professor.cpf) %></dd>
       </div>
       <div>
         <dt>Senha do SIAGE</dt>
@@ -248,10 +248,10 @@
     <div class="profile-section-header">
       <div>
         <span class="section-eyebrow">Agente</span>
-        <h2>Automações neste PC</h2>
+        <h2>Avisos automáticos</h2>
         <p>
           O Maestro avisa no sino e, se o WhatsApp da Meta estiver configurado,
-          também no celular. Só funciona com o aplicativo aberto.
+          também no celular. Os avisos rodam no servidor do Maestro, com o site aberto ou não.
           Não lança nota, falta nem SIAGE. Comandos: hoje, status, avisos, ajuda.
           Conversas em linguagem natural usam o cérebro deste servidor:
           <%= Lira.brain_label %>. A chave fica no .env, não nesta tela.

@@ -1,4 +1,10 @@
 pt-BR:
+  support:
+    array:
+      words_connector: ", "
+      two_words_connector: " e "
+      last_word_connector: " e "
+
   date:
     formats:
       default: "%d/%m/%Y"

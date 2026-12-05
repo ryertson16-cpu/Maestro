@@ -48,6 +48,13 @@ module Monitoring
       rows_for(classroom)
     end
 
+    def teacher_pendings
+      return [] if classroom.blank?
+
+      rows_for(classroom)
+      @teacher_pendings_by_classroom[classroom.id] || []
+    end
+
     def visible_rows
       student_rows
         .select { |row| row.matches_filter?(filter) }
@@ -145,6 +152,20 @@ module Monitoring
                            )
                            .group_by(&:enrollment_id)
 
+      graded_activity_ids = submissions.each_value.filter_map do |submission|
+        submission.activity_id if NumericScore.recorded?(submission.score)
+      end.to_set
+      teacher_items = activities.select do |activity|
+        activity.due_date.present? &&
+          activity.due_date <= Date.current &&
+          !graded_activity_ids.include?(activity.id)
+      end
+      @teacher_pendings_by_classroom ||= {}
+      @teacher_pendings_by_classroom[classroom.id] = teacher_items.map do |activity|
+        { classroom: classroom, activity: activity, reason: "Nota sem lançamento" }
+      end
+      ungraded_ids = teacher_items.map(&:id).to_set
+
       enrollments.map do |enrollment|
         student = enrollment.student
 
@@ -159,7 +180,8 @@ module Monitoring
           activity = item[:activity]
           submission = item[:submission]
 
-          activity.required_delivery_for?(student) &&
+          !ungraded_ids.include?(activity.id) &&
+            activity.required_delivery_for?(student) &&
             submission.blank? &&
             activity.due_date.present? &&
             activity.due_date <= Date.current
@@ -169,7 +191,8 @@ module Monitoring
           activity = item[:activity]
           submission = item[:submission]
 
-          activity.required_delivery_for?(student) &&
+          !ungraded_ids.include?(activity.id) &&
+            activity.required_delivery_for?(student) &&
             activity.due_date.present? &&
             activity.due_date <= Date.current &&
             !NumericScore.recorded?(submission&.score)

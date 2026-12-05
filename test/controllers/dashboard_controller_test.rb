@@ -39,5 +39,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "pendentes no SIAGE"
     assert_includes response.body, "alunos em alerta"
     refute_includes response.body, "Acesso rápido"
+    refute_includes response.body, "Sem OpenAI/Gemini, só comandos locais"
+    assert_equal "Maria e João", [ "Maria", "João" ].to_sentence
   end
 end

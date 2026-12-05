@@ -148,6 +148,33 @@
       </div>
     </div>
 
+    <% if @report.teacher_pendings.any? %>
+      <section class="monitoring-alert-panel monitoring-panel-warning" aria-label="Pendências do professor">
+        <div class="monitoring-panel-heading">
+          <div>
+            <%= maestro_icon :chart, size: :sm %>
+            <h3>Pendências do professor</h3>
+          </div>
+          <strong><%= @report.teacher_pendings.size %></strong>
+        </div>
+        <p class="classroom-pending-help">
+          A atividade passou do prazo e ninguém desta turma tem nota lançada.
+          Isso fica aqui, e não vira alerta de cada aluno.
+        </p>
+        <div class="monitoring-activity-list">
+          <% @report.teacher_pendings.each do |item| %>
+            <div class="monitoring-activity-item">
+              <div>
+                <strong><%= item[:activity].title %></strong>
+                <span><%= item[:reason] %></span>
+              </div>
+              <small><%= item[:activity].bimester %>º bimestre</small>
+            </div>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+
     <section class="attendance-summary monitoring-summary" aria-label="Resumo de alertas">
       <article class="summary-card summary-total">
         <span class="summary-label">Em alerta</span>
@@ -209,7 +236,13 @@
       <div class="empty-state monitoring-empty-state monitoring-empty-ok">
         <%= maestro_icon :check, html_class: "maestro-icon-success" %>
         <strong>Nenhum aluno em alerta neste mês.</strong>
-        <p>Atividades, notas e frequência desta turma estão em dia.</p>
+        <p>
+          <% if @report.teacher_pendings.any? %>
+            Nenhum aluno em alerta. As notas que faltam estão nas pendências do professor.
+          <% else %>
+            Atividades, notas e frequência desta turma estão em dia.
+          <% end %>
+        </p>
       </div>
     <% elsif @visible_rows.any? %>
       <div class="monitoring-students-list">

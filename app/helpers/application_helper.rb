@@ -11,6 +11,20 @@ module ApplicationHelper
     "#{quantidade} #{quantidade == 1 ? singular : plural}"
   end
 
+  def cpf_mascarado(valor)
+    digitos = valor.to_s.gsub(/\D/, "")
+    return "Não informado" if digitos.blank?
+    return "Cadastrado" if digitos.length < 2
+
+    "***.***.***-#{digitos[-2, 2]}"
+  end
+
+  def aviso_corpo(notice)
+    return Siage::Ledger.aviso(current_professor) if notice.kind == "siage_pending"
+
+    notice.body
+  end
+
   def maestro_toasts
     toasts = []
     recap = maestro_recap_toast

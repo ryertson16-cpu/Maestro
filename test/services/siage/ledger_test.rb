@@ -139,4 +139,22 @@ class Siage::LedgerTest < ActiveSupport::TestCase
     assert_equal 1, summary[:queued]
     assert_equal 0, summary[:verified]
   end
+
+  test "aviso uses the same failure total as the ledger and joins with e" do
+    other = @professor.lessons.create!(
+      classroom: @classroom,
+      lesson_date: Date.yesterday,
+      theme: "Outra"
+    )
+    SiageShipment.record!(
+      professor: @professor,
+      classroom: @classroom,
+      lesson: other,
+      kind: "lesson",
+      status: "failed"
+    )
+
+    assert_equal "Há 1 aula pendente e 1 falha no livro-razão.", Siage::Ledger.aviso(@professor)
+    assert_equal 1, Siage::Ledger.new(professor: @professor).summary[:failed]
+  end
 end

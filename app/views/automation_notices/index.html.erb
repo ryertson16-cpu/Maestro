@@ -4,9 +4,10 @@
   <div class="avisos-page-title">
     <%= maestro_icon :bell, size: :lg %>
     <h1>Avisos do Maestro</h1>
-    <p>
-      O agente lê o caderno neste computador e deixa recados. Nada disso vai para a nuvem.
-    </p>
+      <p>
+        Os avisos saem do caderno no servidor do Maestro.
+        O sino mostra a situação atual do livro-razão; e-mail e WhatsApp só saem se você ligar o canal.
+      </p>
   </div>
 
   <div class="page-actions">
@@ -31,7 +32,7 @@
                     class: "discipline-catalog-item#{' is-unread' if notice.unread?}" do %>
           <div>
             <h3><%= notice.title %></h3>
-            <p><%= notice.body %></p>
+            <p><%= aviso_corpo(notice) %></p>
             <p class="section-eyebrow"><%= l(notice.created_at) %></p>
           </div>
         <% end %>

@@ -40,6 +40,18 @@ module Siage
       }
     end
 
+    def self.aviso(professor)
+      summary = new(professor: professor).summary
+      pending = summary[:pending].to_i
+      failed = summary[:failed].to_i
+      return "Não há pendência nem falha no livro-razão." if pending.zero? && failed.zero?
+
+      parts = []
+      parts << "#{pending} #{pending == 1 ? "aula pendente" : "aulas pendentes"}" if pending.positive?
+      parts << "#{failed} #{failed == 1 ? "falha" : "falhas"}" if failed.positive?
+      "Há #{parts.to_sentence} no livro-razão."
+    end
+
     private
 
     def lessons
