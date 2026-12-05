@@ -11,7 +11,8 @@
   grade_history = @grade_history || { activities: [], bimesters: [] }
   grade_activities = grade_history[:activities] || []
   grade_bimesters = grade_history[:bimesters] || []
-  has_grade_history = grade_activities.any? || grade_bimesters.any?
+  has_grade_history = grade_activities.any? { |item| item[:score].present? || item[:class_average].present? } ||
+    grade_bimesters.any? { |item| item[:score].present? || item[:class_average].present? }
 %>
 
 <div class="student-show-hero">
@@ -107,38 +108,6 @@
   <%= link_to "Editar",
               edit_student_path(@student),
               class: "button button-secondary" %>
-
-  <%= button_to "Resetar senha do portal",
-                reset_portal_password_student_path(@student),
-                method: :post,
-                class: "button button-secondary",
-                form: { data: { turbo: false } },
-                data: {
-                  turbo_confirm: "A senha do portal volta a ser o último sobrenome. O aluno terá que trocá-la ao entrar."
-                } %>
-
-  <% if @student.portal_account&.bloqueado? %>
-    <%= button_to "Desbloquear portal",
-                  unblock_portal_student_path(@student),
-                  method: :post,
-                  class: "button button-secondary" %>
-  <% elsif @student.portal_account %>
-    <%= button_to "Bloquear portal",
-                  block_portal_student_path(@student),
-                  method: :post,
-                  class: "button button-secondary",
-                  form: { data: { turbo: false } },
-                  data: { turbo_confirm: "Este aluno deixa de entrar no portal, mesmo com a turma ativa." } %>
-  <% end %>
-
-  <%= button_to "Excluir aluno",
-                student_path(@student),
-                method: :delete,
-                class: "button-link-danger",
-                data: {
-                  turbo_confirm:
-                    "Excluir #{@student.name} apaga a matrícula, as notas e a frequência. Não dá para desfazer."
-                } %>
 </div>
 
 <section class="data-card" aria-label="Responsáveis">
@@ -146,19 +115,24 @@
     <div>
       <span class="section-eyebrow">Portal</span>
       <h2>Responsáveis</h2>
+      <p>Entra no portal com <strong><%= PortalAccounts::Nome.login(@student.name) %></strong>.</p>
     </div>
   </div>
   <% vinculos = @student.portal_account ? @student.portal_account.responsavel_alunos.includes(:responsavel).order(created_at: :desc) : [] %>
   <% if vinculos.any? %>
-    <ul>
+    <ul class="student-guardian-list">
       <% vinculos.each do |vinculo| %>
         <li>
-          <%= vinculo.responsavel.nome %>
+          <strong><%= vinculo.responsavel.nome %></strong>
           · <%= vinculo.parentesco %>
-          · E-mail <%= vinculo.responsavel.email_mascarado.presence || "não informado" %>
-          · WhatsApp <%= vinculo.responsavel.whatsapp_formatado.presence || "não informado" %>
-          · <%= l(vinculo.created_at.to_date) %>
-          · CPF <%= vinculo.responsavel.cpf_mascarado %>
+          <div>
+            WhatsApp <%= vinculo.responsavel.whatsapp_formatado.presence || "não informado" %>
+            · E-mail <%= vinculo.responsavel.email_mascarado.presence || "não informado" %>
+          </div>
+          <small class="student-guardian-meta">
+            CPF <%= vinculo.responsavel.cpf_mascarado %>
+            · vinculado em <%= l(vinculo.created_at.to_date) %>
+          </small>
           <%= button_to "Remover",
                         student_responsavei_path(@student, vinculo),
                         method: :delete,
@@ -181,10 +155,12 @@
     </div>
   </div>
 
-  <%= form_with url: student_occurrences_path(@student),
-                method: :post,
-                local: true,
-                class: "form-grid" do %>
+  <details class="student-occurrence-form">
+    <summary>Registrar ocorrência</summary>
+    <%= form_with url: student_occurrences_path(@student),
+                  method: :post,
+                  local: true,
+                  class: "form-grid" do %>
     <div class="form-field">
       <label for="occurrence_occurred_on">Data</label>
       <%= date_field_tag "student_occurrence[occurred_on]",
@@ -221,6 +197,7 @@
       <%= submit_tag "Registrar ocorrência", class: "button button-primary" %>
     </div>
   <% end %>
+  </details>
 
   <% if @student_occurrences.any? %>
     <div class="table-wrapper" style="margin-top: 18px">
@@ -283,62 +260,70 @@
   </section>
 <% end %>
 
-<section class="attendance-summary classroom-show-summary" aria-label="Resumo de frequência">
+<section class="attendance-summary student-bimester-summary" aria-label="Bimestre atual">
   <article class="summary-card">
     <div class="summary-card-top">
-      <span class="summary-label">Frequência do mês</span>
+      <span class="summary-label">Frequência do <%= @faixa.bimester %>º bimestre</span>
       <%= maestro_icon :chart, size: :sm %>
     </div>
     <strong>
-      <%= @attendance_percentage.present? ? "#{@attendance_percentage}%" : "—" %>
+      <%= @faixa.percentage.present? ? "#{@faixa.percentage}%" : "—" %>
     </strong>
-  </article>
-
-  <article class="summary-card summary-present">
-    <div class="summary-card-top">
-      <span class="summary-label">Presenças</span>
-      <%= maestro_icon :check, size: :sm, html_class: "maestro-icon-success" %>
-    </div>
-    <strong><%= @attendance_present %></strong>
   </article>
 
   <article class="summary-card summary-absent">
     <div class="summary-card-top">
-      <span class="summary-label">Faltas</span>
+      <span class="summary-label">Faltas no bimestre</span>
       <%= maestro_icon :warning, size: :sm, html_class: "maestro-icon-danger" %>
     </div>
-    <strong><%= @attendance_absent %></strong>
+    <strong><%= @faixa.absences %></strong>
   </article>
 
-  <article class="summary-card summary-justified">
+  <article class="summary-card">
     <div class="summary-card-top">
-      <span class="summary-label">Justificadas</span>
+      <span class="summary-label">Média do período</span>
+      <%= maestro_icon :check, size: :sm %>
+    </div>
+    <strong>
+      <%= @faixa.media.present? ? number_with_precision(@faixa.media, precision: 1) : "—" %>
+    </strong>
+  </article>
+
+  <article class="summary-card">
+    <div class="summary-card-top">
+      <span class="summary-label">Entregas em aberto</span>
       <%= maestro_icon :calendar, size: :sm %>
     </div>
-    <strong><%= @attendance_justified %></strong>
-  </article>
-
-  <article class="summary-card summary-late">
-    <div class="summary-card-top">
-      <span class="summary-label">Atrasos</span>
-      <%= maestro_icon :warning, size: :sm, html_class: "maestro-icon-warning" %>
-    </div>
-    <strong><%= @attendance_late %></strong>
+    <strong><%= @faixa.pending_count %></strong>
   </article>
 </section>
 
+<% if @faixa.streak == 1 %>
+  <p class="student-streak-note">Faltou o último dia letivo.</p>
+<% elsif @faixa.streak.to_i > 1 %>
+  <p class="student-streak-note">Faltou os últimos <%= @faixa.streak %> dias letivos.</p>
+<% end %>
+
+<% if @faixa.resultado == :aprovado %>
+  <p class="student-year-note">Situação do ano: Aprovado.</p>
+<% elsif @faixa.resultado == :recuperacao %>
+  <p class="student-year-note">Situação do ano: Recuperação. Precisa de <%= number_with_precision(@faixa.nota_recuperacao, precision: 1) %> na prova final.</p>
+<% elsif @faixa.resultado == :reprovado %>
+  <p class="student-year-note">Situação do ano: Reprovado.</p>
+<% end %>
+
+<% if has_grade_history %>
 <section class="data-card student-grade-history-card"
          id="student-grade-history"
          data-grade-history="<%= json_escape(grade_history.to_json) %>">
   <div class="section-header">
     <div>
       <span class="section-eyebrow">Desempenho</span>
-      <h2>Evolução das notas</h2>
-      <p>Comparação do aluno com a média da turma ao longo do tempo.</p>
+      <h2>Média do caderno</h2>
+      <p>Nota do caderno comparada com a média da turma. A média oficial do período fica na faixa do bimestre.</p>
     </div>
   </div>
 
-  <% if has_grade_history %>
     <div class="monitoring-chip-row student-chart-modes" role="tablist" aria-label="Recorte do gráfico">
       <button type="button"
               class="monitoring-filter-chip is-active"
@@ -357,7 +342,7 @@
     <div class="grade-history-legend student-chart-legend">
       <span>
         <i class="grade-history-legend-student"></i>
-        Nota do aluno
+        Média do caderno
       </span>
       <span>
         <i class="grade-history-legend-class"></i>
@@ -382,14 +367,8 @@
       <strong>Não há notas suficientes para o gráfico.</strong>
       <p>A curva aparece quando existem notas lançadas para o aluno ou para a turma.</p>
     </div>
-  <% else %>
-    <div class="empty-state">
-      <%= maestro_icon :chart %>
-      <strong>Nenhuma nota encontrada.</strong>
-      <p>O gráfico aparece quando houver atividades avaliadas.</p>
-    </div>
-  <% end %>
 </section>
+<% end %>
 
 <section class="data-card">
   <div class="section-header">
@@ -408,7 +387,7 @@
         <% activity = row[:activity] %>
         <article class="student-pending-item">
           <div>
-            <strong><%= activity.title %></strong>
+            <strong><%= link_to activity.title, correct_activity_path(activity) %></strong>
             <span>
               <%= activity.lesson.course&.name || "Disciplina não informada" %>
             </span>
@@ -442,8 +421,10 @@
 <% if @current_classroom %>
   <section class="data-card">
     <h2>Parecer do conselho (<%= @current_bimester %>º bimestre)</h2>
-    <% if @council_note %>
-      <p><%= @council_note.body %></p>
+    <% if @council_note&.trend_label %>
+      <p>Tendência: <%= @council_note.trend_label %>.</p>
+    <% elsif @council_note %>
+      <p>Parecer já gerado para este bimestre.</p>
     <% else %>
       <p>Ainda não há parecer gerado para este aluno.</p>
     <% end %>
@@ -494,7 +475,33 @@
   </section>
 
   <section class="student-history-block">
-    <h3>Frequência</h3>
+    <h3>Frequência de <%= l(@attendance_month, format: "%B") %></h3>
+    <section class="attendance-summary student-month-summary" aria-label="Frequência do mês">
+      <article class="summary-card">
+        <div class="summary-card-top">
+          <span class="summary-label">No mês</span>
+        </div>
+        <strong><%= @attendance_percentage.present? ? "#{@attendance_percentage}%" : "—" %></strong>
+      </article>
+      <article class="summary-card summary-present">
+        <div class="summary-card-top">
+          <span class="summary-label">Presenças</span>
+        </div>
+        <strong><%= @attendance_present %></strong>
+      </article>
+      <article class="summary-card summary-justified">
+        <div class="summary-card-top">
+          <span class="summary-label">Justificadas</span>
+        </div>
+        <strong><%= @attendance_justified %></strong>
+      </article>
+      <article class="summary-card summary-late">
+        <div class="summary-card-top">
+          <span class="summary-label">Atrasos</span>
+        </div>
+        <strong><%= @attendance_late %></strong>
+      </article>
+    </section>
     <% if @attendance_records.any? %>
       <div class="table-wrapper">
         <table>
@@ -533,8 +540,9 @@
   </section>
 
   <section class="student-history-block">
-    <h3>Atividades</h3>
-    <% if @student_activity_rows.any? %>
+    <h3>Atividades entregues</h3>
+    <% entregues = @student_activity_rows.reject { |row| row[:status_key] == "not_delivered" } %>
+    <% if entregues.any? %>
       <div class="table-wrapper">
         <table class="student-activities-history-table">
           <thead>
@@ -546,7 +554,7 @@
             </tr>
           </thead>
           <tbody>
-            <% @student_activity_rows.each do |row| %>
+            <% entregues.each do |row| %>
               <% activity = row[:activity] %>
               <% lesson = activity.lesson %>
               <% submission = row[:submission] %>
@@ -580,7 +588,7 @@
         </table>
       </div>
     <% else %>
-      <p class="muted-text">Nenhuma atividade encontrada.</p>
+      <p class="muted-text">Nenhuma atividade entregue.</p>
     <% end %>
   </section>
 </details>

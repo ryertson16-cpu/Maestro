@@ -2677,6 +2677,40 @@ button.button-link-danger:hover {
   margin-top: 0;
 }
 
+.attendance-summary.student-bimester-summary,
+.attendance-summary.student-month-summary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.student-streak-note,
+.student-year-note {
+  margin: -8px 0 20px;
+}
+
+.student-guardian-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.student-guardian-meta {
+  display: block;
+  color: var(--color-muted, #707891);
+  font-size: 0.85rem;
+}
+
+.student-occurrence-form summary,
+.student-account-tools h2 {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.student-account-tools h2 {
+  cursor: default;
+  margin-top: 0;
+}
+
 .attendance-summary.activity-tracking-summary {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 0;

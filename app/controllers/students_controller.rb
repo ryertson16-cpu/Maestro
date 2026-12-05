@@ -179,6 +179,7 @@ class StudentsController < ApplicationController
 
   def edit
     load_form_options
+    @pode_excluir = aluno_sem_nota_nem_chamada?
   end
 
   def update
@@ -231,6 +232,15 @@ class StudentsController < ApplicationController
   def conta_do_portal_sozinha?
     conta_id = @student.portal_account_id
     conta_id.present? && Student.where(portal_account_id: conta_id).where.not(id: @student.id).none?
+  end
+
+  def aluno_sem_nota_nem_chamada?
+    return false if AttendanceRecord.joins(:enrollment).where(enrollments: { student_id: @student.id }).exists?
+    return false if OfficialGrade.where(student_id: @student.id).exists?
+    return false if RecoveryGrade.where(student_id: @student.id).exists?
+    return false if ActivitySubmission.where(student_id: @student.id).where.not(score: nil).exists?
+
+    true
   end
 
   def after_destroy_path(classroom_id)
@@ -406,6 +416,13 @@ class StudentsController < ApplicationController
       occurred_on: Date.current,
       classroom: @current_classroom,
       kind: "other"
+    )
+    @faixa = Students::FaixaBimestre.call(
+      professor: current_professor,
+      student: @student,
+      classroom: @current_classroom,
+      enrollment: enrollment,
+      pending_count: @pending_activity_rows.size
     )
   end
 

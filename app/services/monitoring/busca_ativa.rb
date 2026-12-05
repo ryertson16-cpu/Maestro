@@ -5,8 +5,14 @@ module Monitoring
       :student, :classroom, :streak, :percentage, :reasons, :history, :message, :last_contact
     )
 
+    Presenca = Data.define(:percentage, :absences, :streak)
+
     def self.call(professor, classroom: nil, on: Date.current)
       new(professor, classroom:, on:).call
+    end
+
+    def self.presenca(professor, enrollment, on: Date.current)
+      new(professor, classroom: enrollment&.classroom, on:).presenca_de(enrollment)
     end
 
     def self.recados_para(portal_account)
@@ -63,6 +69,32 @@ module Monitoring
           last_contact: contacts[enrollment.student_id]
         )
       end.sort_by { |entry| [ -entry.streak, entry.student.name ] }
+    end
+
+    def presenca_de(enrollment)
+      vazia = Presenca.new(percentage: nil, absences: 0, streak: 0)
+      return vazia if enrollment.blank?
+
+      days = school_days
+      return vazia if days.empty?
+
+      list = AttendanceRecord.where(
+        professor: @professor,
+        enrollment: enrollment,
+        attendance_date: days.min..days.max
+      ).to_a
+      called = AttendanceRecord.joins(:enrollment)
+                               .where(professor: @professor, attendance_date: days.min..days.max)
+                               .where(enrollments: { classroom_id: enrollment.classroom_id })
+                               .distinct
+                               .pluck(:attendance_date)
+      school_called = called.select { |date| days.include?(date) }.sort
+      by_date = list.group_by(&:attendance_date)
+      Presenca.new(
+        percentage: Attendance::Frequency.percentage(list),
+        absences: list.count(&:absent?),
+        streak: streak_for(school_called, by_date)
+      )
     end
 
     private

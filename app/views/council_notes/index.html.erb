@@ -24,17 +24,33 @@
                 class: "button button-primary" %>
 </section>
 
-<% @students.each do |student| %>
-  <% note = @notes[student.id] %>
-  <section class="data-card">
-    <h2><%= student.name %></h2>
-    <% if note %>
-      <%= form_with url: council_note_path(note), method: :patch, local: true do %>
-        <%= text_area_tag :body, note.body, rows: 5 %>
-        <%= submit_tag "Salvar parecer", class: "button button-primary" %>
-      <% end %>
-    <% else %>
-      <p>Ainda sem parecer. Clique em Gerar pareceres.</p>
+<% if @notes.any? %>
+  <%= form_with url: update_all_council_notes_path, method: :patch, local: true do %>
+    <%= hidden_field_tag :classroom_id, @classroom.id %>
+    <%= hidden_field_tag :bimester, @bimester %>
+    <% @students.each do |student| %>
+      <% note = @notes[student.id] %>
+      <section class="data-card">
+        <h2>
+          <%= student.name %>
+          <% if note&.trend_label %>
+            · <%= note.trend_label %>
+          <% end %>
+        </h2>
+        <% if note %>
+          <%= text_area_tag "notes[#{note.id}][body]", note.body, rows: 5 %>
+        <% else %>
+          <p>Ainda sem parecer. Clique em Gerar pareceres.</p>
+        <% end %>
+      </section>
     <% end %>
-  </section>
+    <%= submit_tag "Salvar pareceres da turma", class: "button button-primary" %>
+  <% end %>
+<% else %>
+  <% @students.each do |student| %>
+    <section class="data-card">
+      <h2><%= student.name %></h2>
+      <p>Ainda sem parecer. Clique em Gerar pareceres.</p>
+    </section>
+  <% end %>
 <% end %>

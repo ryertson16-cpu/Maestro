@@ -12,3 +12,43 @@
              classrooms: @classrooms,
              show_classroom: false %>
 </section>
+
+<section class="form-card student-account-tools">
+  <h2>Conta do portal</h2>
+  <div class="classroom-show-actions">
+    <%= button_to "Resetar senha do portal",
+                  reset_portal_password_student_path(@student),
+                  method: :post,
+                  class: "button button-secondary",
+                  form: { data: { turbo: false } },
+                  data: {
+                    turbo_confirm: "A senha do portal volta a ser o último sobrenome. O aluno terá que trocá-la ao entrar."
+                  } %>
+
+    <% if @student.portal_account&.bloqueado? %>
+      <%= button_to "Desbloquear portal",
+                    unblock_portal_student_path(@student),
+                    method: :post,
+                    class: "button button-secondary" %>
+    <% elsif @student.portal_account %>
+      <%= button_to "Bloquear portal",
+                    block_portal_student_path(@student),
+                    method: :post,
+                    class: "button button-secondary",
+                    form: { data: { turbo: false } },
+                    data: { turbo_confirm: "Este aluno deixa de entrar no portal, mesmo com a turma ativa." } %>
+    <% end %>
+  </div>
+
+  <% if @pode_excluir %>
+    <%= button_to "Excluir aluno",
+                  student_path(@student),
+                  method: :delete,
+                  class: "button-link-danger",
+                  data: {
+                    turbo_confirm: "Excluir #{@student.name} apaga a matrícula. Não dá para desfazer."
+                  } %>
+  <% else %>
+    <p class="muted-text">Este aluno já tem nota ou chamada, então a exclusão fica indisponível.</p>
+  <% end %>
+</section>

@@ -21,12 +21,12 @@ class CouncilNotesController < ApplicationController
                .includes(:student)
 
     students.each do |enrollment|
-      body = Council::NoteBuilder.new(
+      built = Council::NoteBuilder.new(
         professor: current_professor,
         classroom: @classroom,
         student: enrollment.student,
         bimester: @bimester
-      ).body
+      ).call
 
       note = CouncilNote.find_or_initialize_by(
         professor: current_professor,
@@ -34,13 +34,33 @@ class CouncilNotesController < ApplicationController
         student: enrollment.student,
         bimester: @bimester
       )
-      note.body = body
+      note.body = built.body
+      note.trend = built.trend
+      note.previous_snapshot = built.snapshot
       note.generated_at = Time.current
       note.save!
     end
 
     redirect_to council_notes_path(classroom_id: @classroom.id, bimester: @bimester),
                 notice: "Pareceres gerados. Revise antes do conselho."
+  end
+
+  def update_all
+    saved = 0
+    notes_param.each do |id, attrs|
+      note = current_professor.council_notes.find_by(id: id)
+      next if note.blank?
+      next unless note.classroom_id == @classroom.id && note.bimester == @bimester
+
+      body = attrs[:body].to_s
+      next if body.blank?
+
+      note.update!(body: body)
+      saved += 1
+    end
+
+    redirect_to council_notes_path(classroom_id: @classroom.id, bimester: @bimester),
+                notice: "Pareceres da turma salvos (#{saved})."
   end
 
   def update
@@ -55,6 +75,13 @@ class CouncilNotesController < ApplicationController
   end
 
   private
+
+  def notes_param
+    raw = params[:notes]
+    return {} if raw.blank?
+
+    raw.to_unsafe_h.transform_values { |attrs| ActionController::Parameters.new(attrs).permit(:body) }
+  end
 
   def set_context
     @classrooms = current_professor.classrooms.order(:name)

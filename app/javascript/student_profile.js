@@ -143,7 +143,7 @@ function renderSummary(summary, title, data) {
       <strong>${escapeHtml(title)}</strong>
     </div>
     <div class="grade-history-summary-item">
-      <span>Aluno</span>
+      <span>Caderno</span>
       <strong>${formatScore(data?.score)}</strong>
     </div>
     <div class="grade-history-summary-item">

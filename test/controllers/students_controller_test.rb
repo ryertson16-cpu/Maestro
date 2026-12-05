@@ -33,12 +33,37 @@ class StudentsControllerTest < ActionDispatch::IntegrationTest
     )
   end
 
-  test "student profile has a delete button" do
+  test "student profile shows the bimester strip and keeps account actions on edit" do
     get student_path(@student)
 
     assert_response :success
+    assert_includes response.body, "Frequência do"
+    assert_includes response.body, "Média do período"
+    assert_includes response.body, "Entra no portal com"
+    assert_includes response.body, "andriele yasmin monteiro de souza"
+    assert_not_includes response.body, "Excluir aluno"
+
+    get edit_student_path(@student)
+
+    assert_response :success
     assert_includes response.body, "Excluir aluno"
-    assert_includes response.body, student_path(@student)
+    assert_includes response.body, "Resetar senha do portal"
+  end
+
+  test "edit hides delete when the student already has attendance" do
+    enrollment = @student.enrollments.first
+    AttendanceRecord.create!(
+      professor: @professor,
+      enrollment: enrollment,
+      attendance_date: Date.new(2026, 12, 4),
+      status: "present"
+    )
+
+    get edit_student_path(@student)
+
+    assert_response :success
+    assert_not_includes response.body, "Excluir aluno"
+    assert_includes response.body, "já tem nota ou chamada"
   end
 
   test "destroy removes the student even with enrollment history" do

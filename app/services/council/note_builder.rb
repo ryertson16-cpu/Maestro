@@ -8,17 +8,43 @@ module Council
     end
 
     def body
+      call.body
+    end
+
+    def call
+      current = PeriodSnapshot.for(
+        professor: @professor,
+        classroom: @classroom,
+        student: @student,
+        bimester: @bimester
+      )
+      previous = if @bimester.to_i > 1
+                   PeriodSnapshot.for(
+                     professor: @professor,
+                     classroom: @classroom,
+                     student: @student,
+                     bimester: @bimester.to_i - 1
+                   )
+                 end
+      trend = Trend.decide(previous, current)
       parts = [
         "#{@student.name} foi acompanhado(a) na turma #{@classroom.name} no #{@bimester}º bimestre.",
         attendance_line,
         grades_line,
         activities_line,
+        Trend.sentence(previous, current, trend),
         trajectory_line
       ].compact
 
       parts << "O parecer pode ser ajustado pelo professor antes do conselho de classe."
-      parts.join(" ")
+      Result.new(
+        body: parts.join(" "),
+        trend: trend,
+        snapshot: { "previous" => previous, "current" => current }
+      )
     end
+
+    Result = Data.define(:body, :trend, :snapshot)
 
     private
 

@@ -596,6 +596,7 @@ Rails.application.routes.draw do
   resources :council_notes, only: %i[index update] do
     collection do
       post :generate
+      patch :update_all
     end
   end
 

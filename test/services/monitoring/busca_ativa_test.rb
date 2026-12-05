@@ -53,13 +53,17 @@ class Monitoring::BuscaAtivaTest < ActiveSupport::TestCase
     assert_includes entry.reasons.join, "50"
   end
 
-  test "presenca no meio tira da lista quando a frequencia segue em 75" do
+  test "presenca conta duas faltas seguidas antes de entrar na busca ativa" do
     marcar(Date.new(2026, 11, 30), "present")
     marcar(Date.new(2026, 12, 1), "present")
     marcar(Date.new(2026, 12, 2), "present")
     marcar(Date.new(2026, 12, 3), "present")
     marcar(Date.new(2026, 12, 4), "absent")
 
+    presenca = Monitoring::BuscaAtiva.presenca(@professor, @enrollment, on: @on)
+
+    assert_equal 1, presenca.streak
+    assert_equal 1, presenca.absences
     assert_empty Monitoring::BuscaAtiva.call(@professor, on: @on)
   end
 
