@@ -12332,3 +12332,67 @@ a.exam-item-stat:focus {
   max-width: 100%;
   height: auto;
 }
+
+.call-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: auto;
+  padding: 16px 16px 96px;
+  background: #f5f7fb;
+}
+
+.call-screen-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.call-screen-bar h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.call-screen-hint,
+.call-screen-count {
+  margin: 8px 0;
+}
+
+.call-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.call-name {
+  width: 100%;
+  min-height: 72px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 2px solid #d9dee7;
+  background: #fff;
+  text-align: left;
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+.call-name.is-present { border-color: #1f7a4d; }
+.call-name.is-absent { border-color: #b42318; background: #fff4f2; }
+.call-name.is-late { border-color: #b54708; background: #fff8ef; }
+.call-name.is-justified { border-color: #175cd3; background: #f4f8ff; }
+
+.call-choice {
+  position: sticky;
+  bottom: 12px;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
+}
+
+.call-choice[hidden] { display: none; }

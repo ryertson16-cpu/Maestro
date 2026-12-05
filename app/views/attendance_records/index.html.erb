@@ -29,6 +29,12 @@
                 siage_help_path,
                 class: "button button-ghost button-small" %>
     <% if @classroom.present? %>
+      <%= link_to "Chamada no celular",
+                  chamada_attendance_records_path(
+                    classroom_id: @classroom.id,
+                    attendance_date: @attendance_date
+                  ),
+                  class: "button button-secondary button-small" %>
       <%= link_to "PDF do diário",
                   diary_pdf_attendance_records_path(
                     classroom_id: @classroom.id,

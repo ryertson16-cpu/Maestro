@@ -1,7 +1,7 @@
 class AttendanceRecordsController < ApplicationController
   before_action :authenticate_professor!
-  before_action :set_classroom, only: [:index, :save, :save_and_export, :diary_pdf]
-  before_action :set_attendance_date, only: [:index, :save, :save_and_export, :diary_pdf]
+  before_action :set_classroom, only: [:index, :save, :save_and_export, :diary_pdf, :chamada]
+  before_action :set_attendance_date, only: [:index, :save, :save_and_export, :diary_pdf, :chamada]
 
   def index
     @classrooms = current_professor.classrooms.order(:name)
@@ -12,6 +12,48 @@ class AttendanceRecordsController < ApplicationController
 
     load_diary
     @export_lesson = export_lesson_from_params
+  end
+
+  def chamada
+    unless @classroom
+      redirect_to attendance_records_path, alert: "Selecione uma turma."
+      return
+    end
+
+    @time_slot = params[:time_slot].presence || "1º tempo"
+    @enrollments = Enrollment
+                   .where(professor: current_professor, classroom: @classroom, status: "active")
+                   .includes(:student)
+                   .joins(:student)
+                   .order("students.name")
+    lesson = current_professor.lessons.find_by(
+      classroom: @classroom,
+      lesson_date: @attendance_date,
+      siage_time_slot: @time_slot
+    )
+    @statuses = if lesson
+      AttendanceRecord.where(professor: current_professor, lesson: lesson).pluck(:enrollment_id, :status).to_h
+    else
+      {}
+    end
+    @client_key = "#{@classroom.id}:#{@attendance_date.iso8601}:#{@time_slot}"
+  end
+
+  def sync
+    classroom = current_professor.classrooms.find(params[:classroom_id])
+    date = Date.parse(params[:attendance_date].to_s)
+    result = Attendance::CallSync.call(
+      professor: current_professor,
+      classroom: classroom,
+      date: date,
+      time_slot: params[:time_slot],
+      entries: sync_entries
+    )
+    render json: { success: true, lesson_id: result.lesson_id, saved: result.saved }
+  rescue Date::Error
+    render json: { success: false, error: "Data inválida." }, status: :unprocessable_entity
+  rescue ActiveRecord::RecordNotFound
+    render json: { success: false, error: "Turma não encontrada." }, status: :not_found
   end
 
   def diary_pdf
@@ -170,6 +212,15 @@ class AttendanceRecordsController < ApplicationController
   end
 
   private
+
+  def sync_entries
+    raw = params[:entries]
+    list = raw.is_a?(Array) ? raw : []
+    list.map do |entry|
+      data = entry.respond_to?(:permit) ? entry.permit(:enrollment_id, :status) : entry
+      data.to_h
+    end
+  end
 
   def load_diary
     all_enrollments = Enrollment

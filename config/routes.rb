@@ -232,6 +232,8 @@ Rails.application.routes.draw do
       post :save
       post :save_and_export
       post :save_cell
+      post :sync
+      get :chamada
       get :diary_pdf
     end
   end

@@ -1,0 +1,49 @@
+<% content_for :title, "Chamada | Maestro" %>
+
+<section class="call-screen"
+         data-chamada
+         data-sync-url="<%= sync_attendance_records_path %>"
+         data-client-key="<%= @client_key %>"
+         data-classroom-id="<%= @classroom.id %>"
+         data-attendance-date="<%= @attendance_date.iso8601 %>"
+         data-time-slot="<%= @time_slot %>">
+  <header class="call-screen-bar">
+    <div>
+      <p class="section-eyebrow">Chamada</p>
+      <h1><%= @classroom.name %></h1>
+      <p><%= l(@attendance_date, format: :long) %> · <%= @time_slot %></p>
+    </div>
+    <%= link_to "Fechar",
+                attendance_records_path(classroom_id: @classroom.id, attendance_date: @attendance_date),
+                class: "button button-ghost button-small" %>
+  </header>
+
+  <p class="call-screen-hint">Toque no nome para marcar falta. Segure para atraso ou falta justificada. Sem rede, a chamada fica neste aparelho e sobe ao reconectar.</p>
+  <p class="call-screen-count" data-call-count></p>
+
+  <% if @enrollments.blank? %>
+    <p>Nenhum aluno ativo nesta turma.</p>
+  <% else %>
+    <ul class="call-list">
+      <% @enrollments.each do |enrollment| %>
+        <% status = @statuses[enrollment.id].presence || "present" %>
+        <li>
+          <button type="button"
+                  class="call-name is-<%= status %>"
+                  data-call-student
+                  data-enrollment-id="<%= enrollment.id %>"
+                  data-status="<%= status %>">
+            <%= enrollment.student.name %>
+          </button>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <div class="call-choice" data-call-choice hidden>
+    <p data-call-choice-name></p>
+    <button type="button" class="button button-secondary" data-call-choice-status="late">Atraso</button>
+    <button type="button" class="button button-secondary" data-call-choice-status="justified">Falta justificada</button>
+    <button type="button" class="button button-ghost" data-call-choice-close>Cancelar</button>
+  </div>
+</section>

@@ -1,4 +1,4 @@
-const CACHE = "maestro-diario-v1"
+const CACHE = "maestro-diario-v2"
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
