@@ -642,6 +642,7 @@ Rails.application.routes.draw do
         to: "platform/desk#update",
         as: :platform_desk_account
 
+  get "/i/:code", to: "billing/referrals#show", as: :indicacao
   get "/assinatura", to: "billing/accounts#show", as: :assinatura
   post "/assinatura", to: "billing/accounts#create"
 

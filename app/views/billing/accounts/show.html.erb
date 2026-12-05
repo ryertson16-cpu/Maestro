@@ -40,6 +40,10 @@
     <p class="table-secondary-text">Forma: <%= @subscription.payment_label %></p>
   <% end %>
 
+  <% if @trial_notice.present? %>
+    <p class="auth-alert" role="status"><%= @trial_notice %></p>
+  <% end %>
+
   <% unless @subscription&.complimentary? || @subscription&.active? %>
     <div class="desk-row-actions">
       <%= button_to "Assinar com PIX",
@@ -54,6 +58,24 @@
                     form: { data: { skip_confirm: true } } %>
     </div>
   <% end %>
+
+  <% unless @subscription&.covers_school? %>
+    <%= button_to "Plano da escola no PIX",
+                  assinatura_path(plan: "school", payment_method: "pix"),
+                  method: :post,
+                  class: "button button-secondary",
+                  form: { data: { skip_confirm: true } } %>
+  <% end %>
+
+  <p>
+    O plano da escola custa R$ <%= number_with_precision(Billing::Config::SCHOOL_PRICE, precision: 2) %>
+    e libera os outros professores cadastrados com o mesmo nome de escola.
+  </p>
+  <p>
+    Seu link de indicação:
+    <strong><%= indicacao_url(@referral_code) %></strong>.
+    Quando a pessoa indicada paga, você ganha um mês.
+  </p>
 
   <% if @subscription&.asaas_checkout_url.present? && !@full_access %>
     <p>

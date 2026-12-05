@@ -17,6 +17,10 @@
           <% end %>
         <% end %>
       </p>
+      <% aviso_teste = Billing::Access.trial_notice(current_professor) %>
+      <% if aviso_teste.present? %>
+        <p class="today-briefing-note"><%= aviso_teste %> <%= link_to "Ver assinatura", assinatura_path %>.</p>
+      <% end %>
 
       <ol class="today-week" aria-label="Semana de <%= l(@today.week_days.first.date, format: :long) %> a <%= l(@today.week_days.last.date, format: :long) %>">
         <% @today.week_days.each do |day| %>

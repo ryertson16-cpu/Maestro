@@ -51,11 +51,13 @@ class Professor < ApplicationRecord
   has_many :automation_notices, dependent: :destroy
   has_many :reminders, dependent: :destroy
   has_one :subscription, dependent: :destroy
+  belongs_to :referred_by, class_name: "Professor", optional: true
   has_many :billing_events, dependent: :nullify
   has_many :desk_messages, dependent: :nullify
 
   after_create :start_maestro_subscription!
   after_create :marcar_segundo_fator_obrigatorio
+  after_create :gerar_codigo_de_indicacao
 
   SEXES = %w[male female].freeze
 
@@ -150,10 +152,27 @@ class Professor < ApplicationRecord
     letters.presence&.upcase || email.to_s.first&.upcase || "P"
   end
 
+  def ensure_referral_code!
+    gerar_codigo_de_indicacao
+    referral_code
+  end
+
   private
 
   def marcar_segundo_fator_obrigatorio
     update_column(:two_factor_required, true)
+  end
+
+  def gerar_codigo_de_indicacao
+    return if referral_code.present?
+
+    loop do
+      code = SecureRandom.alphanumeric(8).downcase
+      next if Professor.exists?(referral_code: code)
+
+      update_column(:referral_code, code)
+      break
+    end
   end
 
   def start_maestro_subscription!

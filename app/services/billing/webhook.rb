@@ -42,6 +42,7 @@ module Billing
       end
 
       subscription.save!
+      Billing::Referral.grant!(professor) if %w[PAYMENT_CONFIRMED PAYMENT_RECEIVED].include?(event_type)
     end
 
     private

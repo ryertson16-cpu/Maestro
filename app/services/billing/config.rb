@@ -4,6 +4,7 @@ module Billing
 
     MONTHLY_PRICE = BigDecimal("49.90")
     ANNUAL_PRICE = BigDecimal("499.00")
+    SCHOOL_PRICE = BigDecimal("149.90")
     TRIAL_DAYS = 7
     GRACE_DAYS = 3
 

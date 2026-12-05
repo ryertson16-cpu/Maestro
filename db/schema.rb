@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_160000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -601,6 +601,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_150000) do
     t.string "phone"
     t.boolean "platform_admin", default: false, null: false
     t.string "preferred_name"
+    t.string "referral_code"
+    t.datetime "referral_rewarded_at"
+    t.integer "referred_by_id"
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"
     t.string "reset_password_token"
@@ -616,6 +619,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_150000) do
     t.datetime "whatsapp_welcome_sent_at"
     t.index ["cpf"], name: "index_professors_on_cpf", unique: true
     t.index ["email"], name: "index_professors_on_email", unique: true
+    t.index ["referral_code"], name: "index_professors_on_referral_code", unique: true
+    t.index ["referred_by_id"], name: "index_professors_on_referred_by_id"
     t.index ["reset_password_token"], name: "index_professors_on_reset_password_token", unique: true
     t.index ["whatsapp_number"], name: "index_professors_on_whatsapp_number", unique: true
   end
@@ -1054,6 +1059,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_150000) do
     t.string "asaas_checkout_url"
     t.string "asaas_customer_id"
     t.string "asaas_subscription_id"
+    t.boolean "covers_school", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "current_period_end"
     t.datetime "last_payment_at"

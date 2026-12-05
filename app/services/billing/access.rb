@@ -13,8 +13,31 @@ module Billing
       return true if subscription.active? && period_open?(subscription)
       return true if subscription.trialing? && period_open?(subscription, subscription.trial_ends_at)
       return true if subscription.past_due? && within_grace?(subscription)
+      return true if school_cover?(professor)
 
       false
+    end
+
+    def school_cover?(professor)
+      key = Schools::Inherit.key(professor.school&.name)
+      return false if key.blank?
+
+      Subscription.where(covers_school: true, status: "active").includes(professor: :school).any? do |cover|
+        next false if cover.professor_id == professor.id
+        next false unless period_open?(cover)
+
+        Schools::Inherit.key(cover.professor.school&.name) == key
+      end
+    end
+
+    def trial_notice(professor)
+      subscription = professor.subscription
+      return if subscription.blank? || !subscription.trialing?
+
+      ends = subscription.trial_ends_at
+      return if ends.blank? || ends <= Time.current || ends > 3.days.from_now
+
+      "O período de teste termina em #{I18n.l(ends.to_date, format: :long)}. Assine para o caderno não parar."
     end
 
     def period_open?(subscription, limit = subscription.current_period_end)

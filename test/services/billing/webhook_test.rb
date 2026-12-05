@@ -45,4 +45,31 @@ class Billing::WebhookTest < ActiveSupport::TestCase
 
     assert_equal "credit_card", @professor.subscription.reload.payment_method
   end
+
+  test "pix recebido libera a conta e da um mes a quem indicou" do
+    indicador = Professor.create!(
+      name: "Lia",
+      email: "lia-#{SecureRandom.hex(3)}@maestro.test",
+      password: "password123",
+      password_confirmation: "password123"
+    )
+    @professor.update!(referred_by: indicador)
+
+    payload = {
+      "event" => "PAYMENT_RECEIVED",
+      "payment" => {
+        "id" => "pay_pix",
+        "billingType" => "PIX",
+        "externalReference" => @professor.id.to_s
+      }
+    }
+    Billing::Webhook.new(payload).process!
+    fim = indicador.subscription.reload.current_period_end
+    Billing::Webhook.new(payload.merge("payment" => payload["payment"].merge("id" => "pay_pix_2"))).process!
+
+    assert_equal "active", @professor.subscription.reload.status
+    assert_equal "pix", @professor.subscription.payment_method
+    assert_equal fim.to_i, indicador.subscription.reload.current_period_end.to_i
+    assert @professor.reload.referral_rewarded_at.present?
+  end
 end

@@ -5,9 +5,18 @@ module Billing
     def show
       @subscription = current_professor.subscription
       @full_access = current_professor.maestro_full_access?
+      @referral_code = current_professor.ensure_referral_code!
+      @trial_notice = Billing::Access.trial_notice(current_professor)
     end
 
     def create
+      if params[:plan].to_s == "school"
+        method = Billing::Payment.normalize(params[:payment_method]) || "pix"
+        Checkout.new(current_professor).start_school!(payment_method: method)
+        redirect_to assinatura_path, notice: "Plano da escola criado. O pagamento libera os professores desta escola."
+        return
+      end
+
       method = Billing::Payment.normalize(params[:payment_method]) || "pix"
       subscription = Checkout.new(current_professor).start_monthly!(payment_method: method)
       notice =
