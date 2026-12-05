@@ -42,6 +42,17 @@
                 class: "button button-secondary" %>
     <% end %>
 
+    <% if @visao_anual %>
+      <%= link_to "Relatório da média anual",
+                  annual_grades_report_path(classroom_id: @classroom.id),
+                  class: "button button-secondary",
+                  target: "_blank",
+                  rel: "noopener" %>
+      <%= link_to "Mensagem do grupo",
+                  annual_grades_notice_path(classroom_id: @classroom.id),
+                  class: "button button-secondary" %>
+    <% end %>
+
     <%= link_to "Voltar para atividades",
                 grade_levels_path(
                   classroom_id: @classroom.id

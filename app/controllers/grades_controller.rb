@@ -155,6 +155,29 @@ class GradesController < ApplicationController
               disposition: "attachment"
   end
 
+  def annual_report
+    load_classroom_students
+    @rows = build_annual_rows
+    @statistics = build_annual_statistics
+    pdf = build_annual_pdf
+
+    send_data pdf.render,
+              filename: "media-anual-#{@classroom.name.parameterize}.pdf",
+              type: "application/pdf",
+              disposition: "inline"
+  end
+
+  def annual_notice
+    load_classroom_students
+    @rows = build_annual_rows
+    @statistics = build_annual_statistics
+    @message = Grades::RecadoMediaAnual.call(
+      classroom: @classroom,
+      rows: @rows,
+      statistics: @statistics
+    )
+  end
+
   private
 
   def set_classroom
@@ -386,6 +409,85 @@ class GradesController < ApplicationController
     pdf
   ensure
     letterhead&.cleanup
+  end
+
+  def build_annual_pdf
+    letterhead = Documents::Letterhead.new(current_professor)
+    disciplina = @classroom.course&.name
+    subtitulo = [ @classroom.name, disciplina, @classroom.school_year ].compact_blank.join(" — ")
+
+    pdf = Prawn::Document.new(
+      page_size: "A4",
+      page_layout: :landscape,
+      margin: 28
+    ) do |document|
+      letterhead.draw(
+        document,
+        title: "MÉDIA ANUAL",
+        subtitle: subtitulo
+      )
+      document.move_down 8
+      document.text annual_summary_line, size: 10
+      document.move_down 10
+
+      linhas = [ [
+        "Aluno",
+        "1º bimestre",
+        "2º bimestre",
+        "3º bimestre",
+        "4º bimestre",
+        "Média anual",
+        "Situação"
+      ] ]
+      @rows.each do |row|
+        linhas << [
+          row[:student].name,
+          *row[:medias].map { |media| nota_pdf(media, 1) },
+          nota_pdf(row[:media_anual], 2),
+          annual_situation_label(row[:situacao])
+        ]
+      end
+
+      document.table(
+        linhas,
+        width: document.bounds.width,
+        header: true,
+        row_colors: [ "FFFFFF", "F5F7FB" ],
+        cell_style: {
+          padding: 6,
+          size: 9,
+          borders: [ :bottom ],
+          border_color: "E5E8F0"
+        }
+      ) do |table|
+        table.row(0).background_color = "5B4BDB"
+        table.row(0).text_color = "FFFFFF"
+        table.row(0).font_style = :bold
+        table.column(0).width = 220
+      end
+    end
+
+    pdf
+  ensure
+    letterhead&.cleanup
+  end
+
+  def annual_summary_line
+    media = @statistics[:average].present? ? nota_pdf(@statistics[:average], 2) : "—"
+    "#{@statistics[:students]} alunos · #{@statistics[:fechados]} com os 4 bimestres · média da turma #{media} · #{@statistics[:approved]} aprovados · #{@statistics[:recovery]} em recuperação"
+  end
+
+  def nota_pdf(valor, casas)
+    return "—" unless NumericScore.recorded?(valor)
+
+    format("%0.#{casas}f", valor.to_d).tr(".", ",")
+  end
+
+  def annual_situation_label(situacao)
+    {
+      aprovado: "Aprovado",
+      recuperacao: "Recuperação"
+    }.fetch(situacao, "—")
   end
 
   def format_score(score)

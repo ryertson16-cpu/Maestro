@@ -1,0 +1,45 @@
+<% content_for :title, "Mensagem do grupo | Maestro" %>
+
+<div class="page-header page-header-with-action">
+  <div>
+    <span class="section-eyebrow"><%= @classroom.name %></span>
+    <h1>Mensagem do grupo</h1>
+    <p>
+      Texto para colar no WhatsApp da turma, com o resumo da média anual.
+      O Maestro não envia a mensagem.
+    </p>
+  </div>
+
+  <div class="lesson-actions">
+    <%= link_to "Voltar às notas",
+                grades_path(classroom_id: @classroom.id, bimester: "ano"),
+                class: "button button-secondary" %>
+    <%= link_to "Relatório da média anual",
+                annual_grades_report_path(classroom_id: @classroom.id),
+                class: "button button-ghost",
+                target: "_blank",
+                rel: "noopener" %>
+  </div>
+</div>
+
+<section class="data-card activity-notice-card">
+  <p class="classroom-pending-help">
+    <%= @statistics[:approved] %> aprovados
+    <span class="hero-separator">•</span>
+    <%= @statistics[:recovery] %> em recuperação
+    <span class="hero-separator">•</span>
+    média da turma
+    <%= @statistics[:average].present? ? number_with_precision(@statistics[:average], precision: 2, separator: ",") : "—" %>
+  </p>
+
+  <div class="activity-notice-draft" data-lira-copy-root>
+    <label for="annual-notice-body">Mensagem para colar no grupo</label>
+    <textarea id="annual-notice-body"
+              rows="16"
+              data-lira-copy-body><%= @message %></textarea>
+    <div class="activity-notice-actions">
+      <button type="button" class="button button-primary" data-lira-copy>Copiar mensagem</button>
+      <p class="muted-text">Pode editar o texto antes de copiar. Cole no grupo da turma. O PDF fica no botão acima.</p>
+    </div>
+  </div>
+</section>

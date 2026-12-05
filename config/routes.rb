@@ -640,6 +640,14 @@ Rails.application.routes.draw do
       to: "grades#report",
       as: :grades_report
 
+  get "/grades/media-anual",
+      to: "grades#annual_report",
+      as: :annual_grades_report
+
+  get "/grades/media-anual/aviso",
+      to: "grades#annual_notice",
+      as: :annual_grades_notice
+
   post "/grades/:classroom_id/students/:student_id/recovery",
        to: "grades#save_recovery",
        as: :save_recovery_grade

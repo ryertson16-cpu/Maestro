@@ -113,6 +113,39 @@ class GradesControllerTest < ActionDispatch::IntegrationTest
     assert_includes linha_maria.at_css(".status-recuperacao").text, "Recuperação"
     assert_nil linha_joao.at_css(".status-aprovado")
     assert_nil linha_joao.at_css(".status-recuperacao")
+    assert_select "a", text: "Relatório da média anual"
+    assert_select "a", text: "Mensagem do grupo"
+  end
+
+  test "o relatorio da media anual sai em pdf com a tabela da tela" do
+    [ 7, 7, 7, 7 ].each_with_index { |media, indice| nota_no_bimestre(@maria, indice + 1, media) }
+
+    get annual_grades_report_path(classroom_id: @sala.id)
+
+    assert_equal "application/pdf", response.media_type
+    texto = PDF::Reader.new(StringIO.new(response.body)).pages.map(&:text).join("\n")
+    assert_includes texto, "Maria Silva"
+    assert_includes texto, "7,00"
+    assert_includes texto, "Aprovado"
+    assert_includes texto, "média da turma"
+  end
+
+  test "a mensagem do grupo resume a media anual e cita quem ficou em recuperacao" do
+    [ 7, 7, 7, 7 ].each_with_index { |media, indice| nota_no_bimestre(@joao, indice + 1, media) }
+    [ 5, 5, 5, 5 ].each_with_index { |media, indice| nota_no_bimestre(@maria, indice + 1, media) }
+
+    get annual_grades_notice_path(classroom_id: @sala.id)
+
+    assert_response :success
+    texto = Nokogiri::HTML(response.body).at_css("textarea").text
+    assert_includes texto, "Média anual"
+    assert_includes texto, "2ª F"
+    assert_includes texto, "Química"
+    assert_includes texto, "Aprovados: 1"
+    assert_includes texto, "Em recuperação: 1"
+    assert_includes texto, "Maria Silva — média 5,00"
+    assert_not_includes texto, "Joao Souza"
+    assert_select "button", text: "Copiar mensagem"
   end
 
   private
