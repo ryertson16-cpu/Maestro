@@ -1,0 +1,31 @@
+<article class="grade-level-card">
+  <div class="grade-level-card-content">
+    <div class="grade-level-card-header">
+      <h3><%= name %></h3>
+      <% if grade_level %>
+        <span class="discipline-status <%= grade_level.active? ? "active" : "inactive" %>">
+          <%= grade_level.active? ? "Ativo" : "Inativo" %>
+        </span>
+      <% end %>
+    </div>
+    <% if grade_level&.description.present? %>
+      <p><%= grade_level.description %></p>
+    <% end %>
+    <p class="grade-level-classroom-count">
+      <strong><%= count %></strong>
+      <%= count == 1 ? "turma" : "turmas" %>
+    </p>
+  </div>
+  <% if grade_level %>
+    <div class="grade-level-actions">
+      <%= link_to "Editar",
+                  edit_grade_level_path(grade_level),
+                  class: "button button-secondary button-small" %>
+      <%= button_to "Excluir",
+                    grade_level_path(grade_level),
+                    method: :delete,
+                    class: "button button-danger button-small",
+                    data: { turbo_confirm: "Deseja excluir este nível de ensino?" } %>
+    </div>
+  <% end %>
+</article>

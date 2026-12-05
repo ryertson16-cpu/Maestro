@@ -4224,6 +4224,92 @@ html[data-theme="night"] .toast-maestro .toast-dismiss:hover {
   gap: 8px;
 }
 
+.grade-level-map {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.grade-level-forest {
+  display: grid;
+  grid-template-columns: repeat(var(--modalities, 1), minmax(0, 1fr));
+  gap: 28px;
+  align-items: start;
+}
+
+.grade-level-forest .grade-level-map-root {
+  width: 100%;
+  margin: 0;
+}
+
+.grade-level-forest.single .grade-level-map-root {
+  width: min(100%, 420px);
+  margin: 0 auto;
+}
+
+.grade-level-forest.multiple .grade-level-map-stem {
+  display: none;
+}
+
+.grade-level-forest.multiple .grade-level-map-children {
+  grid-template-columns: 1fr;
+  margin: 12px 0 0 18px;
+  padding: 4px 0 4px 16px;
+  border-left: 2px solid var(--color-primary);
+}
+
+.grade-level-forest.multiple .grade-level-map-children::before,
+.grade-level-forest.multiple .grade-level-map-children > .grade-level-card::before {
+  display: none;
+}
+
+.grade-level-map-root {
+  width: min(100%, 420px);
+  margin: 0 auto;
+}
+
+.grade-level-map-stem {
+  width: 2px;
+  height: 22px;
+  margin: 0 auto;
+  background: var(--color-primary);
+  opacity: 0.45;
+}
+
+.grade-level-map-children {
+  display: grid;
+  grid-template-columns: repeat(var(--branches, 2), minmax(0, 1fr));
+  gap: 22px;
+  position: relative;
+  padding-top: 22px;
+}
+
+.grade-level-map-children::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(100% / (var(--branches, 2) * 2));
+  right: calc(100% / (var(--branches, 2) * 2));
+  height: 2px;
+  background: var(--color-primary);
+  opacity: 0.45;
+}
+
+.grade-level-map-children > .grade-level-card {
+  position: relative;
+}
+
+.grade-level-map-children > .grade-level-card::before {
+  content: "";
+  position: absolute;
+  top: -22px;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 22px;
+  background: var(--color-primary);
+  opacity: 0.45;
+}
+
 .school-course-card {
   display: flex;
   min-height: 210px;
@@ -4577,8 +4663,25 @@ html[data-theme="night"] .toast-maestro .toast-dismiss:hover {
   }
 
   .school-courses-grid,
-  .grade-levels-grid {
+  .grade-levels-grid,
+  .grade-level-map-children,
+  .grade-level-forest {
     grid-template-columns: 1fr;
+  }
+
+  .grade-level-map-children {
+    margin-left: 18px;
+    padding: 4px 0 4px 16px;
+    border-left: 2px solid var(--color-primary);
+  }
+
+  .grade-level-map-children::before,
+  .grade-level-map-children > .grade-level-card::before {
+    display: none;
+  }
+
+  .grade-level-map-stem {
+    margin-left: 18px;
   }
 
   .section-heading,

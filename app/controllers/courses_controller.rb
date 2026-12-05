@@ -19,6 +19,7 @@ class CoursesController < ApplicationController
                     .grade_levels
                     .includes(:classrooms)
                     .order(:name)
+    @grade_branches = GradeLevels::Tree.call(current_professor)
   end
 
   def show

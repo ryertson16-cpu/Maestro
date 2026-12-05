@@ -96,41 +96,41 @@
   <div class="section-heading">
     <div>
       <h2>Níveis de ensino</h2>
-      <p>Usados nas turmas, por exemplo 2º ano ou técnico.</p>
+      <p>Em cima, o formato da turma. Embaixo, só os anos em que este professor tem turma.</p>
     </div>
   </div>
 
-  <% if @grade_levels.any? %>
+  <% if @grade_branches.any? %>
+    <div class="grade-level-forest <%= @grade_branches.size > 1 ? "multiple" : "single" %>" style="--modalities: <%= @grade_branches.size %>">
+      <% @grade_branches.each do |branch| %>
+        <div class="grade-level-map">
+          <div class="grade-level-map-root">
+            <%= render "grade_level_card",
+                       name: branch[:label],
+                       count: branch[:count],
+                       grade_level: branch[:grade_level] %>
+          </div>
+          <% if branch[:years].any? %>
+            <div class="grade-level-map-stem" aria-hidden="true"></div>
+            <div class="grade-level-map-children" style="--branches: <%= branch[:years].size %>">
+              <% branch[:years].each do |year| %>
+                <%= render "grade_level_card",
+                           name: year[:label],
+                           count: year[:count],
+                           grade_level: year[:grade_level] %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% elsif @grade_levels.any? %>
     <div class="grade-levels-grid">
       <% @grade_levels.each do |grade_level| %>
-        <% turmas = grade_level.classrooms.size %>
-        <article class="grade-level-card">
-          <div class="grade-level-card-content">
-            <div class="grade-level-card-header">
-              <h3><%= grade_level.name %></h3>
-              <span class="discipline-status <%= grade_level.active? ? "active" : "inactive" %>">
-                <%= grade_level.active? ? "Ativo" : "Inativo" %>
-              </span>
-            </div>
-            <% if grade_level.description.present? %>
-              <p><%= grade_level.description %></p>
-            <% end %>
-            <p class="grade-level-classroom-count">
-              <strong><%= turmas %></strong>
-              <%= turmas == 1 ? "turma" : "turmas" %>
-            </p>
-          </div>
-          <div class="grade-level-actions">
-            <%= link_to "Editar",
-                        edit_grade_level_path(grade_level),
-                        class: "button button-secondary button-small" %>
-            <%= button_to "Excluir",
-                          grade_level_path(grade_level),
-                          method: :delete,
-                          class: "button button-danger button-small",
-                          data: { turbo_confirm: "Deseja excluir este nível de ensino?" } %>
-          </div>
-        </article>
+        <%= render "grade_level_card",
+                   name: grade_level.name,
+                   count: grade_level.classrooms.size,
+                   grade_level: grade_level %>
       <% end %>
     </div>
   <% else %>
