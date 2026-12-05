@@ -87,6 +87,9 @@ Rails.application.routes.draw do
     collection do
       patch :mark_all_read
     end
+    member do
+      patch :silence
+    end
   end
 
   resource :school,

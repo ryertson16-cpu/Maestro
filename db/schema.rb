@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_130000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -205,6 +205,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_090000) do
     t.datetime "created_at", null: false
     t.string "fingerprint", null: false
     t.string "kind", null: false
+    t.json "payload", default: {}, null: false
     t.integer "professor_id", null: false
     t.datetime "read_at"
     t.string "title", null: false
@@ -224,6 +225,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_090000) do
     t.date "last_run_on"
     t.integer "minute", default: 30, null: false
     t.integer "professor_id", null: false
+    t.date "silenced_until"
     t.datetime "updated_at", null: false
     t.boolean "whatsapp", default: true, null: false
     t.index ["professor_id", "kind"], name: "index_automation_rules_on_professor_id_and_kind", unique: true

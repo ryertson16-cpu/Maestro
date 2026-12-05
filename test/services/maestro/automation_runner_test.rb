@@ -1,6 +1,10 @@
 require "test_helper"
 
 class MaestroAutomationRunnerTest < ActiveSupport::TestCase
+  def load_fixtures(_config = ActiveRecord::Base)
+    {}
+  end
+
   test "morning call is due after the scheduled hour" do
     rule = AutomationRule.new(
       kind: "morning_call",
@@ -42,6 +46,72 @@ class MaestroAutomationRunnerTest < ActiveSupport::TestCase
 
     assert_not_nil notice
     assert_equal 1, professor.automation_notices.where(kind: "weekly_backup").count
-    assert_match(/neste computador/i, notice.body)
+    assert_match(/servidor do Maestro/i, notice.body)
+  end
+
+  test "o mesmo monitoramento em outro dia nao cria outro aviso" do
+    professor = Professor.create!(
+      name: "Ana",
+      email: "ana-aviso-#{SecureRandom.hex(4)}@maestro.test",
+      password: "password123",
+      password_confirmation: "password123"
+    )
+    rule = professor.automation_rules.create!(kind: "monitoring", hour: 12, minute: 0, enabled: true, whatsapp: false)
+    snapshot = { "ids" => [ "9:2" ], "names" => { "9:2" => "Maria (2ª F)" } }
+    agora = Time.zone.parse("2026-12-05 12:30")
+    runner = Maestro::AutomationRunner.new(professor, now: agora)
+
+    runner.send(:deliver_if_changed, rule: rule, snapshot: snapshot, title: "Monitoramento", url: "/monitoring") { |_delta, _previous|
+      "1 aluno está em alerta de nota, atividade ou frequência."
+    }
+    travel_to Time.zone.parse("2026-12-06 12:30") do
+      Maestro::AutomationRunner.new(professor, now: Time.current).send(
+        :deliver_if_changed,
+        rule: rule,
+        snapshot: snapshot,
+        title: "Monitoramento",
+        url: "/monitoring"
+      ) { |_delta, previous|
+        previous.blank? ? "primeiro" : "+1 aluno entrou em alerta desde o último aviso: Caio (2ª F)."
+      }
+    end
+
+    assert_equal 1, professor.automation_notices.where(kind: "monitoring").count
+  end
+
+  test "um aluno novo no alerta descreve a diferenca" do
+    professor = Professor.create!(
+      name: "Ana",
+      email: "ana-aviso-novo-#{SecureRandom.hex(4)}@maestro.test",
+      password: "password123",
+      password_confirmation: "password123"
+    )
+    rule = professor.automation_rules.create!(kind: "monitoring", hour: 12, minute: 0, enabled: true, whatsapp: false)
+    runner = Maestro::AutomationRunner.new(professor, now: Time.zone.parse("2026-12-06 12:30"))
+    professor.automation_notices.create!(
+      kind: "monitoring",
+      title: "Monitoramento",
+      body: "1 aluno está em alerta.",
+      fingerprint: "monitoring:2026-12-05:9:2",
+      payload: { "ids" => [ "9:2" ], "names" => { "9:2" => "Maria (2ª F)" } }
+    )
+
+    runner.send(
+      :deliver_if_changed,
+      rule: rule,
+      snapshot: {
+        "ids" => [ "9:2", "9:3" ],
+        "names" => { "9:2" => "Maria (2ª F)", "9:3" => "Caio (2ª F)" }
+      },
+      title: "Monitoramento",
+      url: "/monitoring"
+    ) { |delta, previous|
+      runner.send(:monitoring_change, 2, delta, previous)
+    }
+
+    aviso = professor.automation_notices.newest.first
+    assert_equal 2, professor.automation_notices.where(kind: "monitoring").count
+    assert_includes aviso.body, "+1 aluno entrou em alerta"
+    assert_includes aviso.body, "Caio (2ª F)"
   end
 end

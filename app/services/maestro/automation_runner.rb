@@ -10,6 +10,7 @@ module Maestro
 
       @professor.automation_rules.enabled.find_each do |rule|
         next unless rule.due?(@now)
+        next if rule.silenced?(@now)
         next unless send(:"run_#{rule.kind}", rule)
 
         rule.mark_ran!(@now)
@@ -31,13 +32,16 @@ module Maestro
 
       names = waiting.map(&:name)
       classroom = waiting.first
-      record_notice(
+      snapshot = {
+        "ids" => waiting.map { |room| room.id.to_s },
+        "names" => waiting.to_h { |room| [ room.id.to_s, room.name ] }
+      }
+      deliver_if_changed(
         rule: rule,
-        fingerprint: "morning_call:#{@now.to_date}:#{waiting.map(&:id).sort.join(",")}",
+        snapshot: snapshot,
         title: "Chamada em aberto",
-        body: call_body(names),
         url: attendance_url(classroom)
-      )
+      ) { |delta, previous| call_change(names, delta, previous) }
       true
     end
 
@@ -47,28 +51,31 @@ module Maestro
       failed = summary[:failed].to_i
       return true if pending.zero? && failed.zero?
 
-      record_notice(
+      snapshot = { "pending" => pending, "failed" => failed }
+      deliver_if_changed(
         rule: rule,
-        fingerprint: "siage_pending:#{@now.to_date}",
+        snapshot: snapshot,
         title: "SIAGE",
-        body: Siage::Ledger.aviso(@professor),
         url: helpers.siage_ledger_path
-      )
+      ) { |_delta, previous| siage_change(snapshot, previous) }
       true
     end
 
     def run_monitoring(rule)
       report = Monitoring::AlertReport.new(professor: @professor)
-      total = report.total_alert_count.to_i
-      return true if total.zero?
+      entries = report.alerted_entries
+      return true if entries.empty?
 
-      record_notice(
+      snapshot = {
+        "ids" => entries.map { |entry| entry["id"] },
+        "names" => entries.to_h { |entry| [ entry["id"], entry["name"] ] }
+      }
+      deliver_if_changed(
         rule: rule,
-        fingerprint: "monitoring:#{@now.to_date}",
+        snapshot: snapshot,
         title: "Monitoramento",
-        body: monitoring_body(total),
         url: helpers.monitoring_path
-      )
+      ) { |delta, previous| monitoring_change(entries.size, delta, previous) }
       true
     end
 
@@ -83,13 +90,29 @@ module Maestro
       true
     end
 
-    def record_notice(rule:, fingerprint:, title:, body:, url:)
+    def deliver_if_changed(rule:, snapshot:, title:, url:)
+      previous = @professor.automation_notices.where(kind: rule.kind).newest.first
+      delta = NoticeDelta.compare(previous&.payload, snapshot)
+      return previous if delta.same?
+
+      record_notice(
+        rule: rule,
+        fingerprint: "#{rule.kind}:#{@now.to_date}:#{delta.signature}",
+        title: title,
+        body: yield(delta, previous&.payload),
+        url: url,
+        payload: snapshot
+      )
+    end
+
+    def record_notice(rule:, fingerprint:, title:, body:, url:, payload: {})
       notice = @professor.automation_notices.find_or_initialize_by(fingerprint: fingerprint)
       created = notice.new_record?
       notice.kind = rule.kind
       notice.title = title
       notice.body = body
       notice.url = url
+      notice.payload = payload
       notice.save!
 
       if created && rule.whatsapp?
@@ -97,6 +120,34 @@ module Maestro
       end
 
       notice
+    end
+
+    def call_change(names, delta, previous)
+      return call_body(names) if previous.blank?
+
+      novos = delta.entered.map { |entry| entry["name"] }.compact_blank
+      return call_body(names) if novos.empty?
+
+      "Também ficou sem chamada: #{novos.to_sentence}."
+    end
+
+    def monitoring_change(total, delta, previous)
+      return monitoring_body(total) if previous.blank? || delta.entered.empty?
+
+      names = delta.entered.filter_map { |entry| entry["name"].presence }.first(3)
+      extra = delta.entered.size - names.size
+      frase = "+#{delta.entered.size} #{delta.entered.size == 1 ? "aluno entrou" : "alunos entraram"} em alerta desde o último aviso"
+      return "#{frase}." if names.empty?
+
+      lista = names.to_sentence
+      lista = "#{lista} e mais #{extra}" if extra.positive?
+      "#{frase}: #{lista}."
+    end
+
+    def siage_change(snapshot, previous)
+      return Siage::Ledger.aviso(@professor) if previous.blank?
+
+      "O livro-razão mudou: eram #{previous["failed"].to_i} falhas e #{previous["pending"].to_i} pendências; agora são #{snapshot["failed"]} falhas e #{snapshot["pending"]} pendências."
     end
 
     def call_body(names)

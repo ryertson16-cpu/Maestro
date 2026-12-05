@@ -62,6 +62,10 @@ class AutomationRule < ApplicationRecord
     update!(last_run_on: now.to_date)
   end
 
+  def silenced?(now = Time.current)
+    silenced_until.present? && silenced_until >= now.to_date
+  end
+
   private
 
   def time_reached?(now)

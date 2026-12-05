@@ -250,8 +250,8 @@
         <span class="section-eyebrow">Agente</span>
         <h2>Avisos automáticos</h2>
         <p>
-          O Maestro avisa no sino e, se o WhatsApp da Meta estiver configurado,
-          também no celular. Os avisos rodam no servidor do Maestro, com o site aberto ou não.
+          O Maestro avisa no sino quando a situação muda e, se o WhatsApp da Meta estiver configurado,
+          também no celular. Um dia igual ao anterior não gera outro aviso. Dá para silenciar um tipo por 7 dias.
           Não lança nota, falta nem SIAGE. Comandos: hoje, status, avisos, ajuda.
           Conversas em linguagem natural usam o cérebro deste servidor:
           <%= Lira.brain_label %>. A chave fica no .env, não nesta tela.
@@ -271,6 +271,9 @@
             <span>
               <strong><%= rule.catalog[:title] %></strong>
               <em><%= rule.catalog[:hint] %></em>
+              <% if rule.silenced? %>
+                <em>Em silêncio até <%= l(rule.silenced_until) %>.</em>
+              <% end %>
             </span>
           </label>
 

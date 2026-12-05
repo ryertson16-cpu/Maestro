@@ -28,14 +28,25 @@
   <% if @notices.any? %>
     <div class="discipline-catalog-list">
       <% @notices.each do |notice| %>
-        <%= link_to automation_notice_path(notice),
-                    class: "discipline-catalog-item#{' is-unread' if notice.unread?}" do %>
-          <div>
-            <h3><%= notice.title %></h3>
-            <p><%= aviso_corpo(notice) %></p>
-            <p class="section-eyebrow"><%= l(notice.created_at) %></p>
-          </div>
-        <% end %>
+        <article class="discipline-catalog-item<%= " is-unread" if notice.unread? %>">
+          <%= link_to automation_notice_path(notice) do %>
+            <div>
+              <h3><%= notice.title %></h3>
+              <p><%= aviso_corpo(notice) %></p>
+              <p class="section-eyebrow"><%= l(notice.created_at) %></p>
+            </div>
+          <% end %>
+          <% rule = @rules[notice.kind] %>
+          <% if rule&.silenced? %>
+            <p class="section-eyebrow">Em silêncio até <%= l(rule.silenced_until) %>.</p>
+          <% elsif rule %>
+            <%= button_to "Silenciar por 7 dias",
+                          silence_automation_notice_path(notice),
+                          method: :patch,
+                          class: "button button-secondary button-small",
+                          form: { data: { skip_confirm: true } } %>
+          <% end %>
+        </article>
       <% end %>
     </div>
   <% else %>

@@ -42,6 +42,17 @@ module Monitoring
       classroom_alert_counts.values.sum
     end
 
+    def alerted_entries
+      classrooms.flat_map do |item|
+        rows_for(item).select(&:alerted?).map do |row|
+          {
+            "id" => "#{item.id}:#{row.student.id}",
+            "name" => "#{row.student.name} (#{item.name})"
+          }
+        end
+      end
+    end
+
     def student_rows
       return [] if classroom.blank?
 
