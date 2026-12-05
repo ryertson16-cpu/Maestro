@@ -69,3 +69,22 @@
     <% end %>
   </article>
 </section>
+
+<% if Activities::Reteach.needed?(correct: @breakdown.correct.size, wrong: @breakdown.wrong.size) %>
+  <section class="data-card">
+    <h2>Reensino</h2>
+    <p>Mais de 60% erraram esta questão. O tema da aula sai do enunciado. A recuperação busca no banco a mesma habilidade<%= " #{@question.bncc_skill}" if @question.bncc_skill.present? %>.</p>
+    <div class="desk-row-actions">
+      <%= button_to "Planejar reensino",
+                    reteach_activity_path(@activity, question_id: @question.id),
+                    method: :post,
+                    class: "button button-primary",
+                    form: { data: { skip_confirm: true } } %>
+      <%= button_to "Montar recuperação",
+                    recovery_draft_activity_path(@activity, question_id: @question.id),
+                    method: :post,
+                    class: "button button-secondary",
+                    form: { data: { skip_confirm: true } } %>
+    </div>
+  </section>
+<% end %>

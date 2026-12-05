@@ -315,6 +315,8 @@ Rails.application.routes.draw do
       post :scan_cards, path: "cartoes"
       get :results, path: "resultado"
       get :question_result, path: "resultado/questao/:question_id"
+      post :reteach, path: "resultado/questao/:question_id/reensino"
+      post :recovery_draft, path: "resultado/questao/:question_id/recuperacao"
       post :close_correction, path: "resultado/concluir"
       get :edit_result, path: "resultado/:student_id/editar"
       patch :update_result, path: "resultado/:student_id"

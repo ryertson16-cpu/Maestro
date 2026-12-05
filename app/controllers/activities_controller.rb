@@ -223,6 +223,24 @@ class ActivitiesController < ApplicationController
     @breakdown = @result.breakdown_for(@question)
   end
 
+  def reteach
+    item = @activity.activity_questions.find(params[:question_id])
+    lesson = Activities::Reteach.lesson!(current_professor, @activity, item)
+    redirect_to lesson_path(lesson), notice: "Aula de reensino criada com o tema desta questão."
+  end
+
+  def recovery_draft
+    item = @activity.activity_questions.find(params[:question_id])
+    activity = Activities::Reteach.recovery!(current_professor, @activity, item)
+    if activity.blank?
+      redirect_to question_result_activity_path(@activity, question_id: item.id),
+                  alert: "Esta questão não tem outra do banco com a mesma habilidade."
+      return
+    end
+
+    redirect_to lesson_path(activity.lesson), notice: "Recuperação montada com questões da mesma habilidade."
+  end
+
   def close_correction
     corrected = 0
     missed = 0

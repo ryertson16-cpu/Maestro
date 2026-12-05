@@ -35,6 +35,10 @@ class Question < ApplicationRecord
     self.prompt = Questions::PromptText.sanitized(prompt)
   end
 
+  def skill_code
+    bncc_skill
+  end
+
   def objective?
     kind.to_s == "objective"
   end
