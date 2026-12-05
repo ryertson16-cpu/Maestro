@@ -21,6 +21,10 @@
     <p>Quem precisa de ajuda neste bimestre e neste mês: atividades, notas e frequência. Atraso não é falta. Projetos não entram no SIAGE.</p>
   </div>
 
+  <%= link_to "Busca ativa",
+              monitoring_busca_ativa_path(classroom_id: @selected_classroom&.id),
+              class: "button button-secondary" %>
+
   <% if @selected_classroom.present? %>
     <nav class="diary-header-links" aria-label="Atalhos de monitoramento">
       <%= link_to "Conselho de classe",

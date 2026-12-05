@@ -1,0 +1,55 @@
+<% content_for :title, "Busca ativa | Maestro" %>
+
+<div class="page-header page-header-with-action">
+  <div>
+    <span class="section-eyebrow">Monitoramento</span>
+    <h1>Busca ativa</h1>
+    <p>Quem faltou 3 ou mais dias letivos seguidos, ou ficou abaixo de 75% neste bimestre. Feriado e fim de semana não entram na conta.</p>
+  </div>
+  <%= link_to "Voltar ao monitoramento", monitoring_path(classroom_id: @selected_classroom&.id), class: "button button-ghost" %>
+</div>
+
+<% if @classrooms.blank? %>
+  <section class="empty-state">
+    <strong>Nenhuma turma cadastrada.</strong>
+  </section>
+<% elsif @entries.blank? %>
+  <section class="empty-state">
+    <strong>Ninguém nesta lista agora.</strong>
+    <p>A segunda-feira avisa de novo se alguém entrar.</p>
+  </section>
+<% else %>
+  <% @entries.each do |entry| %>
+    <section class="data-card">
+      <h2>
+        <%= link_to entry.student.name, student_path(entry.student) %>
+        <span class="table-secondary-text"><%= entry.classroom.name %></span>
+      </h2>
+      <p><%= entry.reasons.join(" · ") %></p>
+      <p class="table-secondary-text"><%= entry.history.join(" · ") %></p>
+      <p><%= entry.message %></p>
+      <% if entry.last_contact %>
+        <p class="table-secondary-text">
+          Contato feito em <%= l(entry.last_contact.contacted_at, format: :long) %>
+          <% if entry.last_contact.note.present? %>
+            · <%= entry.last_contact.note %>
+          <% end %>
+        </p>
+      <% end %>
+      <div class="desk-row-actions">
+        <%= button_to "Contato feito",
+                      monitoring_busca_contato_path,
+                      method: :post,
+                      params: { student_id: entry.student.id, classroom_id: @selected_classroom&.id },
+                      class: "button button-primary",
+                      form: { data: { skip_confirm: true } } %>
+        <%= button_to "Enviar e-mail ao responsável",
+                      monitoring_busca_email_path,
+                      method: :post,
+                      params: { student_id: entry.student.id, classroom_id: @selected_classroom&.id },
+                      class: "button button-secondary",
+                      form: { data: { skip_confirm: true } } %>
+      </div>
+    </section>
+  <% end %>
+<% end %>

@@ -9,6 +9,53 @@ class MonitoringController < ApplicationController
   def index
   end
 
+  def busca
+    @entries = Monitoring::BuscaAtiva.call(
+      current_professor,
+      classroom: @selected_classroom,
+      on: Date.current
+    )
+  end
+
+  def registrar_busca
+    student = current_professor.students.find(params[:student_id])
+    student.outreach_contacts.create!(
+      professor: current_professor,
+      channel: "registro",
+      contacted_at: Time.current,
+      note: params[:note].to_s.strip.presence
+    )
+    redirect_back fallback_location: monitoring_busca_ativa_path(classroom_id: params[:classroom_id]),
+                  notice: "Contato registrado."
+  end
+
+  def enviar_busca
+    student = current_professor.students.find(params[:student_id])
+    entry = Monitoring::BuscaAtiva.call(current_professor, on: Date.current)
+                                 .find { |item| item.student.id == student.id }
+    responsaveis = emails_do_responsavel(student)
+    if entry.blank? || responsaveis.empty?
+      redirect_to monitoring_busca_ativa_path(classroom_id: params[:classroom_id]),
+                  alert: "Não há e-mail de responsável no portal para este aluno."
+      return
+    end
+
+    responsaveis.each do |responsavel|
+      ResponsavelMailer.with(email: responsavel.email, aluno: student.name, texto: entry.message).recado.deliver_now
+    end
+    student.outreach_contacts.create!(
+      professor: current_professor,
+      channel: "email",
+      contacted_at: Time.current,
+      note: "E-mail enviado pelo portal."
+    )
+    redirect_to monitoring_busca_ativa_path(classroom_id: params[:classroom_id]),
+                notice: "Recado enviado para o e-mail do responsável."
+  rescue StandardError
+    redirect_to monitoring_busca_ativa_path(classroom_id: params[:classroom_id]),
+                alert: "O e-mail não saiu. O contato não foi registrado."
+  end
+
   def plan
     load_series_context!
     unless @series_report
@@ -292,6 +339,16 @@ class MonitoringController < ApplicationController
   end
 
   private
+
+  def emails_do_responsavel(student)
+    conta = student.portal_account
+    return [] if conta.blank?
+
+    conta.responsavel_alunos.includes(:responsavel).filter_map do |vinculo|
+      responsavel = vinculo.responsavel
+      responsavel if responsavel.email.present?
+    end
+  end
 
   def load_import_context!
     @import_classroom = current_professor.classrooms.find(params[:classroom_id])

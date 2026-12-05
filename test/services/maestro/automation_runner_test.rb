@@ -114,4 +114,45 @@ class MaestroAutomationRunnerTest < ActiveSupport::TestCase
     assert_includes aviso.body, "+1 aluno entrou em alerta"
     assert_includes aviso.body, "Caio (2ª F)"
   end
+
+  test "busca ativa so vence na segunda" do
+    rule = AutomationRule.new(kind: "busca_ativa", enabled: true, hour: 7, minute: 0)
+
+    assert rule.due?(Time.zone.parse("2026-11-30 08:00"))
+    refute rule.due?(Time.zone.parse("2026-12-01 08:00"))
+  end
+
+  test "na segunda o aviso traz quem faltou dias letivos" do
+    professor = Professor.create!(
+      name: "Ana",
+      email: "ana-busca-#{SecureRandom.hex(4)}@maestro.test",
+      password: "password123",
+      password_confirmation: "password123"
+    )
+    grade = professor.grade_levels.create!(name: "3º ano")
+    classroom = professor.classrooms.create!(name: "3ª N", school_year: 2026, grade_level: grade, active: true)
+    student = professor.students.create!(name: "CAIO LIMA")
+    enrollment = Enrollment.create!(
+      professor: professor,
+      student: student,
+      classroom: classroom,
+      enrolled_on: Date.new(2026, 10, 6),
+      status: "active"
+    )
+    [ 25, 26, 27 ].each do |day|
+      AttendanceRecord.create!(
+        professor: professor,
+        enrollment: enrollment,
+        attendance_date: Date.new(2026, 11, day),
+        status: "absent"
+      )
+    end
+    AutomationRule.ensure_defaults_for!(professor)
+    professor.automation_rules.where.not(kind: "busca_ativa").update_all(enabled: false)
+
+    Maestro::AutomationRunner.new(professor, now: Time.zone.parse("2026-11-30 08:00")).call
+
+    aviso = professor.automation_notices.find_by!(kind: "busca_ativa")
+    assert_includes aviso.body, "CAIO LIMA"
+  end
 end

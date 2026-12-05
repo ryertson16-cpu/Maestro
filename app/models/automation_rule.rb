@@ -23,6 +23,12 @@ class AutomationRule < ApplicationRecord
       hint: "Na segunda, lembra de guardar uma cópia do caderno neste PC.",
       hour: 16,
       minute: 0
+    },
+    "busca_ativa" => {
+      title: "Busca ativa",
+      hint: "Na segunda, lista quem faltou dias letivos seguidos ou ficou abaixo de 75%.",
+      hour: 7,
+      minute: 0
     }
   }.freeze
 
@@ -53,7 +59,7 @@ class AutomationRule < ApplicationRecord
     return false unless enabled?
     return false unless time_reached?(now)
     return false if last_run_on == now.to_date
-    return false if kind == "weekly_backup" && !now.monday?
+    return false if %w[weekly_backup busca_ativa].include?(kind) && !now.monday?
 
     true
   end

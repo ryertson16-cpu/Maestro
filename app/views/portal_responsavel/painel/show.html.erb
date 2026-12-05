@@ -17,6 +17,15 @@
   <% end %>
 </section>
 
+<% if @conta %>
+  <% Monitoring::BuscaAtiva.recados_para(@conta).each do |recado| %>
+    <section class="portal-card">
+      <h2>Recado sobre a presença de <%= recado[:student].name %></h2>
+      <p><%= recado[:message] %></p>
+    </section>
+  <% end %>
+<% end %>
+
 <% if @conta && @resumo %>
   <%= render "aluno/painel/conteudo", conta: @conta, resumo: @resumo %>
 <% end %>

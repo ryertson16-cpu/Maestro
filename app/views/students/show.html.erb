@@ -264,6 +264,25 @@
   <% end %>
 </section>
 
+<% busca = Monitoring::BuscaAtiva.call(current_professor, on: Date.current).find { |item| item.student.id == @student.id } %>
+<% if busca %>
+  <section class="data-card" aria-label="Busca ativa">
+    <span class="section-eyebrow">Busca ativa</span>
+    <h2><%= busca.reasons.join(" · ") %></h2>
+    <p class="table-secondary-text"><%= busca.history.join(" · ") %></p>
+    <p><%= busca.message %></p>
+    <% if busca.last_contact %>
+      <p class="table-secondary-text">Contato feito em <%= l(busca.last_contact.contacted_at, format: :long) %>.</p>
+    <% end %>
+    <%= button_to "Contato feito",
+                  monitoring_busca_contato_path,
+                  method: :post,
+                  params: { student_id: @student.id },
+                  class: "button button-primary",
+                  form: { data: { skip_confirm: true } } %>
+  </section>
+<% end %>
+
 <section class="attendance-summary classroom-show-summary" aria-label="Resumo de frequência">
   <article class="summary-card">
     <div class="summary-card-top">

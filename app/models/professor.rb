@@ -41,6 +41,7 @@ class Professor < ApplicationRecord
   has_many :grade_fetch_requests, dependent: :destroy
   has_many :audit_events, dependent: :destroy
   has_many :school_calendar_days, dependent: :destroy
+  has_many :outreach_contacts, dependent: :destroy
   has_many :timetable_entries, dependent: :destroy
   has_many :council_notes, dependent: :destroy
   has_many :bimester_actions, dependent: :destroy

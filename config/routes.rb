@@ -375,6 +375,18 @@ Rails.application.routes.draw do
       to: "monitoring#index",
       as: :monitoring
 
+  get "/monitoring/busca-ativa",
+      to: "monitoring#busca",
+      as: :monitoring_busca_ativa
+
+  post "/monitoring/busca-ativa/contato",
+       to: "monitoring#registrar_busca",
+       as: :monitoring_busca_contato
+
+  post "/monitoring/busca-ativa/email",
+       to: "monitoring#enviar_busca",
+       as: :monitoring_busca_email
+
   get "/monitoring/plano",
       to: "monitoring#plan",
       as: :monitoring_plan

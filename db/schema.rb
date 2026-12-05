@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_170000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -544,6 +544,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_160000) do
     t.index ["student_id", "classroom_id", "disciplina_key", "bimester"], name: "index_official_grades_on_student_class_subject_bimester", unique: true
     t.index ["student_id"], name: "index_official_grades_on_student_id"
     t.check_constraint "bimester BETWEEN 1 AND 4", name: "official_grades_bimester_range"
+  end
+
+  create_table "outreach_contacts", force: :cascade do |t|
+    t.string "channel", default: "registro", null: false
+    t.datetime "contacted_at", null: false
+    t.datetime "created_at", null: false
+    t.text "note"
+    t.integer "professor_id", null: false
+    t.integer "student_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["professor_id"], name: "index_outreach_contacts_on_professor_id"
+    t.index ["student_id"], name: "index_outreach_contacts_on_student_id"
   end
 
   create_table "portal_accounts", force: :cascade do |t|
@@ -1152,6 +1164,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_160000) do
   add_foreign_key "official_grades", "courses"
   add_foreign_key "official_grades", "professors", column: "imported_by_professor_id"
   add_foreign_key "official_grades", "students"
+  add_foreign_key "outreach_contacts", "professors"
+  add_foreign_key "outreach_contacts", "students"
   add_foreign_key "professor_identities", "professors"
   add_foreign_key "project_classrooms", "classrooms"
   add_foreign_key "project_classrooms", "projects"

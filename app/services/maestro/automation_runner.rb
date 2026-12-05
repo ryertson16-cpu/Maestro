@@ -79,6 +79,23 @@ module Maestro
       true
     end
 
+    def run_busca_ativa(rule)
+      entries = Monitoring::BuscaAtiva.call(@professor, on: @now.to_date)
+      return true if entries.empty?
+
+      snapshot = {
+        "ids" => entries.map { |entry| "#{entry.student.id}:#{entry.classroom.id}" },
+        "names" => entries.to_h { |entry| [ "#{entry.student.id}:#{entry.classroom.id}", "#{entry.student.name} (#{entry.classroom.name})" ] }
+      }
+      deliver_if_changed(
+        rule: rule,
+        snapshot: snapshot,
+        title: "Busca ativa",
+        url: helpers.monitoring_busca_ativa_path
+      ) { |delta, previous| busca_change(entries, delta, previous) }
+      true
+    end
+
     def run_weekly_backup(rule)
       record_notice(
         rule: rule,
@@ -156,6 +173,20 @@ module Maestro
       else
         "Ainda não houve chamada em #{names.to_sentence}."
       end
+    end
+
+    def busca_change(entries, delta, previous)
+      return busca_body(entries) if previous.blank? || delta.entered.empty?
+
+      names = delta.entered.filter_map { |entry| entry["name"].presence }.first(4)
+      return busca_body(entries) if names.empty?
+
+      "Entrou na busca ativa: #{names.to_sentence}."
+    end
+
+    def busca_body(entries)
+      names = entries.first(4).map { |entry| entry.student.name }
+      "#{entries.size} na busca ativa desta semana: #{names.to_sentence}."
     end
 
     def monitoring_body(total)

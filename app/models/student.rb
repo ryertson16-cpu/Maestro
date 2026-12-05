@@ -3,6 +3,7 @@ class Student < ApplicationRecord
   belongs_to :portal_account, optional: true
 
   has_many :enrollments, dependent: :restrict_with_error
+  has_many :outreach_contacts, dependent: :destroy
   has_many :classrooms, through: :enrollments
   has_many :attendance_records, through: :enrollments
 
