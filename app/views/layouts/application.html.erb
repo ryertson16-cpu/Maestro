@@ -21,6 +21,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261029m">
 
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "maestro_polish", "data-turbo-track": "reload" %>
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#5b4bdb">
     <script>
@@ -46,7 +47,8 @@
       <header class="app-header">
         <div class="header-inner">
           <%= link_to root_path, class: "brand", aria: { label: "Maestro" } do %>
-            <%= maestro_logo_tag(:header) %>
+            <span class="brand-mark brand-mark-header" aria-hidden="true">M</span>
+            <span class="brand-word">Maestro</span>
           <% end %>
 
           <%= render "application/main_nav" %>
@@ -58,6 +60,7 @@
                     data-command-palette-open
                     aria-haspopup="dialog"
                     aria-controls="command-palette"
+                    aria-label="Buscar no Maestro"
                     title="Buscar no Maestro">
               <%= maestro_icon :search, size: :sm %>
               <span class="header-search-label">Buscar</span>
@@ -68,7 +71,8 @@
 
             <%= link_to siage_ledger_path,
                         class: "header-lira header-siage#{' is-active' if controller_name.in?(%w[siage_ledgers siage_exports])}",
-                        title: "Livro-razão do SIAGE" do %>
+                        title: "Livro-razão do SIAGE",
+                        aria: { label: "Livro-razão do SIAGE" } do %>
               <%= maestro_icon :siage, size: :sm %>
               <span>SIAGE</span>
               <% if siage_pending_nav_count.positive? %>
@@ -81,7 +85,8 @@
             <button type="button"
                     class="header-lira<%= ' is-active' if controller_path == 'lira/chats' %>"
                     data-maestro-quick-open
-                    title="Falar com o Maestro">
+                    title="Falar com o Maestro"
+                    aria-label="Falar com o Maestro">
               <%= maestro_assistant_mark(size: :xs) %>
               <span>Maestro</span>
             </button>

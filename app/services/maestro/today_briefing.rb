@@ -110,6 +110,25 @@ module Maestro
       timed.any? ? timed : rooms.limit(6)
     end
 
+    def next_class
+      return @next_class if defined?(@next_class)
+
+      marks = @professor.school_calendar_days.where(day: (@date + 1)..(@date + 21)).index_by(&:day)
+      found = nil
+      (1..21).each do |offset|
+        day = @date + offset
+        next unless school_day_for?(day, marks[day])
+        next unless day.cwday.between?(1, 6)
+
+        entry = @professor.timetable_entries.includes(:classroom).where(weekday: day.cwday).order(:period).first
+        next if entry.blank?
+
+        found = { date: day, classroom: entry.classroom }
+        break
+      end
+      @next_class = found
+    end
+
     def lessons_today
       @lessons_today ||= @professor
                          .lessons

@@ -33,4 +33,19 @@ class Coordination::PanelsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "application/pdf", response.media_type
     assert response.body.start_with?("%PDF")
   end
+
+  test "a turma da escola abre com o nome no Maestro Gestao" do
+    @professor.update!(coordinator: true)
+    grade = @professor.grade_levels.create!(name: "2º ano")
+    @professor.classrooms.create!(name: "2ª H", school_year: 2026, grade_level: grade, active: true)
+    Rails.cache.clear
+    painel = Coordination::Painel.call(@professor, on: Date.current)
+    turma = painel["turmas"].find { |item| item["name"] == "2ª H" }
+
+    get coordenacao_turma_path(turma: turma["key"], ano: turma["year"])
+
+    assert_response :success
+    assert_includes response.body, "2ª H"
+    assert_includes response.body, "Voltar ao Maestro Gestão"
+  end
 end

@@ -39,6 +39,14 @@
   <% unless @today.school_day? %>
     <p class="today-briefing-note">
       Não há aula prevista neste dia. As pendências do SIAGE e os alertas continuam abaixo.
+      <% if @today.next_class.present? %>
+        <%= link_to "Próxima aula: #{I18n.l(@today.next_class[:date], format: "%A").downcase}, #{@today.next_class[:classroom].name}",
+                    attendance_records_path(
+                      classroom_id: @today.next_class[:classroom].id,
+                      attendance_date: @today.next_class[:date]
+                    ),
+                    class: "button button-secondary button-small" %>
+      <% end %>
     </p>
   <% end %>
 

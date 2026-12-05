@@ -1,0 +1,42 @@
+<% content_for :title, "#{@turma["name"]} | Maestro Gestão" %>
+
+<div class="page-header">
+  <div>
+    <span class="section-eyebrow">Maestro Gestão</span>
+    <h1><%= @turma["name"] %><% if @turma["year"].present? %> · <%= @turma["year"] %><% end %></h1>
+    <p>
+      <%= @painel["school"] %> · <%= @painel["bimester"] %>º bimestre.
+      Frequência geral
+      <strong><%= @turma["frequency"].present? ? "#{@turma["frequency"]}%" : "—" %></strong>.
+    </p>
+  </div>
+</div>
+
+<% Array(@turma["students"]).each do |aluno| %>
+  <% riscos = aluno["disciplines"].count { |item| item["risk"] } %>
+  <section class="data-card">
+    <h2>
+      <%= aluno["name"] %>
+      <% if riscos >= 2 %>
+        <span class="status-badge status-reprovado">Risco em <%= riscos %> disciplinas</span>
+      <% end %>
+    </h2>
+    <ul>
+      <% aluno["disciplines"].each do |item| %>
+        <li>
+          <strong><%= item["name"] %></strong>
+          · <%= item["professor"] %>
+          · frequência <%= item["frequency"].present? ? "#{item["frequency"]}%" : "—" %>
+          · média <%= item["average"].present? ? number_with_precision(item["average"], precision: 1) : "—" %>
+          <% if item["risk"] %>
+            <span class="status-badge status-recuperacao">Em risco</span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<p class="classroom-back">
+  <%= link_to "Voltar ao Maestro Gestão", coordenacao_path, class: "back-link" %>
+</p>

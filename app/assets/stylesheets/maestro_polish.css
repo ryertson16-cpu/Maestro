@@ -1,0 +1,349 @@
+/*
+ * Ajustes de aparência do checklist de design.
+ * Carregado depois de application.css para prevalecer.
+ */
+
+:root {
+  --color-text-muted: #565d75;
+  --color-input-border: #d6d2f0;
+  --color-input-bg: #ffffff;
+}
+
+html[data-theme="night"] {
+  --color-input-border: rgba(255, 255, 255, 0.14);
+  --color-input-bg: rgba(255, 255, 255, 0.04);
+}
+
+body {
+  overflow-x: clip;
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.main-nav {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.main-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.header-user {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  text-decoration: none;
+}
+
+.brand-mark-header {
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
+}
+
+.brand-word {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.3px;
+  color: var(--color-text);
+}
+
+@media (max-width: 1280px) {
+  .header-lira > span:not(.maestro-icon):not(.pending-count-badge):not(.maestro-assistant-mark),
+  .header-search > span:not(.maestro-icon),
+  .header-search kbd {
+    display: none;
+  }
+
+  .header-lira,
+  .header-search {
+    padding-inline: 10px;
+  }
+}
+
+h1 {
+  letter-spacing: -0.5px;
+}
+
+h2 {
+  letter-spacing: -0.2px;
+}
+
+.section-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="file"]),
+select,
+textarea {
+  border: 1px solid var(--color-input-border);
+  background: var(--color-input-bg);
+  border-radius: var(--radius-small);
+  min-height: 42px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font: 600 14px/1 Inter, sans-serif;
+  white-space: nowrap;
+}
+
+.button-small {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.button-primary {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.button-primary:hover {
+  background: var(--color-primary-dark);
+}
+
+.button-secondary {
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+}
+
+.button-ghost {
+  background: transparent;
+  color: var(--color-primary-dark);
+}
+
+.button-ghost:hover {
+  background: var(--color-primary-light);
+}
+
+.button-danger {
+  background: var(--color-danger-light);
+  color: var(--color-danger);
+}
+
+.data-card,
+.summary-card,
+.dashboard-launch-tile {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+a.data-card:hover,
+a.dashboard-launch-tile:hover {
+  border-color: var(--glass-stroke-active);
+  transform: translateY(-1px);
+}
+
+.dashboard-launch-tile.has-work {
+  position: relative;
+}
+
+.dashboard-launch-tile.has-work::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-danger);
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.actions-more {
+  position: relative;
+}
+
+.actions-more summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.actions-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.actions-more-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  min-width: 200px;
+  padding: 6px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  box-shadow: var(--shadow-small);
+  display: grid;
+}
+
+.actions-more-menu a {
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.actions-more-menu a:hover {
+  background: var(--color-primary-light);
+}
+
+.diary-context form,
+.attendance-filter form {
+  align-items: end;
+}
+
+.attendance-table td:has(.attendance-flag),
+.attendance-table th:nth-child(3),
+.attendance-table th:nth-child(4) {
+  text-align: center;
+}
+
+.attendance-flag {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  cursor: pointer;
+  border: 1px solid var(--color-input-border);
+  font: 700 13px/1 Inter, sans-serif;
+  color: var(--color-text-muted);
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.attendance-flag::before {
+  content: attr(data-short);
+}
+
+.attendance-flag input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.attendance-flag:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.attendance-flag[data-short="A"]:has(input:checked) {
+  background: var(--color-warning-light);
+  color: var(--color-warning);
+  border-color: currentColor;
+}
+
+.attendance-flag[data-short="J"]:has(input:checked) {
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  border-color: currentColor;
+}
+
+.attendance-table .attendance-status-cell {
+  background: transparent;
+}
+
+.attendance-table tbody tr:hover > td {
+  background: var(--color-surface-muted);
+}
+
+.attendance-table td {
+  padding: 8px 12px;
+  vertical-align: middle;
+}
+
+.attendance-table .attendance-switch {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.attendance-table .attendance-switch-track {
+  width: 52px;
+  height: 30px;
+}
+
+.attendance-table .attendance-switch-knob {
+  width: 24px;
+  height: 24px;
+}
+
+.attendance-notes-input {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+.attendance-table td strong {
+  font-weight: 600;
+}
+
+.attendance-row.is-key-focus > td {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.attendance-savebar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  box-shadow: var(--shadow-small);
+}
+
+.attendance-inactive {
+  margin-top: 12px;
+}
+
+.attendance-inactive summary {
+  cursor: pointer;
+  font-weight: 700;
+}

@@ -12,6 +12,7 @@ class ApplicationController < ActionController::Base
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
+  before_action :usar_portugues
   before_action :require_second_factor
   before_action :load_login_pending_toasts
   before_action :tick_local_automations
@@ -24,6 +25,10 @@ class ApplicationController < ActionController::Base
                 :desk_new_professor_count
 
   private
+
+  def usar_portugues
+    I18n.locale = :"pt-BR"
+  end
 
   def require_second_factor
     return unless professor_signed_in?

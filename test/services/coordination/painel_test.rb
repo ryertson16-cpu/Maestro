@@ -36,6 +36,7 @@ class Coordination::PainelTest < ActiveSupport::TestCase
     assert_includes nomes, "MARIA GABRIELA DA SILVA"
     assert_not_includes nomes, "JOAO SOLO"
     assert_equal [ "Física", "Química" ], turma["risks"].first["disciplines"].sort
+    assert_equal [ "JOAO SOLO", "MARIA GABRIELA DA SILVA" ], turma["students"].map { |aluno| aluno["name"] }.sort
   end
 
   private

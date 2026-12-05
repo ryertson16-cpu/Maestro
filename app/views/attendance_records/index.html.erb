@@ -6,42 +6,39 @@
     <p>Aula, chamada e SIAGE. Cada tempo tem a sua chamada. Atraso não é falta. No portal, a chamada vai para a aba Frequência.</p>
   </div>
 
-  <nav class="diary-header-links" aria-label="Atalhos do diário">
+  <nav class="page-actions" aria-label="Atalhos do diário">
     <%= link_to "Abrir SIAGE",
                 siage_open_path({ classroom_id: @classroom&.id }.compact),
-                class: "button button-primary button-small" %>
-    <%= link_to siage_ledger_path,
-                class: "button button-secondary button-small button-with-badge" do %>
-      Livro SIAGE
-      <% if @siage_pending_count.to_i.positive? %>
-        <span class="pending-count-badge" aria-label="<%= pluralize(@siage_pending_count, "pendência", "pendências") %>">
-          <%= @siage_pending_count %>
-        </span>
-      <% end %>
-    <% end %>
-    <%= link_to "Calendário",
-                school_calendar_path(classroom_id: @classroom&.id),
-                class: "button button-ghost button-small" %>
-    <%= link_to "Planos",
-                lesson_plan_templates_path,
-                class: "button button-ghost button-small" %>
-    <%= link_to "Ajuda SIAGE",
-                siage_help_path,
-                class: "button button-ghost button-small" %>
+                class: "button button-primary" %>
     <% if @classroom.present? %>
       <%= link_to "Chamada no celular",
                   chamada_attendance_records_path(
                     classroom_id: @classroom.id,
                     attendance_date: @attendance_date
                   ),
-                  class: "button button-secondary button-small" %>
-      <%= link_to "PDF do diário",
-                  diary_pdf_attendance_records_path(
-                    classroom_id: @classroom.id,
-                    attendance_date: @attendance_date
-                  ),
-                  class: "button button-ghost button-small" %>
+                  class: "button button-secondary" %>
     <% end %>
+    <details class="actions-more">
+      <summary class="button button-ghost">Mais ▾</summary>
+      <div class="actions-more-menu">
+        <%= link_to siage_ledger_path do %>
+          Livro SIAGE
+          <% if @siage_pending_count.to_i.positive? %>
+            (<%= @siage_pending_count %>)
+          <% end %>
+        <% end %>
+        <%= link_to "Calendário", school_calendar_path(classroom_id: @classroom&.id) %>
+        <%= link_to "Planos", lesson_plan_templates_path %>
+        <% if @classroom.present? %>
+          <%= link_to "PDF do diário",
+                      diary_pdf_attendance_records_path(
+                        classroom_id: @classroom.id,
+                        attendance_date: @attendance_date
+                      ) %>
+        <% end %>
+        <%= link_to "Ajuda SIAGE", siage_help_path %>
+      </div>
+    </details>
   </nav>
 </div>
 
@@ -169,10 +166,41 @@
                  summary: @summaries_by_lesson[slot_key] %>
     <% end %>
 
+    <div class="attendance-savebar" data-attendance-savebar>
+      <span data-attendance-savebar-counts>Carregando a chamada…</span>
+      <%= form.submit "Salvar", class: "button button-primary" %>
+    </div>
+
     <div class="attendance-actions diary-day-save">
       <%= form.submit "Salvar frequência de todos os tempos",
                       class: "button button-primary" %>
     </div>
+    <script>
+      (function () {
+        function statusOf(row) {
+          var justified = row.querySelector("[data-attendance-justified]")
+          var late = row.querySelector("[data-attendance-late]")
+          var sw = row.querySelector("[data-attendance-switch]")
+          if (justified && justified.checked) return "justified"
+          if (late && late.checked) return "late"
+          return sw && sw.checked ? "present" : "absent"
+        }
+        function paintBar() {
+          var label = document.querySelector("[data-attendance-savebar-counts]")
+          var block = document.querySelector("[data-attendance-block]")
+          if (!label || !block) return
+          var present = 0
+          var absent = 0
+          block.querySelectorAll("[data-attendance-row]:not(.is-inactive)").forEach(function (row) {
+            if (statusOf(row) === "absent") absent += 1
+            else present += 1
+          })
+          label.textContent = present + " presentes · " + absent + " faltas"
+        }
+        document.addEventListener("attendance:changed", paintBar)
+        paintBar()
+      })()
+    </script>
   <% end %>
 
   <details class="data-card siage-lessons-card diary-history-card">

@@ -4,7 +4,7 @@ module Coordination
       key = Schools::Inherit.key(professor.school&.name)
       return vazio(professor, on) if key.blank?
 
-      Rails.cache.fetch("coordenacao/#{key}/#{on.to_date}", expires_in: 1.day) do
+      Rails.cache.fetch("coordenacao/v2/#{key}/#{on.to_date}", expires_in: 1.day) do
         new(professor, key, on.to_date).to_h
       end
     end
@@ -63,13 +63,15 @@ module Coordination
       groups.filter_map do |(nome, ano), rooms|
         next if nome.blank?
 
-        riscos = riscos_da_turma(rooms)
+        alunos = alunos_da_turma(rooms)
         {
+          "key" => nome,
           "name" => rooms.first.name,
           "year" => ano,
           "frequency" => frequencia_geral(rooms),
           "disciplines" => rooms.filter_map { |room| room.course&.name }.uniq.sort,
-          "risks" => riscos,
+          "students" => alunos,
+          "risks" => riscos_de(alunos),
           "late_calls" => chamadas_atrasadas(rooms),
           "siage" => andamento_siage(rooms)
         }
@@ -82,37 +84,53 @@ module Coordination
       Attendance::Frequency.percentage(records)
     end
 
-    def riscos_da_turma(rooms)
+    def alunos_da_turma(rooms)
       por_pessoa = Hash.new { |hash, key| hash[key] = { "name" => nil, "disciplines" => [] } }
       rooms.each do |room|
         disciplina = room.course&.name.presence || "Disciplina"
         oficiais = Grades::MediaBimestral.da_turma(room, bimester)
         atividades = Grades::BimesterScore.activities_for(room, bimester).to_a
         room.enrollments.where(status: "active").includes(:student).each do |enrollment|
-          next unless em_risco?(enrollment, oficiais[enrollment.student_id], atividades)
-
           chave = Siage::NameKey.for(enrollment.student.name)
           next if chave.blank?
 
+          situacao = situacao_de(enrollment, oficiais[enrollment.student_id], atividades)
           pessoa = por_pessoa[chave]
           pessoa["name"] ||= enrollment.student.name
-          pessoa["disciplines"] << disciplina unless pessoa["disciplines"].include?(disciplina)
+          pessoa["disciplines"] << {
+            "name" => disciplina,
+            "professor" => room.professor.name,
+            "frequency" => situacao[:frequency],
+            "average" => situacao[:average]&.to_f,
+            "risk" => situacao[:risk]
+          }
         end
       end
-      por_pessoa.values.select { |pessoa| pessoa["disciplines"].size >= 2 }.sort_by { |pessoa| pessoa["name"] }
+      por_pessoa.values.sort_by { |pessoa| pessoa["name"].to_s }
     end
 
-    def em_risco?(enrollment, oficial, atividades)
+    def riscos_de(alunos)
+      alunos.filter_map do |aluno|
+        em_risco = aluno["disciplines"].select { |item| item["risk"] }
+        next if em_risco.size < 2
+
+        { "name" => aluno["name"], "disciplines" => em_risco.map { |item| item["name"] } }
+      end
+    end
+
+    def situacao_de(enrollment, oficial, atividades)
       records = AttendanceRecord.where(enrollment: enrollment, attendance_date: window)
       percentual = Attendance::Frequency.percentage(records)
-      return true if Attendance::Frequency.below_minimum?(percentual)
-
       media = if NumericScore.recorded?(oficial&.period_average)
                 oficial.period_average
               else
                 Grades::BimesterScore.new(student: enrollment.student, activities: atividades).final_score
               end
-      NumericScore.recorded?(media) && media.to_d < 6
+      {
+        frequency: percentual,
+        average: media,
+        risk: Attendance::Frequency.below_minimum?(percentual) || (NumericScore.recorded?(media) && media.to_d < 6)
+      }
     end
 
     def chamadas_atrasadas(rooms)

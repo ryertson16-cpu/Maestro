@@ -152,13 +152,14 @@
     <div class="attendance-list-header">
       <p>
         Todos começam presentes (verde). Desligue para falta (vermelho).
-        Atraso (laranja) vai como presente no SIAGE.
+        Atraso (amarelo) vai como presente no SIAGE.
       </p>
     </div>
 
     <% if enrollments.any? %>
       <div class="attendance-table-wrapper">
-        <table>
+        <% ativos, inativos = enrollments.partition(&:active_in_classroom?) %>
+        <table class="attendance-table">
           <thead>
             <tr>
               <th>Nome</th>
@@ -169,69 +170,31 @@
             </tr>
           </thead>
           <tbody>
-            <% enrollments.each do |enrollment| %>
-              <% attendance_record = records[enrollment.id] %>
-              <% status = attendance_record&.status || "present" %>
-              <tr data-attendance-row>
-                <td>
-                  <strong><%= enrollment.student.name %></strong>
-                  <%= enrollment_caderno_tag(enrollment) %>
-                </td>
-                <td class="attendance-status-cell status-<%= status %>">
-                  <%= hidden_field_tag(
-                    "attendance[#{slot_key}][#{enrollment.id}][status]",
-                    "absent",
-                    id: "attendance_absent_#{slot_key}_#{enrollment.id}"
-                  ) %>
-                  <label class="attendance-switch" for="attendance_switch_<%= slot_key %>_<%= enrollment.id %>">
-                    <%= check_box_tag(
-                      "attendance[#{slot_key}][#{enrollment.id}][status]",
-                      "present",
-                      status != "absent",
-                      id: "attendance_switch_#{slot_key}_#{enrollment.id}",
-                      data: { attendance_switch: true },
-                      aria: { label: "Presença" }
-                    ) %>
-                    <span class="attendance-switch-track"></span>
-                    <span class="attendance-switch-knob"></span>
-                  </label>
-                </td>
-                <td>
-                  <label class="attendance-flag" for="attendance_late_<%= slot_key %>_<%= enrollment.id %>">
-                    <%= check_box_tag(
-                      "attendance[#{slot_key}][#{enrollment.id}][status]",
-                      "late",
-                      status == "late",
-                      id: "attendance_late_#{slot_key}_#{enrollment.id}",
-                      data: { attendance_late: true }
-                    ) %>
-                    Atrasado
-                  </label>
-                </td>
-                <td>
-                  <label class="attendance-flag" for="attendance_justified_<%= slot_key %>_<%= enrollment.id %>">
-                    <%= check_box_tag(
-                      "attendance[#{slot_key}][#{enrollment.id}][status]",
-                      "justified",
-                      status == "justified",
-                      id: "attendance_justified_#{slot_key}_#{enrollment.id}",
-                      data: { attendance_justified: true }
-                    ) %>
-                    Falta justificada
-                  </label>
-                </td>
-                <td>
-                  <%= text_field_tag(
-                    "attendance[#{slot_key}][#{enrollment.id}][notes]",
-                    attendance_record&.notes,
-                    placeholder: "Opcional",
-                    class: "attendance-notes-input"
-                  ) %>
-                </td>
-              </tr>
+            <% ativos.each do |enrollment| %>
+              <%= render "attendance_records/attendance_row",
+                         enrollment: enrollment,
+                         slot_key: slot_key,
+                         attendance_record: records[enrollment.id],
+                         inactive: false %>
             <% end %>
           </tbody>
         </table>
+        <% if inativos.any? %>
+          <details class="attendance-inactive">
+            <summary><%= inativos.size %> <%= inativos.size == 1 ? "aluno inativo" : "alunos inativos" %></summary>
+            <table class="attendance-table">
+              <tbody>
+                <% inativos.each do |enrollment| %>
+                  <%= render "attendance_records/attendance_row",
+                             enrollment: enrollment,
+                             slot_key: slot_key,
+                             attendance_record: records[enrollment.id],
+                             inactive: true %>
+                <% end %>
+              </tbody>
+            </table>
+          </details>
+        <% end %>
       </div>
 
       <div class="attendance-actions">
@@ -291,7 +254,7 @@
 
   function recount() {
     var counts = { total: 0, present: 0, absent: 0, justified: 0, late: 0 }
-    block.querySelectorAll("[data-attendance-row]").forEach(function (row) {
+    block.querySelectorAll("[data-attendance-row]:not(.is-inactive)").forEach(function (row) {
       counts.total += 1
       var status = statusOf(row)
       if (Object.prototype.hasOwnProperty.call(counts, status)) counts[status] += 1
@@ -323,7 +286,53 @@
     }
     paint(row, statusOf(row))
     recount()
+    document.dispatchEvent(new CustomEvent("attendance:changed"))
   })
+
+  if (!window.maestroAttendanceKeys) {
+    window.maestroAttendanceKeys = true
+    document.addEventListener("keydown", function (event) {
+      var typing = event.target && event.target.closest && event.target.closest("input, textarea, select, [contenteditable]")
+      if (typing) return
+      var key = event.key
+      if (!["ArrowDown", "ArrowUp", "f", "F", "a", "A", "j", "J"].includes(key)) return
+      var rows = Array.from(document.querySelectorAll("[data-attendance-row]:not(.is-inactive)"))
+      if (!rows.length) return
+      var current = document.querySelector("[data-attendance-row].is-key-focus")
+      var index = Math.max(0, rows.indexOf(current))
+      if (key === "ArrowDown" || key === "ArrowUp") {
+        event.preventDefault()
+        if (key === "ArrowDown") index = Math.min(rows.length - 1, (current ? index + 1 : 0))
+        if (key === "ArrowUp") index = Math.max(0, (current ? index - 1 : 0))
+        rows.forEach(function (row) { row.classList.remove("is-key-focus") })
+        rows[index].classList.add("is-key-focus")
+        rows[index].scrollIntoView({ block: "nearest" })
+        return
+      }
+      if (!current) {
+        current = rows[0]
+        current.classList.add("is-key-focus")
+      }
+      var late = current.querySelector("[data-attendance-late]")
+      var justified = current.querySelector("[data-attendance-justified]")
+      var sw = current.querySelector("[data-attendance-switch]")
+      var target = null
+      if (key === "f" || key === "F") {
+        if (sw) sw.checked = false
+        target = sw
+      } else if (key === "a" || key === "A") {
+        if (late) late.checked = !late.checked
+        target = late
+      } else if (key === "j" || key === "J") {
+        if (justified) justified.checked = !justified.checked
+        target = justified
+      }
+      if (target) {
+        event.preventDefault()
+        target.dispatchEvent(new Event("change", { bubbles: true }))
+      }
+    })
+  }
 
   recount()
 })()

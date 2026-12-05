@@ -1,0 +1,64 @@
+<% status = attendance_record&.status || "present" %>
+<tr data-attendance-row class="<%= "is-inactive" if inactive %>">
+  <td>
+    <strong><%= nome_exibicao(enrollment.student.name) %></strong>
+    <%= enrollment_caderno_tag(enrollment) %>
+  </td>
+  <td class="attendance-status-cell status-<%= status %>">
+    <%= hidden_field_tag(
+      "attendance[#{slot_key}][#{enrollment.id}][status]",
+      "absent",
+      id: "attendance_absent_#{slot_key}_#{enrollment.id}",
+      disabled: inactive
+    ) %>
+    <label class="attendance-switch" for="attendance_switch_<%= slot_key %>_<%= enrollment.id %>">
+      <%= check_box_tag(
+        "attendance[#{slot_key}][#{enrollment.id}][status]",
+        "present",
+        status != "absent",
+        id: "attendance_switch_#{slot_key}_#{enrollment.id}",
+        disabled: inactive,
+        data: { attendance_switch: true },
+        aria: { label: "Presença" }
+      ) %>
+      <span class="attendance-switch-track"></span>
+      <span class="attendance-switch-knob"></span>
+    </label>
+  </td>
+  <td>
+    <label class="attendance-flag" data-short="A" for="attendance_late_<%= slot_key %>_<%= enrollment.id %>" title="Atrasado">
+      <%= check_box_tag(
+        "attendance[#{slot_key}][#{enrollment.id}][status]",
+        "late",
+        status == "late",
+        id: "attendance_late_#{slot_key}_#{enrollment.id}",
+        disabled: inactive,
+        data: { attendance_late: true }
+      ) %>
+      <span class="visually-hidden">Atrasado</span>
+    </label>
+  </td>
+  <td>
+    <label class="attendance-flag" data-short="J" for="attendance_justified_<%= slot_key %>_<%= enrollment.id %>" title="Falta justificada">
+      <%= check_box_tag(
+        "attendance[#{slot_key}][#{enrollment.id}][status]",
+        "justified",
+        status == "justified",
+        id: "attendance_justified_#{slot_key}_#{enrollment.id}",
+        disabled: inactive,
+        data: { attendance_justified: true }
+      ) %>
+      <span class="visually-hidden">Falta justificada</span>
+    </label>
+  </td>
+  <td>
+    <%= text_field_tag(
+      "attendance[#{slot_key}][#{enrollment.id}][notes]",
+      attendance_record&.notes,
+      placeholder: "Opcional",
+      class: "attendance-notes-input",
+      disabled: inactive,
+      aria: { label: "Observações" }
+    ) %>
+  </td>
+</tr>

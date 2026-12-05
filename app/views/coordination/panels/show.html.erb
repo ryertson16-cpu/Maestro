@@ -17,7 +17,10 @@
 <% else %>
   <% @painel["turmas"].each do |turma| %>
     <section class="data-card">
-      <h2><%= turma["name"] %><% if turma["year"].present? %> · <%= turma["year"] %><% end %></h2>
+      <h2>
+        <%= link_to "#{turma["name"]}#{turma["year"].present? ? " · #{turma["year"]}" : ""}",
+                    coordenacao_turma_path(turma: turma["key"], ano: turma["year"]) %>
+      </h2>
       <p>
         Frequência geral
         <strong><%= turma["frequency"].present? ? "#{turma["frequency"]}%" : "—" %></strong>
