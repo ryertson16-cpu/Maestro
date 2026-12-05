@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_200000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -567,6 +567,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_190000) do
     t.datetime "updated_at", null: false
     t.index ["professor_id"], name: "index_outreach_contacts_on_professor_id"
     t.index ["student_id"], name: "index_outreach_contacts_on_student_id"
+  end
+
+  create_table "pending_actions", force: :cascade do |t|
+    t.datetime "confirmed_at"
+    t.datetime "created_at", null: false
+    t.json "payload", default: {}, null: false
+    t.integer "professor_id", null: false
+    t.string "status", default: "pending", null: false
+    t.text "summary", null: false
+    t.string "tool", null: false
+    t.datetime "updated_at", null: false
+    t.index ["professor_id"], name: "index_pending_actions_on_professor_id"
   end
 
   create_table "portal_accounts", force: :cascade do |t|
@@ -1180,6 +1192,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_190000) do
   add_foreign_key "official_grades", "students"
   add_foreign_key "outreach_contacts", "professors"
   add_foreign_key "outreach_contacts", "students"
+  add_foreign_key "pending_actions", "professors"
   add_foreign_key "professor_identities", "professors"
   add_foreign_key "project_classrooms", "classrooms"
   add_foreign_key "project_classrooms", "projects"

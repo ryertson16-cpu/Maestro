@@ -34,6 +34,7 @@ class Professor < ApplicationRecord
   has_many :enem_simulados, dependent: :destroy
 
   has_many :agent_conversations, dependent: :destroy
+  has_many :pending_actions, dependent: :destroy
   has_many :siage_shipments, dependent: :destroy
   has_many :siage_classroom_bindings, dependent: :destroy
   has_many :siage_roster_imports, dependent: :destroy

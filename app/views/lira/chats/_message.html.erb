@@ -7,6 +7,23 @@
   <div data-lira-copy-body>
     <%= simple_format(message.body) %>
   </div>
+  <% action = PendingAction.find_by(id: message.metadata.to_h["pending_action_id"], professor_id: message.agent_conversation.professor_id) if message.assistant? %>
+  <% if action&.pending? %>
+    <div class="desk-row-actions">
+      <%= button_to "Confirmar",
+                    confirm_lira_action_path(action),
+                    method: :post,
+                    class: "button button-primary button-small",
+                    form: { data: { skip_confirm: true } } %>
+      <%= button_to "Cancelar",
+                    cancel_lira_action_path(action),
+                    method: :post,
+                    class: "button button-ghost button-small",
+                    form: { data: { skip_confirm: true } } %>
+    </div>
+  <% elsif action&.status == "confirmed" %>
+    <p class="table-secondary-text">Confirmado.</p>
+  <% end %>
   <% if message.assistant? %>
     <button type="button"
             class="button button-ghost button-small lira-copy"

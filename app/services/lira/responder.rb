@@ -20,6 +20,16 @@ module Lira
         metadata: metadata
       )
 
+      proposal = Lira::Actions.propose(@professor, body)
+      if proposal
+        @conversation.agent_messages.create!(
+          role: "assistant",
+          body: proposal.message,
+          metadata: proposal.action ? { "pending_action_id" => proposal.action.id } : {}
+        )
+        return proposal.message
+      end
+
       answer = generate(body)
       answer = answer.to_s.strip.presence || "Não consegui montar a resposta agora. Tente de outro jeito, com o nome da turma ou do aluno."
       answer = Lira::Scope.with_opening(answer, professor: @professor, topic: Lira::Scope.topic_for(body))

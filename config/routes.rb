@@ -360,6 +360,14 @@ Rails.application.routes.draw do
        to: "lira/chats#create",
        as: :lira_messages
 
+  post "/lira/actions/:id/confirm",
+       to: "lira/actions#confirm",
+       as: :confirm_lira_action
+
+  post "/lira/actions/:id/cancel",
+       to: "lira/actions#cancel",
+       as: :cancel_lira_action
+
   resources :reminders, only: %i[index create destroy] do
     collection do
       post :due

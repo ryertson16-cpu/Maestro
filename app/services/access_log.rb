@@ -3,7 +3,8 @@ class AccessLog
     "entrou" => "Entrou na conta",
     "viu_aluno" => "Abriu a ficha do aluno",
     "exportou_aluno" => "Exportou o relatório do aluno",
-    "exportou_meus_dados" => "Exportou os próprios dados"
+    "exportou_meus_dados" => "Exportou os próprios dados",
+    "confirmou_acao" => "Confirmou uma ação do Assistente"
   }.freeze
 
   def self.record!(professor:, action:, subject: nil, details: {})
