@@ -27,11 +27,18 @@ module SchoolCalendar
             skipped += 1
           else
             course_name = entry.course&.name.presence || "Componente curricular"
+            plan = Lessons::NextPlan.for(professor: @professor, classroom: @classroom, course: entry.course)
+            if plan
+              plan.apply_to(lesson)
+            else
+              lesson.assign_attributes(
+                theme: "Aula de #{course_name}",
+                objective: "Compreender e aplicar os conteúdos de #{course_name} com a turma #{@classroom.name}.",
+                content: "Conteúdos de #{course_name} previstos para #{entry.time_slot_label}.",
+                methodology: "Exposição dialogada, registro no quadro e resolução de situações do conteúdo."
+              )
+            end
             lesson.assign_attributes(
-              theme: "Aula de #{course_name}",
-              objective: "Compreender e aplicar os conteúdos de #{course_name} com a turma #{@classroom.name}.",
-              content: "Conteúdos de #{course_name} previstos para #{entry.time_slot_label}.",
-              methodology: "Exposição dialogada, registro no quadro e resolução de situações do conteúdo.",
               siage_period: Siage.period_for_date(day),
               siage_class_mode: "Aula",
               siage_class_type: "Avulso"

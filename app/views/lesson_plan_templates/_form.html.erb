@@ -20,11 +20,19 @@
 
     <div class="form-field">
       <%= form.label :title, "Título" %>
-      <%= form.text_field :title, required: true %>
+      <%= form.text_field :title %>
     </div>
     <div class="form-field">
       <%= form.label :course_id, "Disciplina" %>
       <%= form.collection_select :course_id, @courses, :id, :name, include_blank: "Qualquer disciplina" %>
+    </div>
+    <div class="form-field">
+      <%= form.label :skill_codes, "Habilidade da BNCC" %>
+      <%= form.collection_select :skill_codes, @bncc_skills, :code, :label, include_blank: "Escolher habilidade" %>
+    </div>
+    <div class="form-field">
+      <%= form.label :sequence_position, "Ordem na semana" %>
+      <%= form.number_field :sequence_position, min: 1 %>
     </div>
     <div class="form-field">
       <%= form.label :theme, "Tema" %>
@@ -43,11 +51,16 @@
       <%= form.text_area :methodology, rows: 3 %>
     </div>
     <div class="form-field">
+      <%= form.label :evaluation, "Avaliação" %>
+      <%= form.text_area :evaluation, rows: 2 %>
+    </div>
+    <div class="form-field">
       <%= form.label :skills, "Habilidades (BNCC / SEE-PB)" %>
       <%= form.text_area :skills, rows: 2, placeholder: "Ex.: EF07MA12 — porcentagem" %>
     </div>
     <div class="form-actions">
-      <%= form.submit class: "button button-primary" %>
+      <%= form.submit "Gerar rascunho", name: "gerar", class: "button button-secondary" %>
+      <%= form.submit "Salvar no banco", class: "button button-primary" %>
       <%= link_to "Cancelar", lesson_plan_templates_path, class: "button button-secondary" %>
     </div>
   <% end %>

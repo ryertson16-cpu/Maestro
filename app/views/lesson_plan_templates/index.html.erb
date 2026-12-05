@@ -3,7 +3,7 @@
 <div class="page-header page-header-with-action">
   <div>
     <h1>Banco de planos</h1>
-    <p>Reaproveite tema, objetivo, conteúdo, metodologia e habilidades nas aulas.</p>
+    <p>Escolha a habilidade, gere o rascunho e edite antes de salvar. Na semana, cada tempo da turma pega o próximo plano desta ordem.</p>
   </div>
   <%= link_to "Novo plano", new_lesson_plan_template_path, class: "button button-primary" %>
 </div>
@@ -14,6 +14,7 @@
       <table>
         <thead>
           <tr>
+            <th>Ordem</th>
             <th>Título</th>
             <th>Disciplina</th>
             <th>Habilidades</th>
@@ -23,6 +24,7 @@
         <tbody>
           <% @templates.each do |template| %>
             <tr>
+              <td><%= template.sequence_position %></td>
               <td><%= template.title %></td>
               <td><%= template.course&.name || "Qualquer" %></td>
               <td><%= template.skills.presence || "—" %></td>

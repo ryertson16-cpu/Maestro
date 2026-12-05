@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_210000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -274,6 +274,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_200000) do
     t.check_constraint "minimum_score >= 0 AND minimum_score <= 10", name: "bimester_settings_minimum_score_between_zero_and_ten"
   end
 
+  create_table "bncc_skills", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "component", null: false
+    t.datetime "created_at", null: false
+    t.text "description", null: false
+    t.string "stage", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_bncc_skills_on_code", unique: true
+  end
+
   create_table "classrooms", force: :cascade do |t|
     t.boolean "active"
     t.integer "course_id"
@@ -480,9 +490,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_200000) do
     t.text "content"
     t.integer "course_id"
     t.datetime "created_at", null: false
+    t.text "evaluation"
     t.text "methodology"
     t.text "objective"
     t.integer "professor_id", null: false
+    t.integer "sequence_position", default: 0, null: false
+    t.string "skill_codes"
     t.text "skills"
     t.string "theme"
     t.string "title", null: false
