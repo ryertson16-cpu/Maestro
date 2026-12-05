@@ -87,7 +87,7 @@
     <div>
       <span class="section-eyebrow">Caderno</span>
       <h2>Áreas do caderno</h2>
-      <p>Diário, turmas, notas e o que não é o trabalho de hoje.</p>
+      <p>Acesso rápido a registros, turmas, avaliações, projetos e ao assistente pedagógico.</p>
     </div>
   </div>
 
@@ -110,7 +110,7 @@
       <p>Entregas, notas e acompanhamento das turmas.</p>
     <% end %>
 
-    <%= link_to @current_classroom.present? ? monitoring_path(classroom_id: @current_classroom.id) : monitoring_path,
+    <%= link_to monitoring_path({ classroom_id: @current_classroom&.id, filter: "all" }.compact),
                 class: "dashboard-launch-tile dashboard-launch-monitoring#{' has-work' if @monitoring_alert_count.to_i.positive?}" do %>
       <%= maestro_icon :monitoring %>
       <h2>Monitoramento</h2>
@@ -129,7 +129,7 @@
       <%= maestro_icon :projects %>
       <h2>Projetos</h2>
       <p>
-        Turma, Professor Nota 10 e Escola Nota 10. Não entram no SIAGE.
+        Turma, Professor Nota Mil e Escola Nota Mil. Não entram no SIAGE.
         <% if @overdue_projects_count.to_i.positive? %>
           <%= @overdue_projects_count %>
           <%= @overdue_projects_count == 1 ? "etapa atrasada." : "etapas atrasadas." %>

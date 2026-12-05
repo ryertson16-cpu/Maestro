@@ -1,4 +1,5 @@
-<nav class="main-nav" aria-label="Navegação principal" data-main-nav>
+<nav class="main-nav" id="maestro-nav" aria-label="Navegação principal" data-main-nav>
+  <%= link_to "Início", root_path, class: ["nav-link", ("is-active" if controller_name == "dashboard")].compact.join(" ") %>
   <% maestro_nav_groups.each do |group| %>
     <% active = maestro_nav_section == group[:key] %>
     <% panel_items = group[:items].reject { |item| item[:href] == group[:href] } %>

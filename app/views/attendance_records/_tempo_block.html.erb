@@ -150,10 +150,24 @@
 
   <div class="attendance-list">
     <div class="attendance-list-header">
-      <p>
-        Todos começam presentes (verde). Desligue para falta (vermelho).
-        Atraso (amarelo) vai como presente no SIAGE.
+      <p class="diary-help">
+        Todos começam presentes. Desligue para falta. Atraso vai como presente no SIAGE. Falta justificada conta como ausência.
       </p>
+      <div class="diary-tools">
+        <label>
+          Buscar aluno
+          <input type="search" data-attendance-search placeholder="Nome do aluno" autocomplete="off">
+        </label>
+        <div class="diary-filter-chips" data-attendance-filters>
+          <button type="button" data-attendance-filter="all" aria-pressed="true">Todos <span data-filter-count="all"></span></button>
+          <button type="button" data-attendance-filter="present" aria-pressed="false">Presentes <span data-filter-count="present"></span></button>
+          <button type="button" data-attendance-filter="absent" aria-pressed="false">Ausentes <span data-filter-count="absent"></span></button>
+          <button type="button" data-attendance-filter="justified" aria-pressed="false">Justificados <span data-filter-count="justified"></span></button>
+          <button type="button" data-attendance-filter="late" aria-pressed="false">Atraso (não é falta) <span data-filter-count="late"></span></button>
+          <button type="button" data-attendance-filter="changed" aria-pressed="false">Com alteração</button>
+        </div>
+        <span class="attendance-dirty" data-attendance-dirty hidden>Alterações não salvas</span>
+      </div>
     </div>
 
     <% if enrollments.any? %>
@@ -250,6 +264,7 @@
       cell.classList.remove("status-present", "status-absent", "status-justified", "status-late")
       cell.classList.add("status-" + status)
     }
+    row.classList.toggle("is-absent", status === "absent")
   }
 
   function recount() {

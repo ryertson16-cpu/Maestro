@@ -108,6 +108,7 @@ function selectDay(button) {
     kindField.value = kindField.querySelector(`option[value="${kind}"]`) ? kind : "holiday"
   }
   syncTurmaBlock(button)
+  paintDaySummary(button)
 }
 
 function confirmMonthHost() {
@@ -182,6 +183,46 @@ function selectConfirmDay(previewButton) {
   paintConfirmMonth(confirmMonthHost(), iso, shownConfirmMonthNumber())
   refreshPdfConfirmCopy()
 }
+
+function paintDaySummary(button) {
+  const when = document.querySelector("[data-day-when]")
+  const meta = document.querySelector("[data-day-meta]")
+  const lessons = document.querySelector("[data-day-lessons]")
+  if (!when || !meta || !lessons || !button) return
+
+  const names = ["", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
+  const weekday = names[Number(button.dataset.cwday)] || ""
+  when.textContent = `${weekday}, ${formatDate(button.dataset.date)}`
+  const bimester = button.dataset.bimester ? `${button.dataset.bimester}º bimestre` : "fora da janela dos bimestres"
+  const mark = button.dataset.name || "sem marcação extra"
+  const school = button.dataset.school === "true" ? "Dia letivo" : "Não é dia letivo"
+  meta.textContent = `${bimester} · ${mark} · ${school}`
+  const tempos = parseJsonData("tempos", {})
+  const slots = tempos[button.dataset.cwday] || tempos[String(button.dataset.cwday)] || []
+  lessons.textContent = slots.length
+    ? `A grade prevê ${slots.length} ${slots.length === 1 ? "aula" : "aulas"}: ${slots.join(", ")}.`
+    : "A grade não prevê aula sua neste dia da semana."
+}
+
+document.addEventListener("change", (event) => {
+  if (!event.target.matches("[data-see-file]")) return
+  const name = event.target.files?.[0]?.name || "Nenhum arquivo escolhido"
+  const label = event.target.closest("form")?.querySelector("[data-see-filename]")
+  if (label) label.textContent = name
+})
+
+document.addEventListener("click", (event) => {
+  const chip = event.target.closest("[data-quick-mark]")
+  if (!chip) return
+  const form = document.querySelector("[data-calendar-mark-form]")
+  const kind = form?.querySelector("[data-calendar-kind]")
+  if (!form || !kind) return
+  kind.value = chip.dataset.quickMark
+  form.requestSubmit()
+})
+
+document.addEventListener("turbo:load", () => paintDaySummary(selectedButton()))
+document.addEventListener("DOMContentLoaded", () => paintDaySummary(selectedButton()))
 
 function toast(kind, message, extra = {}) {
   window.MaestroToast?.show({ kind, message, ...extra })

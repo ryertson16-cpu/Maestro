@@ -47,6 +47,11 @@ class MonitoringSeriesTest < ActionDispatch::IntegrationTest
     assert_redirected_to monitoring_path(grade_level_id: @level.id, bimester: 3)
     assert_equal 1, @professor.bimester_actions.count
 
+    patch bimester_action_path(@professor.bimester_actions.first)
+
+    assert_redirected_to monitoring_path(grade_level_id: @level.id, bimester: 3)
+    assert @professor.bimester_actions.first.completed_at.present?
+
     get monitoring_plan_path(grade_level_id: @level.id, bimester: 3)
 
     assert_response :success

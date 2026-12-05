@@ -173,8 +173,12 @@ class GradeLevelsController < ApplicationController
 
         submission.professor = current_professor
         submission.submitted_on = attributes[:submitted_on].presence
-        submission.score = NumericScore.parse(attributes[:score])
+        submission.score = NumericScore.parse(score_with_comma(attributes[:score]))
         submission.feedback = attributes[:feedback].to_s.strip.presence
+        if attributes.key?(:delivery_decision)
+          decision = attributes[:delivery_decision].to_s.strip
+          submission.delivery_decision = ActivitySubmission::DECISIONS.include?(decision) ? decision : nil
+        end
         submission.save!
 
         next unless activity.recovery_eligible?
@@ -596,6 +600,12 @@ class GradeLevelsController < ApplicationController
     else
       "não entregou"
     end
+  end
+
+  def score_with_comma(value)
+    return value unless value.is_a?(String)
+
+    value.strip.tr(",", ".")
   end
 
   def submissions_params

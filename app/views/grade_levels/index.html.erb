@@ -128,14 +128,31 @@
 <% end %>
 
 <% if @classroom.present? %>
-  <section class="form-card lesson-pack-receiver">
-    <h2>Receber atividades de outro caderno</h2>
-    <p class="form-help">
+  <details class="form-card lesson-pack-receiver">
+    <summary><h2>Receber atividades de outro caderno</h2></summary>
+    <p class="diary-help">
       Cole o pacote copiado no outro Maestro ou envie o arquivo
       <code>.maestro.json</code>. O Maestro recria a atividade, as questões,
       as imagens e as notas. Aluno novo não é criado: se o nome no pacote
       bater com um aluno já desta base, as informações vão para ele.
     </p>
+
+    <% if @all_classroom_activities.any? { |activity| !activity.adapted? } %>
+      <div class="lesson-pack-classroom-actions"
+           data-controller="clipboard"
+           data-clipboard-url-value="<%= export_activities_path(format: :json, classroom_id: @classroom.id, bimester: @bimester_filter) %>"
+           data-clipboard-copied-value="Pacote JSON copiado">
+        <button type="button"
+                class="button button-secondary"
+                data-action="clipboard#copy">
+          Copiar atividades desta turma
+        </button>
+        <%= link_to "Baixar atividades desta turma",
+                    export_activities_path(format: :json, classroom_id: @classroom.id, bimester: @bimester_filter, download: 1),
+                    class: "button button-secondary",
+                    data: { turbo: false } %>
+      </div>
+    <% end %>
 
     <%= form_with url: import_activities_path,
                   method: :post,
@@ -152,40 +169,28 @@
       </div>
 
       <div class="form-field">
-        <%= form.label :file, "Ou arquivo do pacote" %>
-        <%= form.file_field :file, accept: ".json,application/json" %>
+        <%= form.label :file, "Ou arquivo do pacote", class: "button button-secondary" %>
+        <%= form.file_field :file,
+                            accept: ".json,application/json,.maestro.json",
+                            class: "visually-hidden",
+                            data: { see_file: true },
+                            aria: { label: "Arquivo .maestro.json" } %>
+        <span class="diary-help" data-see-filename>Nenhum arquivo escolhido</span>
       </div>
 
       <div class="form-actions">
         <%= form.submit "Receber atividades", class: "button button-primary" %>
       </div>
     <% end %>
-  </section>
-
-  <% if @all_classroom_activities.any? { |activity| !activity.adapted? } %>
-    <div class="lesson-pack-classroom-actions"
-         data-controller="clipboard"
-         data-clipboard-url-value="<%= export_activities_path(format: :json, classroom_id: @classroom.id, bimester: @bimester_filter) %>"
-         data-clipboard-copied-value="Pacote da turma copiado">
-      <button type="button"
-              class="button button-secondary"
-              data-action="clipboard#copy">
-        Copiar atividades desta turma
-      </button>
-      <%= link_to "Baixar atividades desta turma",
-                  export_activities_path(format: :json, classroom_id: @classroom.id, bimester: @bimester_filter, download: 1),
-                  class: "button button-secondary",
-                  data: { turbo: false } %>
-    </div>
-  <% end %>
+  </details>
 
   <section class="data-card activity-board">
     <% if @stale_activities.any? %>
-      <p class="classroom-pending-help">
+      <%= link_to grade_levels_path(center_query.call(prazo: "vencido", activity_id: nil)),
+                  class: "activity-stale-alert" do %>
         <%= pluralize(@stale_activities.size, "atividade venceu", "atividades venceram") %>
-        há mais de 7 dias e ainda não têm decisão.
-        <%= link_to "Limpar prazos vencidos", grade_levels_path(center_query.call(prazo: "vencido", activity_id: nil)) %>
-      </p>
+        há mais de 7 dias e ainda não têm decisão. Abrir o filtro de prazo vencido.
+      <% end %>
     <% end %>
 
     <div class="section-heading">
@@ -261,6 +266,13 @@
           <%= date_field_tag :due_on, Date.current %>
         </div>
         <%= submit_tag "Aplicar nas marcadas", class: "button button-primary" %>
+        <button type="submit"
+                class="button button-danger"
+                data-bulk-cleanup="not_delivered"
+                data-confirm-tone="danger"
+                data-confirm-message="Marcar como não entregue todos os alunos sem entrega nas atividades marcadas? A frequência e as notas já lançadas ficam como estão.">
+          Marcar não entregou para todos sem entrega
+        </button>
       <% end %>
       <p class="classroom-pending-help">Marque as atividades vencidas. Dispensar tira a entrega da média. Estender o prazo usa a data ao lado.</p>
     <% end %>
@@ -287,11 +299,11 @@
                 <% end %>
                 <h3><%= activity.title %></h3>
                 <p>
-                  Limite <%= l(activity.due_date, format: :short) %>
+                  Limite <%= l(activity.due_date, format: "%d/%m/%Y") %>
                   <span class="hero-separator">•</span>
                   <%= activity.bimester_label %>
                   <span class="hero-separator">•</span>
-                  Peso <%= activity.weight %>
+                  Peso <%= number_with_precision(activity.weight, precision: 1, separator: ",", delimiter: "") %>
                   <% if activity.adapted? && activity.adaptation_kind_label.present? %>
                     <span class="hero-separator">•</span>
                     <%= activity.adaptation_kind_label %>
@@ -314,72 +326,83 @@
             <% end %>
 
             <% if selected %>
-              <%= form_with model: activity,
-                            url: activity_path(activity),
-                            method: :patch,
-                            local: true,
-                            class: "activity-classification-form" do |form| %>
-                <%= hidden_field_tag :classroom_id, @classroom.id %>
-                <%= hidden_field_tag :bimester_filter, @bimester_filter %>
-                <%= hidden_field_tag :kind, @activity_kind %>
+              <div class="activity-tool-groups">
+                <section>
+                  <h3>Configuração</h3>
+                  <%= form_with model: activity,
+                                url: activity_path(activity),
+                                method: :patch,
+                                local: true,
+                                class: "activity-classification-form" do |form| %>
+                    <%= hidden_field_tag :classroom_id, @classroom.id %>
+                    <%= hidden_field_tag :bimester_filter, @bimester_filter %>
+                    <%= hidden_field_tag :kind, @activity_kind %>
 
-                <div>
-                  <%= form.label :bimester, "Bimestre" %>
-                  <%= form.select(
-                        :bimester,
-                        Activity::BIMESTERS.map { |number, label| [label, number] },
-                        {},
-                        class: "activity-bimester-select"
-                      ) %>
-                </div>
+                    <div>
+                      <%= form.label :bimester, "Bimestre" %>
+                      <%= form.select(
+                            :bimester,
+                            Activity::BIMESTERS.map { |number, label| [label, number] },
+                            {},
+                            class: "activity-bimester-select"
+                          ) %>
+                    </div>
 
-                <div>
-                  <%= form.label :weight, "Peso" %>
-                  <%= form.number_field :weight,
-                                        min: 0.1,
-                                        max: 100,
-                                        step: 0.1,
-                                        class: "activity-weight-input" %>
-                </div>
+                    <div>
+                      <%= form.label :weight, "Peso" %>
+                      <%= form.number_field :weight,
+                                            min: 0.1,
+                                            max: 100,
+                                            step: 0.1,
+                                            class: "activity-weight-input" %>
+                    </div>
 
-                <%= form.submit "Salvar bimestre e peso",
+                    <%= form.submit "Salvar", class: "button button-secondary button-small" %>
+                  <% end %>
+                </section>
+
+                <section class="activity-card-actions">
+                  <h3>Impressão</h3>
+                  <%= link_to "Prova",
+                              assemble_activity_path(activity),
+                              class: "button button-secondary button-small" %>
+                  <%= render "activities/sheet_button",
+                             activity: activity,
+                             css_class: "button button-secondary button-small" %>
+                  <% if activity.adapted? %>
+                    <%= link_to "Editar adaptação",
+                                adapt_activity_path(activity),
                                 class: "button button-secondary button-small" %>
-              <% end %>
+                  <% else %>
+                    <%= link_to "Criar versão adaptada",
+                                adapt_activity_path(activity),
+                                class: "button button-secondary button-small" %>
+                  <% end %>
+                </section>
 
-              <div class="activity-card-actions">
-                <% if activity.adapted? %>
-                  <%= link_to "Editar adaptação",
-                              adapt_activity_path(activity),
-                              class: "button button-secondary button-small" %>
-                <% else %>
-                  <%= link_to "Criar versão adaptada",
-                              adapt_activity_path(activity),
-                              class: "button button-secondary button-small" %>
-                <% end %>
+                <section>
+                  <h3>Compartilhar</h3>
+                  <%= render "activities/pack_actions", activity: activity %>
+                  <%= render "grade_levels/activity_notice_button",
+                             classroom: @classroom,
+                             activity: activity %>
+                  <%= link_to "Relatório da atividade",
+                              activity_report_grade_levels_path(
+                                classroom_id: @classroom.id,
+                                activity_id: activity.id
+                              ),
+                              class: "button button-secondary button-small",
+                              target: "_blank",
+                              rel: "noopener" %>
+                </section>
 
-                <%= render "activities/pack_actions", activity: activity %>
-                <%= link_to "Prova",
-                            assemble_activity_path(activity),
-                            class: "button button-secondary button-small" %>
-                <%= render "activities/sheet_button",
-                           activity: activity,
-                           css_class: "button button-secondary button-small" %>
-                <%= link_to "Relatório da atividade",
-                            activity_report_grade_levels_path(
-                              classroom_id: @classroom.id,
-                              activity_id: activity.id
-                            ),
-                            class: "button button-secondary button-small",
-                            target: "_blank",
-                            rel: "noopener" %>
-                <%= render "grade_levels/activity_notice_button",
-                           classroom: @classroom,
-                           activity: activity %>
-                <%= render "activities/delete_button",
-                           activity: activity,
-                           classroom: @classroom,
-                           bimester: @bimester_filter,
-                           kind: @activity_kind %>
+                <section class="activity-tool-danger">
+                  <%= render "activities/delete_button",
+                             activity: activity,
+                             classroom: @classroom,
+                             bimester: @bimester_filter,
+                             kind: @activity_kind %>
+                </section>
               </div>
             <% end %>
           </article>
@@ -416,49 +439,25 @@
       <div>
         <span class="section-eyebrow">Lançamento</span>
         <h2><%= @activity.title %></h2>
-        <p class="classroom-pending-help">
-          Limite:
-          <%= l(@activity.due_date, format: :long) %>
-          —
-          <%= @activity.bimester_label %>
+        <p class="diary-help activity-launch-meta">
+          Limite <%= l(@activity.due_date, format: "%d/%m/%Y") %>
+          • <%= @activity.bimester_label %>
+          • Peso <%= number_with_precision(@activity.weight, precision: 1, separator: ",", delimiter: "") %>
           <% if @activity.adapted? %>
-            —
-            Adaptada<% if @activity.adaptation_kind_label.present? %>, <%= @activity.adaptation_kind_label.downcase %><% end %>
+            • Adaptada<% if @activity.adaptation_kind_label.present? %>, <%= @activity.adaptation_kind_label.downcase %><% end %>
             <% if @activity.complements? %>
-              — não entra na média
+              • não entra na média
             <% else %>
-              — substitui a atividade da turma
+              • substitui a atividade da turma
             <% end %>
           <% end %>
         </p>
         <% if @replaced_students.present? %>
-          <p class="classroom-pending-help">
+          <p class="diary-help">
             <%= pluralize(@replaced_students.size, "aluno usa", "alunos usam") %>
             versão adaptada e não entra neste lançamento.
           </p>
         <% end %>
-      </div>
-
-      <div class="lesson-actions">
-        <%= link_to "Relatório da atividade",
-                    activity_report_grade_levels_path(
-                      classroom_id: @classroom.id,
-                      activity_id: @activity.id
-                    ),
-                    class: "button button-primary",
-                    target: "_blank",
-                    rel: "noopener" %>
-        <%= render "grade_levels/activity_notice_button",
-                   classroom: @classroom,
-                   activity: @activity,
-                   css_class: "button button-secondary" %>
-        <%= render "activities/sheet_button", activity: @activity %>
-        <%= render "activities/delete_button",
-                   activity: @activity,
-                   classroom: @classroom,
-                   bimester: @bimester_filter,
-                   kind: @activity_kind,
-                   css_class: "button button-danger" %>
       </div>
     </div>
 
@@ -480,6 +479,20 @@
         <strong><%= @tracking_summary[:not_delivered] %></strong>
       </article>
     </section>
+
+    <div class="lesson-history-filters">
+      <label>
+        <span class="visually-hidden">Buscar aluno</span>
+        <input type="search" data-grade-search placeholder="Nome do aluno" autocomplete="off">
+      </label>
+      <nav class="diary-filter-chips" aria-label="Filtro da tabela">
+        <button type="button" class="is-on" data-grade-filter="todos">Todos</button>
+        <button type="button" data-grade-filter="entregues">Entregues</button>
+        <button type="button" data-grade-filter="atraso">Com atraso</button>
+        <button type="button" data-grade-filter="nao">Não entregou</button>
+        <button type="button" data-grade-filter="sem-nota">Sem nota</button>
+      </nav>
+    </div>
 
     <%= form_with(
           url: save_submissions_grade_levels_path,
@@ -512,25 +525,40 @@
               <% submission = row[:submission] %>
               <% date_id = "submission-date-#{student.id}" %>
 
-              <tr>
+              <tr data-grade-row
+                  data-grade-name="<%= student.name %>"
+                  data-grade-status="<%= row[:status] %>"
+                  data-grade-blank="<%= submission&.score.nil? ? "1" : "0" %>">
                 <td>
                   <%= link_to student.name, student_path(student) %>
                   <%= enrollment_caderno_tag(row[:enrollment]) %>
                 </td>
                 <td>
-                  <span class="activity-status-tag status-<%= row[:status] %>">
+                  <button type="button"
+                          class="activity-status-tag status-<%= row[:status] %>"
+                          data-status-toggle
+                          data-due="<%= @activity.due_date.iso8601 %>"
+                          data-today="<%= Time.zone.today.iso8601 %>"
+                          aria-label="Alternar entre entregue e não entregou">
                     <%= activity_status_label(row[:status]) %>
-                  </span>
+                  </button>
+                  <%= hidden_field_tag "submissions[#{student.id}][delivery_decision]",
+                                        submission&.delivery_decision,
+                                        data: { delivery_decision: true } %>
                 </td>
-                <td>
-                  <%= number_field_tag(
+                <td class="activity-score-cell"
+                    data-score-cell
+                    data-max="<%= [@activity.maximum_score.to_f, 10].min %>">
+                  <button type="button" class="activity-score-display" data-score-open>
+                    <%= submission&.score.nil? ? "—" : number_with_precision(submission.score, precision: 1, separator: ",", delimiter: "") %>
+                  </button>
+                  <%= text_field_tag(
                         "submissions[#{student.id}][score]",
-                        submission&.score,
-                        min: 0,
-                        max: 10,
-                        step: 0.1,
+                        submission&.score.nil? ? nil : number_with_precision(submission.score, precision: 1, separator: ".", delimiter: ""),
                         placeholder: "—",
-                        class: "activity-submission-score"
+                        inputmode: "decimal",
+                        class: "activity-submission-score visually-hidden",
+                        data: { score_input: true }
                       ) %>
                 </td>
                 <td>
@@ -560,7 +588,8 @@
                           "submissions[#{student.id}][submitted_on]",
                           submission&.submitted_on,
                           id: date_id,
-                          class: "activity-submission-date"
+                          class: "activity-submission-date",
+                          data: { submitted_on: true }
                         ) %>
                     <button type="button"
                             class="button button-secondary button-small"
@@ -577,9 +606,10 @@
         </table>
       </div>
 
-      <div class="activity-tracking-actions">
+      <div class="attendance-savebar" data-grades-savebar>
         <span>
           <%= pluralize(@tracking_rows.size, "aluno acompanhado", "alunos acompanhados") %>
+          <span class="attendance-dirty" data-grades-dirty hidden>Alterações não salvas</span>
         </span>
         <%= submit_tag "Salvar entregas e notas", class: "button button-primary" %>
       </div>

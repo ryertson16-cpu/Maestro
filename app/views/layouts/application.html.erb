@@ -14,13 +14,14 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Outfit:wght@500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Outfit:wght@500;600;700;800&display=swap">
 
     <link rel="icon" href="/favicon-32.png?v=20261029m" type="image/png" sizes="32x32">
     <link rel="icon" href="/icon.png?v=20261029m" type="image/png" sizes="512x512">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261029m">
 
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "maestro_theme", "data-turbo-track": "reload" %>
     <%= stylesheet_link_tag "maestro_polish", "data-turbo-track": "reload" %>
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#5b4bdb">
@@ -51,8 +52,11 @@
             <span class="brand-word">Maestro</span>
           <% end %>
 
+          <button type="button" class="nav-burger" data-nav-burger aria-expanded="false" aria-controls="maestro-nav" aria-label="Abrir menu">
+            <span></span><span></span><span></span>
+          </button>
+
           <%= render "application/main_nav" %>
-          <%= render "application/classroom_switch" %>
 
           <div class="header-user">
             <button type="button"
@@ -67,57 +71,32 @@
               <kbd data-command-palette-hotkey>Ctrl K</kbd>
             </button>
 
-            <%= render "application/theme_switch", compact: true %>
-
-            <%= link_to siage_ledger_path,
-                        class: "header-lira header-siage#{' is-active' if controller_name.in?(%w[siage_ledgers siage_exports])}",
-                        title: "Livro-razão do SIAGE",
-                        aria: { label: "Livro-razão do SIAGE" } do %>
-              <%= maestro_icon :siage, size: :sm %>
-              <span>SIAGE</span>
-              <% if siage_pending_nav_count.positive? %>
-                <span class="pending-count-badge" aria-label="<%= pluralize(siage_pending_nav_count, "pendência", "pendências") %>">
-                  <%= siage_pending_nav_count %>
-                </span>
-              <% end %>
-            <% end %>
-
-            <button type="button"
-                    class="header-lira<%= ' is-active' if controller_path == 'lira/chats' %>"
-                    data-maestro-quick-open
-                    title="Falar com o Maestro"
-                    aria-label="Falar com o Maestro">
-              <%= maestro_assistant_mark(size: :xs) %>
-              <span>Maestro</span>
-            </button>
-
-            <% if platform_operator? %>
-              <%= link_to platform_desk_path,
-                          class: "header-lira header-siage#{' is-active' if controller_path == 'platform/desk'}",
-                          title: "Gestão do Maestro" do %>
-                <%= maestro_icon :check, size: :sm %>
-                <span>Gestão</span>
-                <% if desk_new_professor_count.positive? %>
-                  <span class="pending-count-badge"
-                        aria-label="<%= pluralize(desk_new_professor_count, "professor novo", "professores novos") %>">
-                    <%= desk_new_professor_count %>
-                  </span>
-                <% end %>
-              <% end %>
-            <% end %>
-
             <%= render "application/automation_bell" %>
 
-            <%= link_to settings_path,
-                        class: "header-avatar#{' is-active' if controller_name.in?(%w[settings profiles schools])}",
-                        title: "Configurações" do %>
-              <% if current_professor.profile_photo.attached? %>
-                <%= image_tag current_professor.profile_photo,
-                              alt: current_professor.name %>
-              <% else %>
-                <span><%= current_professor.initials %></span>
-              <% end %>
-            <% end %>
+            <details class="header-account">
+              <summary class="header-avatar<%= " is-active" if controller_name.in?(%w[settings profiles schools]) %>" title="Conta e atalhos">
+                <% if current_professor.profile_photo.attached? %>
+                  <%= image_tag current_professor.profile_photo, alt: current_professor.name %>
+                <% else %>
+                  <span><%= current_professor.initials %></span>
+                <% end %>
+              </summary>
+              <div class="header-account-menu">
+                <%= render "application/classroom_switch" %>
+                <%= render "application/theme_switch" %>
+                <%= link_to siage_ledger_path, class: "header-account-link" do %>
+                  Livro SIAGE
+                  <% if siage_pending_nav_count.positive? %>
+                    <span class="pending-count-badge"><%= siage_pending_nav_count %></span>
+                  <% end %>
+                <% end %>
+                <button type="button" class="header-account-link" data-maestro-quick-open>Falar com o Maestro</button>
+                <% if platform_operator? %>
+                  <%= link_to "Gestão", platform_desk_path, class: "header-account-link" %>
+                <% end %>
+                <%= link_to "Configurações", settings_path, class: "header-account-link" %>
+              </div>
+            </details>
 
             <%= button_to "Sair",
                           destroy_professor_session_path,

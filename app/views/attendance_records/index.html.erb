@@ -126,23 +126,7 @@
       <% end %>
 
       <div class="attendance-status-filter diary-day-filter">
-        <span>Filtrar</span>
-        <%= link_to "Todos",
-                    attendance_records_path(classroom_id: @classroom.id, attendance_date: @attendance_date),
-                    class: @status_filter.blank? ? "button button-secondary button-small" : "button button-ghost button-small" %>
-        <%= link_to "Presentes",
-                    attendance_records_path(classroom_id: @classroom.id, attendance_date: @attendance_date, status: "present"),
-                    class: @status_filter == "present" ? "button button-secondary button-small" : "button button-ghost button-small" %>
-        <%= link_to "Ausentes",
-                    attendance_records_path(classroom_id: @classroom.id, attendance_date: @attendance_date, status: "absent"),
-                    class: @status_filter == "absent" ? "button button-secondary button-small" : "button button-ghost button-small" %>
-        <%= link_to "Justificados",
-                    attendance_records_path(classroom_id: @classroom.id, attendance_date: @attendance_date, status: "justified"),
-                    class: @status_filter == "justified" ? "button button-secondary button-small" : "button button-ghost button-small" %>
-        <%= link_to "Atraso (não é falta)",
-                    attendance_records_path(classroom_id: @classroom.id, attendance_date: @attendance_date, status: "late"),
-                    class: @status_filter == "late" ? "button button-secondary button-small" : "button button-ghost button-small",
-                    title: "Atraso entra como presente no SIAGE" %>
+        <span class="diary-help"><%= @classroom.name %> · <%= l(@attendance_date, format: :long) %></span>
       </div>
     </div>
 

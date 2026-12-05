@@ -82,7 +82,7 @@ module Lira
         ),
         tool(
           "list_projects",
-          "Lista os projetos pedagógicos do professor (turma, Professor Nota 10, Escola Nota 10). Não são notas do SIAGE."
+          "Lista os projetos pedagógicos do professor (turma, Professor Nota Mil, Escola Nota Mil). Não são notas do SIAGE."
         ),
         tool(
           "activity_delivery_status",

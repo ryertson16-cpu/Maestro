@@ -1,7 +1,11 @@
 <% status = attendance_record&.status || "present" %>
-<tr data-attendance-row class="<%= "is-inactive" if inactive %>">
+<tr data-attendance-row
+    class="<%= "is-inactive" if inactive %><%= " is-absent" if status == "absent" %>"
+    data-attendance-name="<%= enrollment.student.name %>">
   <td>
-    <strong><%= nome_exibicao(enrollment.student.name) %></strong>
+    <button type="button" class="attendance-name" data-attendance-name-toggle <%= "disabled" if inactive %>>
+      <%= nome_exibicao(enrollment.student.name) %>
+    </button>
     <%= enrollment_caderno_tag(enrollment) %>
   </td>
   <td class="attendance-status-cell status-<%= status %>">
@@ -19,34 +23,37 @@
         id: "attendance_switch_#{slot_key}_#{enrollment.id}",
         disabled: inactive,
         data: { attendance_switch: true },
-        aria: { label: "Presença" }
+        aria: { label: "Presença. Verde é presente, vermelho é falta." }
       ) %>
       <span class="attendance-switch-track"></span>
       <span class="attendance-switch-knob"></span>
+      <span class="attendance-switch-mark" aria-hidden="true"></span>
     </label>
   </td>
   <td>
-    <label class="attendance-flag" data-short="A" for="attendance_late_<%= slot_key %>_<%= enrollment.id %>" title="Atrasado">
+    <label class="attendance-flag" data-short="A" for="attendance_late_<%= slot_key %>_<%= enrollment.id %>" title="Marcar atraso — não conta como falta no SIAGE">
       <%= check_box_tag(
         "attendance[#{slot_key}][#{enrollment.id}][status]",
         "late",
         status == "late",
         id: "attendance_late_#{slot_key}_#{enrollment.id}",
         disabled: inactive,
-        data: { attendance_late: true }
+        data: { attendance_late: true },
+        aria: { label: "Marcar atraso — não conta como falta no SIAGE" }
       ) %>
       <span class="visually-hidden">Atrasado</span>
     </label>
   </td>
   <td>
-    <label class="attendance-flag" data-short="J" for="attendance_justified_<%= slot_key %>_<%= enrollment.id %>" title="Falta justificada">
+    <label class="attendance-flag" data-short="J" for="attendance_justified_<%= slot_key %>_<%= enrollment.id %>" title="Marcar falta justificada">
       <%= check_box_tag(
         "attendance[#{slot_key}][#{enrollment.id}][status]",
         "justified",
         status == "justified",
         id: "attendance_justified_#{slot_key}_#{enrollment.id}",
         disabled: inactive,
-        data: { attendance_justified: true }
+        data: { attendance_justified: true },
+        aria: { label: "Marcar falta justificada" }
       ) %>
       <span class="visually-hidden">Falta justificada</span>
     </label>
@@ -55,10 +62,10 @@
     <%= text_field_tag(
       "attendance[#{slot_key}][#{enrollment.id}][notes]",
       attendance_record&.notes,
-      placeholder: "Opcional",
-      class: "attendance-notes-input",
+      placeholder: "Observação…",
+      class: "attendance-notes-input#{' is-filled' if attendance_record&.notes.present?}",
       disabled: inactive,
-      aria: { label: "Observações" }
+      aria: { label: "Observação" }
     ) %>
   </td>
 </tr>

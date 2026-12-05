@@ -1,8 +1,8 @@
 class Project < ApplicationRecord
   KINDS = {
     "classroom" => "Projeto de turma",
-    "professor_nota_10" => "Professor Nota 10",
-    "school_nota_10" => "Escola Nota 10",
+    "professor_nota_10" => "Professor Nota Mil",
+    "school_nota_10" => "Escola Nota Mil",
     "other" => "Outro"
   }.freeze
 

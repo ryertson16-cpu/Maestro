@@ -22,7 +22,7 @@ function showDenied() {
   }, 0)
 }
 
-function askConfirm(message) {
+function askConfirm(message, tone) {
   const node = dialog()
   if (!node || typeof node.showModal !== "function") {
     return Promise.resolve(window.confirm(message || DEFAULT_MESSAGE))
@@ -32,6 +32,13 @@ function askConfirm(message) {
 
   const copy = dialogCopy()
   if (copy) copy.textContent = message || DEFAULT_MESSAGE
+  const yes = node.querySelector("[data-action-confirm-yes]")
+  if (yes) {
+    const danger = tone === "danger"
+    yes.classList.toggle("button-danger-solid", danger)
+    yes.classList.toggle("button-primary", !danger)
+    yes.textContent = danger ? "Excluir" : "Sim"
+  }
 
   return new Promise((resolve) => {
     pending = { resolve }
@@ -146,7 +153,8 @@ function submitAs(method, url) {
 }
 
 async function confirmThen(element, proceed) {
-  const accepted = await askConfirm(confirmMessageFor(element, element.closest("form")))
+  const tone = element?.getAttribute("data-confirm-tone")
+  const accepted = await askConfirm(confirmMessageFor(element, element.closest("form")), tone)
   if (!accepted) {
     showDenied()
     return

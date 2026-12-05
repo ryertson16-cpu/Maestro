@@ -5,7 +5,7 @@
     <%= maestro_icon :projects, size: :lg %>
     <h1>Projetos</h1>
     <p>
-      Acompanhe projetos de turma, Professor Nota 10 e Escola Nota 10.
+      Acompanhe projetos de turma, Professor Nota Mil e Escola Nota Mil.
       Eles não entram no diário, nas notas do bimestre nem no SIAGE.
     </p>
   </div>
@@ -30,12 +30,12 @@
   <% end %>
   <%= link_to new_project_path(kind: "professor_nota_10"), class: "projects-start-card" do %>
     <%= maestro_icon :target, size: :sm %>
-    <strong>Professor Nota 10</strong>
+    <strong>Professor Nota Mil</strong>
     <span>Etapas prontas para o seu percurso formativo.</span>
   <% end %>
   <%= link_to new_project_path(kind: "school_nota_10"), class: "projects-start-card" do %>
     <%= maestro_icon :pin, size: :sm %>
-    <strong>Escola Nota 10</strong>
+    <strong>Escola Nota Mil</strong>
     <span>Plano da escola, evidências e relatório para a GRE.</span>
   <% end %>
 </section>
@@ -102,7 +102,7 @@
   <section class="empty-state">
     <%= maestro_icon :target %>
     <strong>Nenhum projeto ainda.</strong>
-    <p>Comece por um projeto de turma ou pelo Professor Nota 10.</p>
+    <p>Comece por um projeto de turma ou pelo Professor Nota Mil.</p>
     <%= link_to "Novo projeto", new_project_path, class: "button button-primary" %>
   </section>
 <% end %>

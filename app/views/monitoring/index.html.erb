@@ -6,6 +6,7 @@
       classroom_id: @selected_classroom&.id,
       month: @monitoring_month.strftime("%Y-%m"),
       filter: @alert_filter,
+      q: @student_query.presence,
       activity_id: @selected_activity&.id,
       grade_level_id: @selected_grade_level&.id,
       bimester: @bimester
@@ -153,15 +154,16 @@
     </div>
 
     <% if @report.teacher_pendings.any? %>
-      <section class="monitoring-alert-panel monitoring-panel-warning" aria-label="Pendências do professor">
+      <section class="monitoring-alert-panel monitoring-panel-teacher" aria-label="Pendências do professor">
         <div class="monitoring-panel-heading">
           <div>
-            <%= maestro_icon :chart, size: :sm %>
+            <%= maestro_icon :clipboard, size: :sm %>
             <h3>Pendências do professor</h3>
           </div>
-          <strong><%= @report.teacher_pendings.size %></strong>
+          <strong class="series-num"><%= @report.teacher_pendings.size %></strong>
         </div>
-        <p class="classroom-pending-help">
+        <p class="monitoring-teacher-title">Isto depende de você, não do aluno.</p>
+        <p class="diary-help">
           A atividade passou do prazo e ninguém desta turma tem nota lançada.
           Isso fica aqui, e não vira alerta de cada aluno.
         </p>
@@ -205,6 +207,22 @@
         <strong><%= @alert_summary[:attendance] %></strong>
       </article>
     </section>
+
+    <%= form_with url: monitoring_path, method: :get, local: true, class: "lesson-history-filters" do %>
+      <%= hidden_field_tag :classroom_id, @selected_classroom.id %>
+      <%= hidden_field_tag :month, @monitoring_month.strftime("%Y-%m") %>
+      <%= hidden_field_tag :filter, @alert_filter %>
+      <%= hidden_field_tag :bimester, @bimester %>
+      <%= hidden_field_tag :grade_level_id, @selected_grade_level&.id %>
+      <% if @selected_activity.present? %>
+        <%= hidden_field_tag :activity_id, @selected_activity.id %>
+      <% end %>
+      <label>
+        <span class="visually-hidden">Buscar aluno</span>
+        <%= search_field_tag :q, @student_query, placeholder: "Nome ou matrícula" %>
+      </label>
+      <%= submit_tag "Buscar", class: "button button-secondary" %>
+    <% end %>
 
     <div class="diary-workbar activity-filter-bar">
       <div class="monitoring-chip-row" role="navigation" aria-label="Filtrar alertas">
@@ -257,11 +275,12 @@
               <div>
                 <h3><%= row.student.name %></h3>
                 <% if row.student.registration_number.present? %>
-                  <p>Matrícula: <%= row.student.registration_number %></p>
+                  <p class="series-num">Matrícula: <%= row.student.registration_number %></p>
                 <% end %>
                 <div class="monitoring-tag-row">
                   <% row.tags.each do |tag| %>
                     <span class="monitoring-status-badge monitoring-status-<%= tag[:tone] %>">
+                      <span class="monitoring-badge-mark" aria-hidden="true"></span>
                       <%= tag[:label] %>
                     </span>
                   <% end %>
@@ -306,6 +325,39 @@
 
             <details class="monitoring-student-details">
               <summary>Ver detalhes</summary>
+              <dl class="monitoring-detail-summary">
+                <div>
+                  <dt>Frequência</dt>
+                  <dd class="series-num">
+                    <%= row.attendance_percentage.present? ? "#{number_with_precision(row.attendance_percentage, precision: 1, separator: ",")}%" : "Sem chamada neste mês" %>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Médias do bimestre</dt>
+                  <dd>
+                    <% if row.grade_alerts.any? %>
+                      <% row.grade_alerts.each do |grade_alert| %>
+                        <span class="series-num series-score <%= series_score_class(grade_alert[:final_score]) %>">
+                          <%= grade_alert[:bimester] %>º <%= series_score(grade_alert[:final_score]) %>
+                        </span>
+                      <% end %>
+                    <% else %>
+                      Nenhuma média abaixo de 6 neste recorte.
+                    <% end %>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Atividades pendentes</dt>
+                  <dd>
+                    <% if row.pending_activities.any? %>
+                      <%= row.pending_activities.map { |item| item[:activity].title }.to_sentence %>
+                    <% else %>
+                      Nenhuma entrega pendente do aluno.
+                    <% end %>
+                  </dd>
+                </div>
+              </dl>
+              <p><%= link_to "Ver aluno", student_path(row.student) %></p>
 
               <div class="monitoring-alert-grid">
                 <% if row.pending_activities.any? %>
@@ -421,8 +473,13 @@
       </div>
     <% else %>
       <div class="empty-state monitoring-empty-state">
-        <strong>Nenhum alerta neste filtro.</strong>
-        <p>Não há alunos com esse tipo de pendência nesta turma.</p>
+        <% if @student_query.present? %>
+          <strong>Nenhum aluno com esse nome ou matrícula.</strong>
+          <p>A busca vale junto com o filtro de categoria que está aberto.</p>
+        <% else %>
+          <strong>Nenhum alerta neste filtro.</strong>
+          <p>Não há alunos com esse tipo de pendência nesta turma.</p>
+        <% end %>
       </div>
     <% end %>
   </section>

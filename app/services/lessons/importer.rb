@@ -5,6 +5,11 @@ require "stringio"
 module Lessons
   class Importer
     Result = Struct.new(:imported, :skipped, :errors, keyword_init: true)
+    Preview = Struct.new(:ok, :error, :lessons, :questions, :attendance, :grades, :missing, keyword_init: true) do
+      def ok?
+        ok
+      end
+    end
 
     def initialize(professor:, raw:, classroom: nil)
       @professor = professor
@@ -47,6 +52,45 @@ module Lessons
 
     def attach_packed_activity(lesson, entry)
       import_activity(lesson, entry)
+    end
+
+    def preview
+      payload = parse_payload
+      unless payload
+        return Preview.new(ok: false, error: "Este pacote não é de aula do Maestro.", lessons: 0, questions: 0, attendance: 0, grades: 0, missing: [])
+      end
+
+      missing = []
+      questions = 0
+      attendance = 0
+      grades = 0
+      lessons = Array(payload["lessons"])
+
+      lessons.each do |entry|
+        classroom = preview_classroom(entry["classroom"])
+        attendance += Array(entry["attendance"]).size
+        each_packed_activity(entry) do |activity|
+          questions += Array(activity["questions"]).size
+          grades += Array(activity["submissions"]).count { |row| row["score"].present? }
+        end
+        packed_student_names(entry).each do |name|
+          next if classroom && match_student(name, classroom)
+
+          missing << name
+        end
+      end
+
+      Preview.new(
+        ok: true,
+        error: nil,
+        lessons: lessons.size,
+        questions: questions,
+        attendance: attendance,
+        grades: grades,
+        missing: missing.uniq
+      )
+    rescue JSON::ParserError
+      Preview.new(ok: false, error: "Não consegui ler o pacote. Cole o JSON copiado no outro caderno.", lessons: 0, questions: 0, attendance: 0, grades: 0, missing: [])
     end
 
     private
@@ -107,6 +151,36 @@ module Lessons
       "data da aula inválida."
     rescue ActiveRecord::RecordInvalid => error
       error.record.errors.full_messages.to_sentence
+    end
+
+    def preview_classroom(meta)
+      return @classroom if @classroom
+
+      name = meta.is_a?(Hash) ? meta["name"].to_s.strip : meta.to_s.strip
+      return if name.blank?
+
+      year = meta.is_a?(Hash) ? meta["school_year"].to_i : 0
+      year = Date.current.year if year < 2000
+      @professor.classrooms.find_by(name: name, school_year: year) ||
+        @professor.classrooms.where("LOWER(name) = ?", name.downcase).order(school_year: :desc).first
+    end
+
+    def each_packed_activity(entry)
+      activity = entry["activity"]
+      return if activity.blank?
+
+      yield activity
+      Array(activity["adapted"]).each { |item| yield item if item.is_a?(Hash) }
+    end
+
+    def packed_student_names(entry)
+      names = Array(entry["attendance"]).map { |row| row["student_name"] }
+      each_packed_activity(entry) do |activity|
+        names.concat(Array(activity["submissions"]).map { |row| row["student_name"] })
+        names.concat(Array(activity["exam_assignments"]).map { |row| row["student_name"] })
+        names.concat(Array(activity["recipients"]))
+      end
+      names.map { |name| name.to_s.strip }.reject(&:blank?).uniq
     end
 
     def resolve_classroom(meta)

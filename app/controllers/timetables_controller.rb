@@ -4,6 +4,7 @@ class TimetablesController < ApplicationController
   def show
     load_week
     load_entries
+    load_week_lessons
   end
 
   def create
@@ -43,7 +44,6 @@ class TimetablesController < ApplicationController
 
     created = 0
     skipped = 0
-    attendances = 0
     classrooms.each do |classroom|
       result = SchoolCalendar::LessonFactory.new(
         professor: current_professor,
@@ -53,15 +53,17 @@ class TimetablesController < ApplicationController
       ).call
       created += result[:created].to_i
       skipped += result[:skipped].to_i
-      attendances += result[:attendances].to_i
     end
 
     week_label = "#{I18n.l(@week_start)} a #{I18n.l(@week_start + 4)}"
-    scope_label = classrooms.one? ? classrooms.first.name : "todas as turmas da grade"
-    parts = ["Criei #{created} aula(s) em #{scope_label} (#{week_label})."]
-    parts << "#{skipped} já existiam." if skipped.positive?
-    parts << "Frequência gerada em #{attendances} tempo(s)." if attendances.positive?
-    redirect_to timetable_path(timetable_filter_params), notice: parts.join(" ")
+    notice = if created.zero? && skipped.positive?
+               "#{skipped} #{skipped == 1 ? "aula já existia" : "aulas já existiam"} (#{week_label})."
+             elsif skipped.positive?
+               "#{created} #{created == 1 ? "aula criada" : "aulas criadas"}, #{skipped} já #{skipped == 1 ? "existia" : "existiam"}."
+             else
+               "#{created} #{created == 1 ? "aula criada" : "aulas criadas"}."
+             end
+    redirect_to timetable_path(timetable_filter_params), notice: notice
   end
 
   def generate_day
@@ -126,6 +128,13 @@ class TimetablesController < ApplicationController
     @grid = @entries.group_by { |entry| [entry.weekday, entry.period] }
     @periods = (1..9).to_a
     @weekdays = (1..5).to_a
+  end
+
+  def load_week_lessons
+    @lesson_for = {}
+    current_professor.lessons.where(lesson_date: @week_start..(@week_start + 4)).find_each do |lesson|
+      @lesson_for[[lesson.classroom_id, lesson.lesson_date, lesson.siage_time_slot]] = lesson
+    end
   end
 
   def resolve_classroom

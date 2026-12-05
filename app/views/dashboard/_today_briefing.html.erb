@@ -1,28 +1,18 @@
 <section class="today-briefing" aria-label="O que fazer hoje">
-  <div class="page-header">
+  <div class="today-heading">
     <div>
       <span class="section-eyebrow">Caderno de hoje</span>
-      <h2>Hoje</h2>
-      <p>
+      <h2 class="section-title">Hoje</h2>
+      <p class="today-subtitle">
         <%= l(@today.date, format: :long) %>
         <% if @today.period_label.present? %>
           <span class="hero-separator">•</span>
-          <%= @today.period_label %>
-        <% end %>
-        <% if @today.calendar_day.present? %>
-          <span class="hero-separator">•</span>
-          <%= @today.calendar_day.kind_label %>
-          <% if @today.calendar_day.name.present? %>
-            (<%= @today.calendar_day.name %>)
-          <% end %>
+          <strong><%= @today.period_label %></strong>
         <% end %>
       </p>
-      <% aviso_teste = Billing::Access.trial_notice(current_professor) %>
-      <% if aviso_teste.present? %>
-        <p class="today-briefing-note"><%= aviso_teste %> <%= link_to "Ver assinatura", assinatura_path %>.</p>
-      <% end %>
+    </div>
 
-      <ol class="today-week" aria-label="Semana de <%= l(@today.week_days.first.date, format: :long) %> a <%= l(@today.week_days.last.date, format: :long) %>">
+    <ol class="today-week" aria-label="Semana de <%= l(@today.week_days.first.date, format: :long) %> a <%= l(@today.week_days.last.date, format: :long) %>">
         <% @today.week_days.each do |day| %>
           <li class="today-week-day<%= " is-current" if day.current %><%= " is-past" if day.past %><%= " is-future" unless day.current || day.past %><%= " is-off" unless day.school_day %>">
             <span class="today-week-name"><%= day.short_label %></span>
@@ -33,14 +23,29 @@
           </li>
         <% end %>
       </ol>
-    </div>
   </div>
 
-  <% unless @today.school_day? %>
+  <% aviso_teste = Billing::Access.trial_notice(current_professor) %>
+  <% if aviso_teste.present? %>
+    <p class="today-briefing-note"><%= aviso_teste %> <%= link_to "Ver assinatura", assinatura_path %>.</p>
+  <% end %>
+
+  <% if @today.school_day? && @today.slots.any? %>
+    <% proxima = @today.slots.find { |slot| !slot.called } %>
+    <p class="today-agenda">
+      Você tem <%= @today.slots.size %> <%= @today.slots.size == 1 ? "aula" : "aulas" %> hoje.
+      <% if proxima %>
+        Próxima: <%= proxima.entry.classroom.name %><%= " · #{proxima.entry.course.name}" if proxima.entry.course.present? %>.
+      <% end %>
+    </p>
+  <% else %>
     <p class="today-briefing-note">
-      Não há aula prevista neste dia. As pendências do SIAGE e os alertas continuam abaixo.
+      Não há aula prevista neste dia. Pendências do SIAGE e alertas seguem abaixo.
+      <% if @today.siage_failed_count.positive? || @today.siage_pending_count.positive? %>
+        <%= link_to "Revisar falhas do SIAGE", siage_ledger_path, class: "button button-secondary button-small" %>
+      <% end %>
       <% if @today.next_class.present? %>
-        <%= link_to "Próxima aula: #{I18n.l(@today.next_class[:date], format: "%A").downcase}, #{@today.next_class[:classroom].name}",
+        <%= link_to "Próxima aula: #{I18n.l(@today.next_class[:date], format: "%A")}, #{@today.next_class[:classroom].name}",
                     attendance_records_path(
                       classroom_id: @today.next_class[:classroom].id,
                       attendance_date: @today.next_class[:date]
@@ -52,38 +57,32 @@
 
   <div class="today-notice-row">
     <%= link_to @current_classroom.present? ? attendance_records_path(classroom_id: @current_classroom.id, attendance_date: @today.date) : attendance_records_path(attendance_date: @today.date),
-                class: "today-notice#{' has-work' if @today.classrooms_waiting_call.any?}" do %>
-      <%= maestro_icon :diary, size: :sm %>
+                class: "today-notice kpi-call#{' is-warn' if @today.classrooms_waiting_call.any?}",
+                title: "Aulas de hoje que ainda não têm chamada" do %>
       <span>
-        <strong><%= @today.classrooms_waiting_call.size %></strong>
+        <strong class="kpi-number"><%= @today.classrooms_waiting_call.size %></strong>
         <small>sem chamada hoje</small>
       </span>
     <% end %>
 
     <%= link_to siage_ledger_path,
-                class: "today-notice today-notice-siage#{' has-work' if @today.siage_pending_count.positive? || @today.siage_failed_count.positive?}" do %>
-      <%= maestro_icon :siage, size: :sm %>
+                class: "today-notice today-notice-siage kpi-siage#{' is-warn' if @today.siage_pending_count.positive?}",
+                title: "Pendente: ainda não enviado. Falha: a tentativa de envio deu erro no livro." do %>
       <span>
-        <strong><%= @today.siage_pending_count %></strong>
-        <small>
-          <% if @today.siage_failed_count.positive? %>
-            pendentes no SIAGE
-            ·
-            <%= @today.siage_failed_count %>
-            <%= @today.siage_failed_count == 1 ? "falha" : "falhas" %>
-          <% else %>
-            pendentes no SIAGE
-          <% end %>
-        </small>
+        <strong class="kpi-number"><%= @today.siage_pending_count %></strong>
+        <small>pendentes de envio no SIAGE</small>
       </span>
+      <% if @today.siage_failed_count.positive? %>
+        <em class="siage-fail-badge"><%= @today.siage_failed_count %> <%= @today.siage_failed_count == 1 ? "falha no livro" : "falhas no livro" %></em>
+      <% end %>
     <% end %>
 
-    <%= link_to @current_classroom.present? ? monitoring_path(classroom_id: @current_classroom.id) : monitoring_path,
-                class: "today-notice today-notice-alerts#{' has-work' if @today.monitoring_alert_count.positive?}" do %>
-      <%= maestro_icon :monitoring, size: :sm %>
+    <%= link_to monitoring_path({ classroom_id: @current_classroom&.id, filter: "all" }.compact),
+                class: "today-notice today-notice-alerts kpi-alert#{' is-warn' if @today.monitoring_alert_count.positive?}",
+                title: "Alunos em alerta no monitoramento" do %>
       <span>
-        <strong><%= @today.monitoring_alert_count %></strong>
-        <small>alunos em alerta</small>
+        <strong class="kpi-number"><%= @today.monitoring_alert_count %></strong>
+        <small>alunos em alerta no monitoramento</small>
       </span>
     <% end %>
   </div>
@@ -111,33 +110,33 @@
     </div>
   <% end %>
 
-  <% if @today.siage_pending_rows.any? %>
+  <% if @today.siage_failed_rows.any? %>
     <div class="today-chip-block">
       <p>
         SIAGE
         ·
-        <%= link_to "Livro", siage_ledger_path %>
-        ·
-        <%= link_to "Ajuda", siage_help_path %>
+        Livro:
+        <span class="visually-hidden">Pendente é o que ainda não foi enviado. Falha é a tentativa que deu erro no livro.</span>
       </p>
       <div class="today-chip-row">
-        <% @today.siage_pending_rows.each do |row| %>
-          <%= link_to attendance_records_path(
-                        classroom_id: row.classroom.id,
-                        attendance_date: row.lesson.lesson_date
-                      ),
-                      class: "today-chip#{' is-failed' if row.status == 'failed'}" do %>
-            <%= row.classroom.name %>
-            ·
-            <%= l(row.lesson.lesson_date, format: :short) %>
-            <% if row.status == "failed" %>
-              · falhou
-            <% end %>
-          <% end %>
+        <% @today.siage_failed_rows.each do |row| %>
+          <details class="siage-fail">
+            <summary class="siage-error-chip">
+              <%= row.classroom.name %> - <%= l(row.lesson.lesson_date, format: :short) %> - falhou
+            </summary>
+            <div class="siage-fail-panel">
+              <p><%= row.shipment&.failure_detail.presence || "O envio desta aula falhou no livro do SIAGE." %></p>
+              <%= button_to "Tentar reenviar",
+                            retry_siage_ledger_path,
+                            method: :post,
+                            params: { classroom_id: row.classroom.id },
+                            class: "button button-secondary button-small",
+                            form: { data: { skip_confirm: true } } %>
+            </div>
+          </details>
         <% end %>
-        <% extra = @today.siage_pending_count + @today.siage_failed_count - @today.siage_pending_rows.size %>
-        <% if extra.positive? %>
-          <%= link_to "+#{extra} no livro",
+        <% if @today.siage_failed_extra.positive? %>
+          <%= link_to "+#{@today.siage_failed_extra} no livro",
                       siage_ledger_path,
                       class: "today-chip today-chip-more" %>
         <% end %>

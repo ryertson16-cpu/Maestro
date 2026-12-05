@@ -138,6 +138,14 @@ module Maestro
                          .to_a
     end
 
+    def siage_failed_rows
+      @siage_failed_rows ||= ledger.rows.select { |row| row.status == "failed" }.first(6)
+    end
+
+    def siage_failed_extra
+      [siage_failed_count - siage_failed_rows.size, 0].max
+    end
+
     def siage_pending_rows
       @siage_pending_rows ||= ledger.rows.select { |row| row.status.in?(%w[pending exported failed]) }.first(4)
     end

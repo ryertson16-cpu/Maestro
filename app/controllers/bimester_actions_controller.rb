@@ -25,6 +25,16 @@ class BimesterActionsController < ApplicationController
     redirect_to monitoring_path, alert: "Nível de ensino não encontrado."
   end
 
+  def update
+    action = current_professor.bimester_actions.find(params[:id])
+    action.update!(completed_at: action.completed_at.present? ? nil : Time.current)
+
+    redirect_to monitoring_path(grade_level_id: action.grade_level_id, bimester: action.bimester),
+                notice: action.completed_at.present? ? "Ação marcada como concluída." : "Ação reaberta no plano."
+  rescue ActiveRecord::RecordNotFound
+    redirect_to monitoring_path, alert: "Essa ação não está no seu caderno."
+  end
+
   def destroy
     action = current_professor.bimester_actions.find(params[:id])
     grade_level_id = action.grade_level_id

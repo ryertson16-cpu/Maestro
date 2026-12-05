@@ -68,15 +68,20 @@ module SchoolCalendar
     end
 
     def css_for(date)
+      classes = []
+      classes << "is-today" if date == Date.current
+      classes << bimester_css(date)
       mark = @marks[date]
-      return "is-saturday" if mark&.kind == "saturday_school"
-      return "is-holiday" if mark&.kind == "holiday"
-      return "is-recess" if mark&.kind == "no_class"
-      return "is-planning" if mark&.kind == "planning"
-      return "is-milestone" if mark&.kind == "milestone"
-      return "is-weekend" if date.saturday? || date.sunday?
-
-      ["is-school", bimester_css(date)].compact.join(" ")
+      classes << case mark&.kind
+                 when "saturday_school" then "is-saturday"
+                 when "holiday" then "is-holiday"
+                 when "no_class" then "is-recess"
+                 when "planning" then "is-planning"
+                 when "milestone" then "is-milestone"
+                 else
+                   date.saturday? || date.sunday? ? "is-weekend" : "is-school"
+                 end
+      classes.compact.join(" ")
     end
 
     def bimester_css(date)

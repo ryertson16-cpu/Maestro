@@ -55,19 +55,19 @@
   <section class="attendance-summary" aria-label="Síntese da série">
     <article class="summary-card">
       <span class="summary-label">Média das turmas</span>
-      <strong><%= series_score(report.series_average) %></strong>
+      <strong class="series-num <%= series_score_class(report.series_average, target: report.target_average) %>"><%= series_score(report.series_average) %></strong>
     </article>
     <article class="summary-card">
       <span class="summary-label">Meta</span>
-      <strong><%= series_score(report.target_average) %></strong>
+      <strong class="series-num"><%= series_score(report.target_average) %></strong>
     </article>
     <article class="summary-card summary-late">
       <span class="summary-label">Abaixo do mínimo</span>
-      <strong><%= report.below_total %></strong>
+      <strong class="series-num"><%= report.below_total %></strong>
     </article>
     <article class="summary-card">
       <span class="summary-label">Alunos</span>
-      <strong><%= report.student_count %></strong>
+      <strong class="series-num"><%= report.student_count %></strong>
     </article>
   </section>
 
@@ -101,7 +101,7 @@
           </div>
           <p class="table-secondary-text"><%= pluralize(card.student_count, "aluno", "alunos") %></p>
           <p class="series-classroom-average">
-            <strong><%= series_score(card.average) %></strong>
+            <strong class="series-num <%= series_score_class(card.average, target: report.target_average) %>"><%= series_score(card.average) %></strong>
             <% if card.delta %>
               <span class="series-delta <%= card.delta.negative? ? "is-down" : "is-up" %>">
                 <%= card.delta.positive? ? "+" : "" %><%= series_score(card.delta) %>
@@ -134,7 +134,7 @@
     <ol class="series-attention-list">
       <% report.attention_points.each do |point| %>
         <li>
-          <strong><%= point.title %></strong>
+          <strong class="series-attention-title" title="<%= point.title %>"><%= point.title %></strong>
           <p><%= point.detail %></p>
         </li>
       <% end %>
@@ -158,7 +158,7 @@
             <strong><%= row.student.name %></strong>
             <span class="table-secondary-text"><%= row.classroom.name %></span>
           </div>
-          <span class="series-need-score"><%= series_score(row.average) %></span>
+          <span class="series-need-score series-num <%= series_score_class(row.average, target: report.target_average) %>"><%= series_score(row.average) %></span>
           <p class="series-need-meta table-secondary-text">
             <%= row.scored_count %> de <%= row.activity_count %> atividades com nota neste bimestre.
           </p>
@@ -180,17 +180,32 @@
   <% if report.actions.any? %>
     <ol class="series-action-list">
       <% report.actions.each do |action| %>
-        <li>
+        <% overdue = action.due_on.present? && action.due_on < Date.current && action.completed_at.blank? %>
+        <li class="<%= "is-overdue" if overdue %> <%= "is-done" if action.completed_at.present? %>">
           <div>
             <strong><%= action.title %></strong>
-            <p class="table-secondary-text">
-              <%= [action.audience.presence, (l(action.due_on) if action.due_on)].compact.join(" · ") %>
+            <p class="table-secondary-text series-num">
+              <%= [
+                    action.audience.presence,
+                    (action.due_on.present? ? "Até #{l(action.due_on, format: "%d/%m/%Y")}" : nil),
+                    (action.completed_at.present? ? "Concluída" : (overdue ? "Prazo vencido" : nil))
+                  ].compact.join(" · ") %>
             </p>
           </div>
-          <%= button_to "Remover",
-                        bimester_action_path(action),
-                        method: :delete,
-                        class: "button button-ghost button-small" %>
+          <div class="series-action-buttons">
+            <%= button_to (action.completed_at.present? ? "Reabrir" : "Marcar como concluída"),
+                          bimester_action_path(action),
+                          method: :patch,
+                          class: "button button-secondary button-small" %>
+            <%= button_to "Remover",
+                          bimester_action_path(action),
+                          method: :delete,
+                          class: "button button-danger button-small",
+                          data: {
+                            confirm_tone: "danger",
+                            confirm_message: "Remover esta ação do plano do bimestre? Não dá para desfazer."
+                          } %>
+          </div>
         </li>
       <% end %>
     </ol>
@@ -207,7 +222,7 @@
     </div>
     <div>
       <%= form.label :audience, "Para quem" %>
-      <%= text_field_tag "bimester_action[audience]", nil, placeholder: "Turma, série ou alunos abaixo de 6" %>
+      <%= text_field_tag "bimester_action[audience]", nil, placeholder: "Turma, série ou alunos abaixo de 6", class: "series-audience-field" %>
     </div>
     <div>
       <%= form.label :due_on, "Até" %>

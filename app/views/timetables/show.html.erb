@@ -62,11 +62,20 @@
             Toda a sua grade
           <% end %>
         </h2>
-        <p>
+        <p class="diary-help">
           <%= l(@week_start, format: :short) %> a <%= l(@week_start + 4, format: :short) %>
-          · <%= @entries.size %> tempo(s) neste recorte.
-          Use o botão da semana para lançar tudo, ou <strong>Criar aula</strong> em um tempo só.
+          · <%= @entries.size %> <%= @entries.size == 1 ? "tempo" : "tempos" %> neste recorte.
+          O plano da disciplina preenche objetivo e conteúdo.
         </p>
+        <% if @classroom && @entries.any? %>
+          <p class="diary-help">
+            <%= @classroom.name %> tem <%= @entries.size %> <%= @entries.size == 1 ? "tempo" : "tempos" %> na semana:
+            <%= @entries.group_by(&:weekday).sort.map { |weekday, rows|
+                  clocks = rows.sort_by(&:period).map { |entry| Lessons::WeeklyTimetableImporter::PERIOD_CLOCK[entry.period]&.join("–") || entry.time_slot_label }
+                  "#{TimetableEntry::WEEKDAY_LABELS[weekday]} #{clocks.join(", ")}"
+                }.join("; ") %>.
+          </p>
+        <% end %>
       </div>
     </div>
 
@@ -106,12 +115,22 @@
     <% end %>
 
     <div class="timetable-week-actions">
+      <% pending_week = @weekdays.sum { |weekday|
+           day = @week_dates[weekday]
+           @entries.count { |entry| entry.weekday == weekday && @lesson_for[[entry.classroom_id, day, entry.time_slot_label]].nil? }
+         } %>
       <% confirm = if @classroom
                      "Criar só as aulas da #{@classroom.name} de #{l(@week_start)} a #{l(@week_start + 4)}? As que já existirem são mantidas."
                    else
                      "Criar o horário completo (todas as turmas da grade) de #{l(@week_start)} a #{l(@week_start + 4)}? As que já existirem são mantidas."
                    end %>
-      <% generate_label = @classroom ? "Criar aulas da #{@classroom.name} nesta semana" : "Criar horário completo desta semana" %>
+      <% generate_label = if pending_week.zero?
+                            "Nada a criar nesta semana"
+                          elsif @classroom
+                            "Criar #{pending_week} #{pending_week == 1 ? "aula pendente" : "aulas pendentes"} da #{@classroom.name}"
+                          else
+                            "Criar #{pending_week} #{pending_week == 1 ? "aula pendente" : "aulas pendentes"} desta semana"
+                          end %>
       <%= button_to generate_label,
                     generate_timetable_week_path,
                     method: :post,
@@ -121,9 +140,18 @@
                       classroom_id: @classroom&.id
                     },
                     class: "button button-primary",
-                    disabled: @scope == "classroom" && @classroom.blank?,
+                    disabled: pending_week.zero? || (@scope == "classroom" && @classroom.blank?),
                     data: { confirm_message: confirm } %>
     </div>
+    <nav class="diary-filter-chips timetable-day-jump" aria-label="Dias da semana">
+      <% @weekdays.each do |weekday| %>
+        <a href="#dia-<%= weekday %>"><%= TimetableEntry::WEEKDAY_LABELS[weekday][0, 3] %></a>
+      <% end %>
+      <%= link_to "Só pendentes",
+                  timetable_path(week: @anchor, scope: @scope, classroom_id: @classroom&.id, pendentes: params[:pendentes] == "1" ? nil : "1"),
+                  class: params[:pendentes] == "1" ? "is-on" : nil,
+                  aria: { current: ("true" if params[:pendentes] == "1") } %>
+    </nav>
   </section>
 
   <% if @scope == "classroom" && @classroom.blank? %>
@@ -136,9 +164,11 @@
     <section class="timetable-week" aria-label="Tempos da semana">
       <% @weekdays.each do |weekday| %>
         <% day = @week_dates[weekday] %>
-        <% day_entries = @entries.select { |entry| entry.weekday == weekday }.sort_by { |entry| [entry.period, entry.classroom.name] } %>
+        <% all_day_entries = @entries.select { |entry| entry.weekday == weekday }.sort_by { |entry| [entry.period, entry.classroom.name] } %>
+        <% pending_day = all_day_entries.count { |entry| @lesson_for[[entry.classroom_id, day, entry.time_slot_label]].nil? } %>
+        <% day_entries = params[:pendentes] == "1" ? all_day_entries.select { |entry| @lesson_for[[entry.classroom_id, day, entry.time_slot_label]].nil? } : all_day_entries %>
 
-        <article class="data-card timetable-day">
+        <article class="data-card timetable-day<%= " is-empty" if day_entries.empty? %>" id="dia-<%= weekday %>">
           <header class="timetable-day-header">
             <div>
               <h2><%= TimetableEntry::WEEKDAY_LABELS[weekday] %></h2>
@@ -151,8 +181,8 @@
                 Sem aula
               <% end %>
             </span>
-            <% if day_entries.any? %>
-              <%= button_to "Criar minhas aulas deste dia",
+            <% if pending_day.positive? %>
+              <%= button_to "Criar #{pending_day} #{pending_day == 1 ? "aula pendente" : "aulas pendentes"} deste dia",
                             generate_timetable_day_path,
                             method: :post,
                             params: {
@@ -163,8 +193,10 @@
                             },
                             class: "button button-secondary button-small",
                             data: {
-                              confirm_message: "Criar as #{day_entries.size} aula(s) de #{l(day)}#{@classroom ? " da #{@classroom.name}" : " em todas as turmas da grade"}? As que já existirem são mantidas."
+                              confirm_message: "Criar as #{pending_day} aula(s) pendentes de #{l(day)}#{@classroom ? " da #{@classroom.name}" : ""}? As que já existirem são mantidas."
                             } %>
+            <% elsif day_entries.any? %>
+              <span class="timetable-status is-created">Nada pendente</span>
             <% end %>
           </header>
 
@@ -172,6 +204,8 @@
             <div class="timetable-day-slots">
               <% day_entries.each do |entry| %>
                 <% clock = Lessons::WeeklyTimetableImporter::PERIOD_CLOCK[entry.period] %>
+
+                <% lesson = @lesson_for[[entry.classroom_id, day, entry.time_slot_label]] %>
 
                 <div class="timetable-slot">
                   <span class="timetable-slot-time">
@@ -182,14 +216,24 @@
                   </span>
                   <strong><%= entry.classroom.name %></strong>
                   <p><%= entry.course&.name || "Componente curricular" %></p>
-                  <p class="timetable-day-empty">O plano da disciplina preenche objetivo e conteúdo.</p>
-                  <%= link_to "Criar aula",
-                              new_lesson_path(
-                                classroom_id: entry.classroom_id,
-                                lesson_date: day,
-                                period: entry.period
-                              ),
-                              class: "button button-secondary" %>
+                  <% if entry.course.present? %>
+                    <p class="timetable-plan">Plano vinculado</p>
+                  <% end %>
+                  <% if lesson %>
+                    <span class="timetable-status is-created">Aula criada</span>
+                    <%= link_to "Abrir aula",
+                                attendance_records_path(classroom_id: entry.classroom_id, attendance_date: day),
+                                class: "button button-secondary" %>
+                  <% else %>
+                    <span class="timetable-status is-pending">Pendente</span>
+                    <%= link_to "Criar aula",
+                                new_lesson_path(
+                                  classroom_id: entry.classroom_id,
+                                  lesson_date: day,
+                                  period: entry.period
+                                ),
+                                class: "button button-secondary" %>
+                  <% end %>
                 </div>
               <% end %>
             </div>

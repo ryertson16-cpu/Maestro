@@ -12,16 +12,121 @@
   ) %>
 </div>
 
-<section class="form-card lesson-pack-receiver">
-  <h2>Receber aulas de outro caderno</h2>
-  <p class="form-help">
+<section class="monitoring-classrooms-section" aria-label="Histórico de aulas registradas">
+  <h2>Histórico de aulas registradas</h2>
+
+  <%= form_with url: lessons_path, method: :get, local: true, class: "lesson-history-filters" do %>
+    <% if params[:status].present? %>
+      <%= hidden_field_tag :status, params[:status] %>
+    <% end %>
+    <% if params[:tipo].present? %>
+      <%= hidden_field_tag :tipo, params[:tipo] %>
+    <% end %>
+    <label>
+      <span class="visually-hidden">Buscar por tema ou data</span>
+      <%= search_field_tag :q, params[:q], placeholder: "Tema ou data" %>
+    </label>
+    <label>
+      <span class="visually-hidden">Turma</span>
+      <%= select_tag :classroom_id,
+                     options_for_select(@classrooms.map { |classroom| [classroom.name, classroom.id] }, params[:classroom_id]),
+                     include_blank: "Todas as turmas" %>
+    </label>
+    <label>
+      <span class="visually-hidden">Período</span>
+      <%= select_tag :periodo,
+                     options_for_select(@periods, params[:periodo]),
+                     include_blank: "Todos os períodos" %>
+    </label>
+    <%= submit_tag "Filtrar", class: "button button-secondary" %>
+  <% end %>
+
+  <% history_params = request.query_parameters.slice("q", "classroom_id", "periodo", "status", "tipo") %>
+  <nav class="diary-filter-chips" aria-label="Filtros do histórico">
+    <%= link_to "Todos", lessons_path(history_params.except("status", "tipo")), class: (params[:status].blank? && params[:tipo].blank? ? "is-on" : nil) %>
+    <%= link_to "Conferido", lessons_path(history_params.merge("status" => "conferido").except("tipo")), class: (params[:status] == "conferido" ? "is-on" : nil) %>
+    <%= link_to "Pendente", lessons_path(history_params.merge("status" => "pendente").except("tipo")), class: (params[:status] == "pendente" ? "is-on" : nil) %>
+    <%= link_to "Aula", lessons_path(history_params.merge("tipo" => "aula").except("status")), class: (params[:tipo] == "aula" ? "is-on" : nil) %>
+    <%= link_to "Avaliação", lessons_path(history_params.merge("tipo" => "avaliacao").except("status")), class: (params[:tipo] == "avaliacao" ? "is-on" : nil) %>
+    <%= link_to "Atividade", lessons_path(history_params.merge("tipo" => "atividade").except("status")), class: (params[:tipo] == "atividade" ? "is-on" : nil) %>
+  </nav>
+  <p class="diary-help"><%= @lesson_count %> <%= @lesson_count == 1 ? "aula" : "aulas" %> neste recorte.</p>
+
+  <% if @lessons.any? %>
+    <div class="lesson-list-grid">
+      <% @lessons.each do |lesson| %>
+        <% meta = [
+             lesson.classroom.name,
+             lesson.course&.name || "Disciplina não informada",
+             lesson.siage_period.presence,
+             lesson_card_kind_label(lesson)
+           ].compact %>
+        <article class="data-card lesson-list-card">
+          <div class="lesson-card-top">
+            <h3><%= lesson.theme %></h3>
+            <time class="lesson-card-date" datetime="<%= lesson.lesson_date.iso8601 %>">
+              <%= l(lesson.lesson_date, format: :short) %>
+            </time>
+          </div>
+          <p class="lesson-card-meta"><%= meta.join(" · ") %></p>
+          <%= lesson_siage_status_badge(@siage_shipments[lesson.id]) %>
+
+          <div class="lesson-card-actions">
+            <%= link_to "Ver aula", lesson_path(lesson), class: "button button-primary button-small" %>
+            <%= link_to "Frequência",
+                        attendance_records_path(classroom_id: lesson.classroom_id, attendance_date: lesson.lesson_date),
+                        class: "button button-secondary button-small" %>
+            <details class="lesson-more">
+              <summary aria-label="Mais ações da aula">⋯</summary>
+              <%= render "lessons/pack_actions", lesson: lesson %>
+              <%= render "lessons/delete_button", lesson: lesson, compact: true %>
+            </details>
+          </div>
+        </article>
+      <% end %>
+    </div>
+  <% elsif @unfiltered_count.zero? %>
+    <section class="empty-state">
+      <%= maestro_icon :diary %>
+      <strong>Nenhuma aula registrada.</strong>
+      <p>Comece registrando a primeira aula do diário.</p>
+      <%= link_to "Registrar primeira aula", new_lesson_path, class: "button button-primary" %>
+    </section>
+  <% else %>
+    <section class="empty-state">
+      <strong>Nenhuma aula neste filtro.</strong>
+      <p>Troque o status, o tipo, a turma ou o período.</p>
+    </section>
+  <% end %>
+</section>
+
+<details class="form-card lesson-pack-receiver">
+  <summary>
+    <h2>Receber aulas de outro caderno</h2>
+  </summary>
+  <p class="diary-help">
     Cole o pacote copiado no outro Maestro ou envie o arquivo
     <code>.maestro.json</code>. O Maestro recria a aula, o plano, as questões,
     a frequência e as notas. Aluno novo não é criado: se o nome no pacote
     bater com um aluno já desta base, as informações vão para ele.
   </p>
 
-  <%= form_with url: import_lessons_path,
+  <% if params[:classroom_id].present? && @unfiltered_count.positive? %>
+    <div class="lesson-pack-classroom-actions"
+         data-controller="clipboard"
+         data-clipboard-url-value="<%= export_lessons_path(format: :json, classroom_id: params[:classroom_id]) %>"
+         data-clipboard-copied-value="Pacote JSON copiado">
+      <button type="button" class="button button-secondary" data-action="clipboard#copy">
+        Copiar aulas desta turma
+      </button>
+      <%= link_to "Baixar aulas desta turma",
+                  export_lessons_path(format: :json, classroom_id: params[:classroom_id], download: 1),
+                  class: "button button-secondary",
+                  data: { turbo: false } %>
+    </div>
+  <% end %>
+
+  <%= form_with url: preview_lessons_path,
                 method: :post,
                 multipart: true,
                 local: true,
@@ -43,99 +148,17 @@
     </div>
 
     <div class="form-field">
-      <%= form.label :file, "Ou arquivo do pacote" %>
-      <%= form.file_field :file, accept: ".json,application/json" %>
+      <%= form.label :file, "Ou arquivo do pacote", class: "button button-secondary" %>
+      <%= form.file_field :file,
+                          accept: ".json,application/json,.maestro.json",
+                          class: "visually-hidden",
+                          data: { see_file: true },
+                          aria: { label: "Arquivo .maestro.json" } %>
+      <span class="diary-help" data-see-filename>Nenhum arquivo escolhido</span>
     </div>
 
     <div class="form-actions">
-      <%= form.submit "Receber aulas", class: "button button-primary" %>
+      <%= form.submit "Ver prévia", class: "button button-primary" %>
     </div>
   <% end %>
-</section>
-
-<% if params[:classroom_id].present? && @lessons.any? %>
-  <div class="lesson-pack-classroom-actions"
-       data-controller="clipboard"
-       data-clipboard-url-value="<%= export_lessons_path(format: :json, classroom_id: params[:classroom_id]) %>"
-       data-clipboard-copied-value="Pacote da turma copiado">
-    <button type="button"
-            class="button button-secondary"
-            data-action="clipboard#copy">
-      Copiar aulas desta turma
-    </button>
-    <%= link_to "Baixar aulas desta turma",
-                export_lessons_path(format: :json, classroom_id: params[:classroom_id], download: 1),
-                class: "button button-secondary",
-                data: { turbo: false } %>
-  </div>
-<% end %>
-
-<% if @lessons.any? %>
-  <section class="monitoring-classrooms-section" aria-label="Aulas registradas">
-    <div class="lesson-list-grid">
-      <% @lessons.each do |lesson| %>
-        <article class="monitoring-classroom-card classroom-hub-card lesson-list-card">
-          <%= link_to lesson_path(lesson), class: "classroom-hub-main" do %>
-            <div class="monitoring-classroom-card-top">
-              <div>
-                <%= maestro_icon :diary, size: :sm %>
-                <h3><%= lesson.theme %></h3>
-              </div>
-
-              <span class="monitoring-classroom-badge is-ok">
-                <%= l(lesson.lesson_date, format: :short) %>
-              </span>
-            </div>
-
-            <div class="monitoring-classroom-card-info">
-              <span><%= lesson.classroom.name %></span>
-              <span><%= lesson.course&.name || "Disciplina não informada" %></span>
-              <% if lesson.siage_period.present? %>
-                <span><%= lesson.siage_period %></span>
-              <% end %>
-              <% if lesson.activity&.activity_type.present? %>
-                <span><%= lesson.activity.activity_type %></span>
-              <% end %>
-              <%= lesson_siage_status_badge(@siage_shipments[lesson.id]) %>
-            </div>
-          <% end %>
-
-          <div class="classroom-hub-actions">
-            <%= link_to(
-              "Ver aula",
-              lesson_path(lesson),
-              class: "button button-secondary button-small"
-            ) %>
-
-            <%= link_to(
-              "Frequência",
-              attendance_records_path(
-                classroom_id: lesson.classroom_id,
-                attendance_date: lesson.lesson_date
-              ),
-              class: "button button-primary button-small"
-            ) %>
-
-            <%= render "lessons/pack_actions", lesson: lesson %>
-
-            <%= render "lessons/delete_button",
-                       lesson: lesson,
-                       compact: true %>
-          </div>
-        </article>
-      <% end %>
-    </div>
-  </section>
-<% else %>
-  <section class="empty-state">
-    <%= maestro_icon :diary %>
-    <strong>Nenhuma aula registrada.</strong>
-    <p>Comece registrando a primeira aula do diário.</p>
-
-    <%= link_to(
-      "Registrar primeira aula",
-      new_lesson_path,
-      class: "button button-primary"
-    ) %>
-  </section>
-<% end %>
+</details>

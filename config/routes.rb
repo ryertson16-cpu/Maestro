@@ -247,6 +247,7 @@ Rails.application.routes.draw do
       post :generate_from_timetable
       get :export
       post :import
+      post :preview
     end
     member do
       post :copy
@@ -413,7 +414,7 @@ Rails.application.routes.draw do
         to: "monitoring#update_series_goal",
         as: :monitoring_series_goal
 
-  resources :bimester_actions, only: %i[create destroy]
+  resources :bimester_actions, only: %i[create update destroy]
 
   post "/monitoring/email_digest",
        to: "monitoring#email_digest",

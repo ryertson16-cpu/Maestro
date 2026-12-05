@@ -105,6 +105,17 @@ module ApplicationHelper
     format("%.1f", value.to_f).tr(".", ",")
   end
 
+  def series_score_class(value, target: nil)
+    return "is-muted" unless NumericScore.recorded?(value)
+
+    number = value.to_f
+    return "is-danger" if number < 4
+    return "is-warning" if number < 6
+
+    goal = target.present? ? target.to_f : 6
+    number >= goal ? "is-ok" : "is-muted"
+  end
+
   def desk_filter_params
     {
       segment: @segment,
@@ -189,7 +200,7 @@ module ApplicationHelper
         href: classrooms_path,
         items: [
           { label: "Alunos", href: students_path, hint: "Fichas, frequência e matrícula na turma" },
-          { label: "Projetos", href: projects_path, hint: "Professor e Escola Nota 10" },
+          { label: "Projetos", href: projects_path, hint: "Professor Nota Mil e Escola Nota Mil" },
           *(current_professor&.coordinator? ? [ { label: "Maestro Gestão", href: coordenacao_path, hint: "Porta da coordenação: frequência, risco e SIAGE de todas as disciplinas da escola" } ] : [])
         ]
       },
@@ -374,7 +385,7 @@ module ApplicationHelper
           command_item("Banco de questões", questions_path, :clipboard, "Montar provas com o banco próprio", "questao objetiva discursiva banco"),
           command_item("Atividade online", new_online_activity_path, :activities, "Planilha do Google Forms", "forms planilha questionario online nota presenca"),
           command_item("Prova", corrections_path, :check, "Montar, folha, QR e correção", "qrcode correcao gabarito prova celular"),
-          command_item("Projetos", projects_path, :projects, "Professor e Escola Nota 10", "projeto"),
+          command_item("Projetos", projects_path, :projects, "Professor Nota Mil e Escola Nota Mil", "projeto"),
           command_item("Monitoramento", monitoring_path, :monitoring, "Alertas e conselho", "alerta pendencia"),
           command_item("Disciplinas", courses_path, :courses, "Disciplinas, cursos e níveis de ensino", "disciplina curso nivel"),
           {

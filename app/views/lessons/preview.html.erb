@@ -1,0 +1,39 @@
+<div class="page-header">
+  <div>
+    <h1>Prévia da importação</h1>
+    <p class="diary-help">Nada foi gravado ainda. Confirme só se os números baterem com o pacote.</p>
+  </div>
+</div>
+
+<section class="data-card lesson-import-preview">
+  <p class="lesson-import-counts">
+    <%= @preview.lessons %> <%= @preview.lessons == 1 ? "aula" : "aulas" %>,
+    <%= @preview.questions %> <%= @preview.questions == 1 ? "questão" : "questões" %>,
+    <%= @preview.attendance %> <%= @preview.attendance == 1 ? "registro de frequência" : "registros de frequência" %>
+    e <%= @preview.grades %> <%= @preview.grades == 1 ? "nota" : "notas" %>.
+  </p>
+
+  <% if @preview.missing.any? %>
+    <h2>Alunos não encontrados</h2>
+    <p class="diary-help">
+      Estes nomes não vão receber frequência nem nota, porque não há aluno com esse nome nesta base.
+      O Maestro não cria aluno novo na importação.
+    </p>
+    <ul>
+      <% @preview.missing.each do |name| %>
+        <li><%= name %></li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="diary-help">Todos os nomes do pacote encontraram um aluno desta base.</p>
+  <% end %>
+
+  <%= form_with url: import_lessons_path, method: :post, local: true, html: { data: { turbo: false } } do |form| %>
+    <%= form.hidden_field :pack, value: @pack %>
+    <%= form.hidden_field :classroom_id, value: @destination&.id %>
+    <div class="form-actions">
+      <%= form.submit "Confirmar importação", class: "button button-primary" %>
+      <%= link_to "Voltar", lessons_path({ classroom_id: @destination&.id }.compact), class: "button button-secondary" %>
+    </div>
+  <% end %>
+</section>

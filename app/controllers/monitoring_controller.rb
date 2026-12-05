@@ -504,7 +504,15 @@ class MonitoringController < ApplicationController
 
     @classroom_alert_counts = @report.classroom_alert_counts
     @student_rows = @report.student_rows
+    @student_query = params[:q].to_s.strip
     @visible_rows = @report.visible_rows
+    if @student_query.present?
+      needle = normalize_import_name(@student_query)
+      @visible_rows = @visible_rows.select do |row|
+        normalize_import_name(row.student.name).include?(needle) ||
+          normalize_import_name(row.student.registration_number).include?(needle)
+      end
+    end
     @alert_summary = @report.summary
     @has_alerts = @report.has_alerts?
     @overdue_projects = Project.overdue_for(current_professor)

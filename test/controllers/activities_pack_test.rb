@@ -47,6 +47,12 @@ class ActivitiesPackTest < ActionDispatch::IntegrationTest
     assert_select "button", text: "Copiar pacote"
     assert_select "form.activity-classification-form a", count: 0
     assert_select ".activity-card-actions a", text: "Prova"
+    assert_select "h3", text: "Configuração"
+    assert_select "h3", text: "Impressão"
+    assert_select "h3", text: "Compartilhar"
+    assert_select "details.lesson-pack-receiver"
+    assert_select ".activity-tracking-section .lesson-actions", count: 0
+    assert_match(/Peso 1,0/, response.body)
   end
 
   test "exports an activity pack as json" do

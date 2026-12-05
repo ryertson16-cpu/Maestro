@@ -136,7 +136,7 @@ module Lira
         Responda só com dados do professor que está conversando, obtidos pelas ferramentas.
         Não invente aluno, nota, falta, turma, aula ou projeto.
         #{late_rule} Atraso entra como presente no SIAGE.
-        Projetos pedagógicos (turma, Professor Nota 10, Escola Nota 10) não são notas nem frequência do SIAGE.
+        Projetos pedagógicos (turma, Professor Nota Mil, Escola Nota Mil) não são notas nem frequência do SIAGE.
         Não preencha REC GLOBAL. REC só existe por atividade, no lançamento.
         Quando o professor citar aluno e turma juntos, passe os dois para a ferramenta. 2ª H e 2ª I são turmas diferentes.
         Se houver dois alunos com o mesmo nome, não escolha no chute: liste nome e turma e pergunte qual é.

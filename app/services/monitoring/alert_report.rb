@@ -63,7 +63,7 @@ module Monitoring
       return [] if classroom.blank?
 
       rows_for(classroom)
-      @teacher_pendings_by_classroom[classroom.id] || []
+      @teacher_pendings_by_classroom&.[](classroom.id) || []
     end
 
     def visible_rows
@@ -111,7 +111,11 @@ module Monitoring
                     .joins(:student)
                     .order("students.name")
 
-      return [] if enrollments.empty?
+      if enrollments.empty?
+        @teacher_pendings_by_classroom ||= {}
+        @teacher_pendings_by_classroom[classroom.id] = []
+        return []
+      end
 
       student_ids = enrollments.map(&:student_id)
 

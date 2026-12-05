@@ -5,23 +5,26 @@ class LessonsController < ApplicationController
 
   def index
     @classrooms = current_professor.classrooms.order(:name)
+    base = current_professor.lessons.where(individual: false)
+    @unfiltered_count = base.count
+    @periods = base.where.not(siage_period: [ nil, "" ]).distinct.order(:siage_period).pluck(:siage_period)
 
-    @lessons = current_professor.lessons
-                                .where(individual: false)
-                                .includes(:classroom, :course, :activity)
-                                .order(lesson_date: :desc, created_at: :desc)
+    lessons = base.includes(:classroom, :course, :activity).order(lesson_date: :desc, created_at: :desc)
+    lessons = lessons.where(classroom_id: params[:classroom_id]) if params[:classroom_id].present?
+    lessons = lessons.where(siage_period: params[:periodo]) if params[:periodo].present?
 
-    if params[:classroom_id].present?
-      @lessons = @lessons.where(
-        classroom_id: params[:classroom_id]
-      )
-    end
-
+    records = lessons.to_a
+    records = records.select { |lesson| lesson_matches_query?(lesson) } if params[:q].present?
     @siage_shipments = SiageShipment
-                       .where(professor: current_professor, lesson_id: @lessons.map(&:id))
+                       .where(professor: current_professor, lesson_id: records.map(&:id))
                        .newest
                        .group_by(&:lesson_id)
                        .transform_values(&:first)
+
+    records = records.select { |lesson| lesson_matches_status?(lesson) } if params[:status].in?(%w[conferido pendente])
+    records = records.select { |lesson| lesson_card_kind(lesson) == params[:tipo] } if params[:tipo].in?(%w[aula avaliacao atividade])
+    @lessons = records
+    @lesson_count = records.size
   end
 
   def export
@@ -39,11 +42,28 @@ class LessonsController < ApplicationController
     end
   end
 
+  def preview
+    raw = pack_raw
+    classroom = destination_classroom
+    if raw.blank?
+      redirect_to lessons_path({ classroom_id: classroom&.id }.compact), alert: "Cole o JSON ou escolha o arquivo .maestro.json."
+      return
+    end
+
+    result = Lessons::Importer.new(professor: current_professor, raw: raw, classroom: classroom).preview
+    unless result.ok
+      redirect_to lessons_path({ classroom_id: classroom&.id }.compact), alert: result.error
+      return
+    end
+
+    @preview = result
+    @pack = raw
+    @destination = classroom
+  end
+
   def import
-    raw = params[:pack].to_s
-    upload = params[:file]
-    raw = upload.read if raw.blank? && upload.respond_to?(:read)
-    classroom = current_professor.classrooms.find_by(id: params[:classroom_id]) if params[:classroom_id].present?
+    raw = pack_raw
+    classroom = destination_classroom
 
     result = Lessons::Importer.new(
       professor: current_professor,
@@ -239,6 +259,65 @@ class LessonsController < ApplicationController
   end
 
   private
+
+  helper_method :lesson_card_kind, :lesson_card_kind_label
+
+  def destination_classroom
+    return if params[:classroom_id].blank?
+
+    current_professor.classrooms.find_by(id: params[:classroom_id])
+  end
+
+  def pack_raw
+    raw = params[:pack].to_s
+    upload = params[:file]
+    raw = upload.read if raw.blank? && upload.respond_to?(:read)
+    raw.to_s
+  end
+
+  def lesson_matches_query?(lesson)
+    query = I18n.transliterate(params[:q].to_s.strip).downcase
+    return true if query.blank?
+    return true if I18n.transliterate(lesson.theme.to_s).downcase.include?(query)
+
+    date = lesson_query_date(params[:q].to_s.strip)
+    date.present? && lesson.lesson_date == date
+  end
+
+  def lesson_query_date(query)
+    Date.iso8601(query)
+  rescue Date::Error
+    begin
+      Date.strptime(query, "%d/%m/%Y")
+    rescue Date::Error
+      nil
+    end
+  end
+
+  def lesson_matches_status?(lesson)
+    current = @siage_shipments[lesson.id]&.status.presence || "pending"
+    case params[:status]
+    when "conferido" then current == "verified"
+    when "pendente" then current == "pending"
+    else true
+    end
+  end
+
+  def lesson_card_kind(lesson)
+    type = lesson.activity&.activity_type.to_s
+    mode = lesson.siage_class_mode.to_s
+    if mode.match?(/avalia/i) || type.match?(/prova|simulado/i)
+      "avaliacao"
+    elsif lesson.has_activity? || lesson.activity.present?
+      "atividade"
+    else
+      "aula"
+    end
+  end
+
+  def lesson_card_kind_label(lesson)
+    { "avaliacao" => "Avaliação", "atividade" => "Atividade" }.fetch(lesson_card_kind(lesson), "Aula")
+  end
 
   def set_lesson
     @lesson = current_professor.lessons

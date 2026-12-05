@@ -95,7 +95,10 @@ class AttendanceRecordsController < ApplicationController
     redirect_to attendance_records_path(
       classroom_id: @classroom.id,
       attendance_date: @attendance_date
-    ), flash: { maestro_recap: attendance_recap(lesson, exporting: false) }
+    ), flash: {
+      notice: attendance_saved_notice(lesson),
+      maestro_recap: attendance_recap(lesson, exporting: false)
+    }
   rescue ActiveRecord::RecordInvalid => error
     redirect_to attendance_records_path(
       classroom_id: @classroom&.id,
@@ -392,6 +395,15 @@ class AttendanceRecordsController < ApplicationController
       current_professor.courses.find_by(id: lesson.course_id)&.name ||
       "Componente curricular"
     "Aula de #{course_name}"
+  end
+
+  def attendance_saved_notice(lesson)
+    lessons = params[:lessons].present? ? params[:lessons].to_unsafe_h.size : 1
+    return "Frequência de #{lessons} tempos salva." if lessons > 1
+
+    slot = lesson&.siage_time_slot.presence || "1º tempo"
+    course = lesson&.course&.name
+    course.present? ? "Frequência do #{slot} (#{course}) salva." : "Frequência do #{slot} salva."
   end
 
   def attendance_recap(lesson, exporting:)

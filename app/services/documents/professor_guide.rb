@@ -143,7 +143,7 @@ module Documents
             bullets([
               "Atraso não é falta. No caderno o atraso fica laranja; no SIAGE entra como presença.",
               "REC GLOBAL o SIAGE calcula. Recuperação no Maestro existe por atividade, no lançamento — nunca como preenchimento de REC GLOBAL.",
-              "Projetos (turma, Professor Nota 10, Escola Nota 10) não misturam com nota de unidade do SIAGE.",
+              "Projetos (turma, Professor Nota Mil, Escola Nota Mil) não misturam com nota de unidade do SIAGE.",
               "A Lira consulta o caderno. Ela não lança nota, falta nem envio ao portal.",
               "Mensagem para o grupo dos alunos é texto para copiar e colar. O Maestro não dispara no grupo."
             ])
@@ -295,7 +295,7 @@ module Documents
         {
           title: "Projetos pedagógicos",
           blocks: [
-            p("Em Projetos: turma, Professor Nota 10 e Escola Nota 10. Etapas, prazos e evidências. Atraso de etapa não gera falta e não altera nota de unidade."),
+            p("Em Projetos: turma, Professor Nota Mil e Escola Nota Mil. Etapas, prazos e evidências. Atraso de etapa não gera falta e não altera nota de unidade."),
             steps([
               "Crie o projeto, vincule turmas e acrescente etapas.",
               "Anexe evidências nas etapas. O PDF do projeto usa o cabeçalho da escola.",
@@ -362,7 +362,7 @@ module Documents
               "Todo tempo de aula: chamada no Diário → salvar → pendente no livro-razão. Se houver atividade, já nascer no formulário da aula.",
               "Quando o prazo da lista vencer: lançar entregas em Atividades → Relatório da atividade → Aviso do grupo → colar no WhatsApp da turma → Abrir SIAGE quando for a vez das unidades.",
               "Antes do conselho: Monitoramento + pareceres. Conferir médias. Fechar bimestre só com nota conferida.",
-              "Projetos Nota 10: atualizar etapas no módulo Projetos, separado do livro de notas."
+              "Projetos Nota Mil: atualizar etapas no módulo Projetos, separado do livro de notas."
             ]),
             callout_text("Se algo falhar no portal, o caderno continua a fonte da verdade da sua turma. Corrija no Maestro e reabra o SIAGE. Não invente lançamento só no portal se a matrícula do caderno estiver diferente.")
           ]

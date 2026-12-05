@@ -7,7 +7,7 @@
   <div>
     <span class="section-eyebrow">Escola</span>
     <h1>Calendário letivo</h1>
-    <p>Clique no dia atrasado. Abaixo do ano entram todas as suas aulas daquele dia — de todas as turmas, não só uma.</p>
+    <p class="diary-help">Clique no dia atrasado. Abaixo do ano entram todas as suas aulas daquele dia, de todas as turmas.</p>
   </div>
 
   <nav class="diary-header-links" aria-label="Atalhos do calendário">
@@ -54,25 +54,38 @@
       <span class="section-eyebrow">Ano letivo</span>
       <h2>Calendário de <%= @year %></h2>
     </div>
-    <div class="classroom-show-actions">
-      <%= button_to "Aplicar calendário #{@year}",
-                    apply_school_calendar_holidays_path,
-                    method: :post,
-                    params: { year: @year, classroom_id: @classroom&.id, day: selected_iso },
-                    class: "button button-secondary" %>
-      <%= form_with url: import_school_calendar_see_path,
-                    method: :post,
-                    multipart: true,
-                    data: { turbo: false, skip_confirm: true },
-                    class: "year-mark-form" do |form| %>
-        <%= hidden_field_tag :year, @year %>
-        <%= hidden_field_tag :classroom_id, @classroom&.id %>
-        <%= form.file_field :file,
-                            accept: ".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                            required: true,
-                            aria: { label: "Arquivo do calendário da SEE" } %>
-        <%= form.submit "Enviar calendário da SEE", class: "button button-secondary" %>
-      <% end %>
+    <div class="calendar-toolbar">
+      <div class="calendar-toolbar-group">
+        <span class="section-eyebrow">Importar calendário da SEE</span>
+        <%= form_with url: import_school_calendar_see_path,
+                      method: :post,
+                      multipart: true,
+                      data: { turbo: false, skip_confirm: true },
+                      class: "year-mark-form calendar-upload" do |form| %>
+          <%= hidden_field_tag :year, @year %>
+          <%= hidden_field_tag :classroom_id, @classroom&.id %>
+          <label class="button button-secondary">
+            Escolher arquivo
+            <%= form.file_field :file,
+                                accept: ".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                required: true,
+                                class: "visually-hidden",
+                                data: { see_file: true },
+                                aria: { label: "Arquivo do calendário da SEE" } %>
+          </label>
+          <span class="diary-help" data-see-filename>Nenhum arquivo escolhido</span>
+          <%= form.submit "Enviar", class: "button button-primary" %>
+        <% end %>
+      </div>
+      <div class="calendar-toolbar-group">
+        <span class="section-eyebrow">Ações do ano</span>
+        <%= button_to "Aplicar calendário #{@year}",
+                      apply_school_calendar_holidays_path,
+                      method: :post,
+                      params: { year: @year, classroom_id: @classroom&.id, day: selected_iso },
+                      class: "button button-secondary",
+                      form: { data: { confirm_message: "Aplicar o calendário de #{@year} sobrescreve feriados e marcações já salvas neste ano. Continuar?" } } %>
+      </div>
     </div>
   </div>
 
@@ -95,13 +108,24 @@
         <%= text_field_tag :name, selected_cell&.name, placeholder: "Ex.: Recesso de Páscoa", data: { calendar_name: true } %>
       </div>
       <%= submit_tag "Salvar marca", class: "button button-primary" %>
+      <div class="calendar-quick-marks">
+        <button type="button" class="button button-ghost button-small" data-quick-mark="holiday">Feriado</button>
+        <button type="button" class="button button-ghost button-small" data-quick-mark="no_class">Recesso/Férias</button>
+        <button type="button" class="button button-ghost button-small" data-quick-mark="saturday_school">Sábado letivo</button>
+      </div>
     <% end %>
     <% if marked %>
-      <%= button_to "Limpar marca",
+      <%= button_to "Limpar marcação",
                     school_calendar_day_path(marked, classroom_id: @classroom&.id),
                     method: :delete,
-                    class: "button button-secondary" %>
+                    class: "button button-secondary",
+                    form: { data: { confirm_message: "Limpar a marcação de #{l(marked.day)}? O dia volta a seguir só o bimestre." } } %>
     <% end %>
+    <aside class="calendar-day-summary" data-day-summary>
+      <p data-day-when><%= l(@selected_day, format: "%A, %d/%m/%Y") %></p>
+      <p data-day-meta class="diary-help"></p>
+      <p data-day-lessons class="diary-help"></p>
+    </aside>
   </div>
 
   <ul class="year-legend">
@@ -109,11 +133,11 @@
     <li><span class="year-swatch is-bimester-2"></span> 2º bimestre</li>
     <li><span class="year-swatch is-bimester-3"></span> 3º bimestre</li>
     <li><span class="year-swatch is-bimester-4"></span> 4º bimestre</li>
-    <li><span class="year-swatch is-milestone"></span> Início, término ou marco</li>
-    <li><span class="year-swatch is-holiday"></span> Feriado</li>
-    <li><span class="year-swatch is-recess"></span> Recesso ou férias</li>
-    <li><span class="year-swatch is-planning"></span> Planejamento ou formação</li>
-    <li><span class="year-swatch is-saturday"></span> Sábado letivo</li>
+    <li><span class="year-swatch is-milestone year-swatch-event"></span> Início, término ou marco</li>
+    <li><span class="year-swatch is-holiday year-swatch-event"></span> Feriado</li>
+    <li><span class="year-swatch is-recess year-swatch-event"></span> Recesso ou férias</li>
+    <li><span class="year-swatch is-planning year-swatch-event"></span> Planejamento ou formação</li>
+    <li><span class="year-swatch is-saturday year-swatch-event"></span> Sábado letivo</li>
   </ul>
 
   <div class="year-months">
@@ -401,7 +425,7 @@
     <p data-generate-confirm-copy><%= SchoolCalendar::LessonPrompt.confirm_phrase(date: @selected_day, time_slots: @selected_slots) %></p>
     <div class="calendar-confirm-actions">
       <button type="button" class="button button-secondary" data-generate-cancel>Não</button>
-      <button type="submit" form="generate-calendar-lessons" class="button button-primary">Sim</button>
+      <button type="submit" form="generate-calendar-lessons" class="button button-primary">Confirmar e criar aulas</button>
     </div>
   </div>
 </dialog>
@@ -413,7 +437,7 @@
     <div class="calendar-confirm-preview" data-calendar-confirm-month></div>
     <div class="calendar-confirm-actions">
       <button value="cancel" class="button button-secondary">Não</button>
-      <button type="button" class="button button-primary" data-calendar-confirm-create>Sim</button>
+      <button type="button" class="button button-primary" data-calendar-confirm-create>Confirmar e criar aulas</button>
     </div>
   </form>
 </dialog>

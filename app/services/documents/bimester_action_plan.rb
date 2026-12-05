@@ -103,7 +103,8 @@ module Documents
       actions.each do |action|
         due = action.due_on.present? ? I18n.l(action.due_on) : "sem prazo"
         pdf.text "#{action.position}. #{action.title}", style: :bold, size: 10
-        pdf.text [action.audience.presence, due].compact.join(" · "), size: 9
+        status = action.completed_at.present? ? "concluída" : nil
+        pdf.text [action.audience.presence, due, status].compact.join(" · "), size: 9
         pdf.move_down 4
       end
     end

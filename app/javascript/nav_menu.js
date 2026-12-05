@@ -44,6 +44,15 @@ document.addEventListener("toggle", (event) => {
 }, true)
 
 document.addEventListener("click", (event) => {
+  const burger = event.target.closest("[data-nav-burger]")
+  if (!burger) return
+  const nav = document.querySelector("[data-main-nav]")
+  if (!nav) return
+  const open = nav.classList.toggle("is-open")
+  burger.setAttribute("aria-expanded", open ? "true" : "false")
+})
+
+document.addEventListener("click", (event) => {
   const caret = event.target.closest("[data-nav-caret]")
   if (caret) {
     event.preventDefault()
@@ -70,8 +79,24 @@ document.addEventListener("scroll", (event) => {
 }, true)
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeAll()
+  if (event.key !== "Escape") return
+  closeAll()
+  document.querySelectorAll(".actions-more[open], .header-account[open]").forEach((details) => {
+    details.open = false
+  })
 })
+
+document.addEventListener("click", (event) => {
+  document.querySelectorAll(".actions-more[open], .header-account[open]").forEach((details) => {
+    if (!details.contains(event.target)) details.open = false
+  })
+})
+
+document.addEventListener("scroll", () => {
+  document.querySelectorAll(".actions-more[open]").forEach((details) => {
+    details.open = false
+  })
+}, true)
 
 document.addEventListener("turbo:before-cache", () => {
   document.querySelectorAll("[data-nav-item] details").forEach((details) => {
