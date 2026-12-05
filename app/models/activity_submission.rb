@@ -1,4 +1,6 @@
 class ActivitySubmission < ApplicationRecord
+  DECISIONS = %w[not_delivered waived].freeze
+
   belongs_to :activity
   belongs_to :student
   belongs_to :professor
@@ -12,6 +14,8 @@ class ActivitySubmission < ApplicationRecord
               message: "já possui um registro para este aluno"
             }
 
+  validates :delivery_decision, inclusion: { in: DECISIONS }, allow_nil: true
+
   validates :score,
             numericality: {
               greater_than_or_equal_to: 0,
@@ -24,6 +28,7 @@ class ActivitySubmission < ApplicationRecord
   before_save :clear_missed_exam_when_scored
 
   def status
+    return :waived if delivery_decision == "waived"
     return :missed_exam if missed_exam? && score.blank?
 
     return :delivered if submitted_on.present? &&
@@ -43,7 +48,8 @@ class ActivitySubmission < ApplicationRecord
       delivered_late: "Entregue com Atraso",
       in_progress: "Em Andamento",
       not_delivered: "Não Entregou",
-      missed_exam: "Aluno faltou a prova"
+      missed_exam: "Aluno faltou a prova",
+      waived: "Dispensada"
     }.fetch(status)
   end
 

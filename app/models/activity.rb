@@ -243,8 +243,14 @@ class Activity < ApplicationRecord
     return false unless assigned_to?(student)
     return false if complements?
     return false if regular? && replacing_version_for(student).present?
+    return false if waived_for?(student)
 
     true
+  end
+
+  def waived_for?(student)
+    submissions = association(:activity_submissions).loaded? ? activity_submissions : activity_submissions.where(student_id: student.id)
+    submissions.any? { |item| item.student_id == student.id && item.delivery_decision == "waived" }
   end
 
   def submission_for_average(student, submissions_by_pair = nil)

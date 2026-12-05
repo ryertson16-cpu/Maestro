@@ -118,6 +118,7 @@ Rails.application.routes.draw do
       get :exam_result
       get :activity_report, defaults: { format: :pdf }
       get :activity_notice
+      patch :bulk_status
     end
   end
 

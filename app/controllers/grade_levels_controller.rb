@@ -13,12 +13,27 @@ class GradeLevelsController < ApplicationController
     @classroom = find_classroom
     @bimester_filter = selected_bimester_filter
     @activity_kind = params[:kind].to_s == "adapted" ? "adapted" : "regular"
+    @prazo = params[:prazo].to_s == "vencido" ? "vencido" : nil
     @all_classroom_activities = activities_for_classroom
     @activities = filtered_activities
     @activity = find_activity
     @exam_activity = exam_activity_for_classroom(@classroom) if @classroom.present?
 
     prepare_activity_center
+    @stale_activities = stale_overdue_activities
+  end
+
+  def bulk_status
+    classroom = current_professor.classrooms.find(params[:classroom_id])
+    result = Activities::BulkDelivery.new(
+      professor: current_professor,
+      classroom: classroom,
+      activity_ids: params[:activity_ids],
+      action: params[:cleanup_action],
+      due_on: params[:due_on]
+    ).call
+
+    redirect_to grade_levels_path(classroom_id: classroom.id, prazo: "vencido"), notice: result.message
   end
 
   def new
@@ -423,9 +438,21 @@ class GradeLevelsController < ApplicationController
         @all_classroom_activities.reject(&:adapted?)
       end
 
-    return scoped if @bimester_filter.blank?
+    return scoped if @bimester_filter.blank? && @prazo.blank?
 
-    scoped.select { |activity| activity.bimester == @bimester_filter }
+    scoped = scoped.select { |activity| activity.bimester == @bimester_filter } if @bimester_filter.present?
+    scoped = scoped.select { |activity| activity.due_date.present? && activity.due_date < Date.current } if @prazo == "vencido"
+    scoped
+  end
+
+  def stale_overdue_activities
+    return [] if @classroom.blank?
+
+    @all_classroom_activities.select do |activity|
+      activity.due_date.present? &&
+        activity.due_date <= 7.days.ago.to_date &&
+        @activity_pending_counts[activity.id].to_i.positive?
+    end
   end
 
   def load_classroom_card_stats
@@ -458,7 +485,7 @@ class GradeLevelsController < ApplicationController
       student_ids = student_ids_by_classroom[classroom_id] || []
       students = student_ids.map { |id| Student.new(id: id) }
       delivered_ids = activity.activity_submissions.filter_map do |submission|
-        submission.student_id if submission.submitted_on.present?
+        submission.student_id if submission.submitted_on.present? || submission.delivery_decision.present?
       end
       pending = students.count do |student|
         activity.required_delivery_for?(student) && delivered_ids.exclude?(student.id)
@@ -494,7 +521,8 @@ class GradeLevelsController < ApplicationController
       delivered: 0,
       delivered_late: 0,
       not_delivered: 0,
-      missed_exam: 0
+      missed_exam: 0,
+      waived: 0
     }
 
     return if @activity.blank? || @classroom.blank?
@@ -528,9 +556,10 @@ class GradeLevelsController < ApplicationController
 
     status_rank = {
       not_delivered: 0,
-      in_progress: 1,
-      delivered_late: 2,
-      delivered: 3
+      waived: 1,
+      in_progress: 2,
+      delivered_late: 3,
+      delivered: 4
     }
 
     @tracking_rows = students.map do |student|

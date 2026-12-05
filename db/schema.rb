@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_090000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -138,6 +138,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_220000) do
     t.integer "activity_id", null: false
     t.json "answers", default: {}, null: false
     t.datetime "created_at", null: false
+    t.string "delivery_decision"
     t.text "feedback"
     t.boolean "missed_exam", default: false, null: false
     t.integer "professor_id", null: false

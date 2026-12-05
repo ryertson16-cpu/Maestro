@@ -6,7 +6,8 @@
       classroom_id: @classroom&.id,
       activity_id: @activity&.id,
       bimester: @bimester_filter,
-      kind: @activity_kind
+      kind: @activity_kind,
+      prazo: @prazo
     }.merge(overrides).compact
   }
 %>
@@ -179,6 +180,14 @@
   <% end %>
 
   <section class="data-card activity-board">
+    <% if @stale_activities.any? %>
+      <p class="classroom-pending-help">
+        <%= pluralize(@stale_activities.size, "atividade venceu", "atividades venceram") %>
+        há mais de 7 dias e ainda não têm decisão.
+        <%= link_to "Limpar prazos vencidos", grade_levels_path(center_query.call(prazo: "vencido", activity_id: nil)) %>
+      </p>
+    <% end %>
+
     <div class="section-heading">
       <div>
         <span class="section-eyebrow"><%= @classroom.name %></span>
@@ -224,7 +233,37 @@
           <% end %>
         <% end %>
       </div>
+
+      <%= link_to grade_levels_path(center_query.call(prazo: (@prazo == "vencido" ? nil : "vencido"), activity_id: nil)),
+                  class: ["monitoring-filter-chip", ("is-active" if @prazo == "vencido")].compact.join(" ") do %>
+        Prazo vencido
+      <% end %>
     </div>
+
+    <% if @prazo == "vencido" && @activities.any? %>
+      <%= form_with url: bulk_status_grade_levels_path,
+                    method: :patch,
+                    local: true,
+                    html: { id: "limpeza-prazo" },
+                    class: "grades-settings-form" do %>
+        <%= hidden_field_tag :classroom_id, @classroom.id %>
+        <div>
+          <%= label_tag :cleanup_action, "Ação" %>
+          <%= select_tag :cleanup_action,
+                         options_for_select([
+                           [ "Marcar como não entregue", "not_delivered" ],
+                           [ "Dispensar", "waived" ],
+                           [ "Estender o prazo", "extend" ]
+                         ]) %>
+        </div>
+        <div>
+          <%= label_tag :due_on, "Novo prazo" %>
+          <%= date_field_tag :due_on, Date.current %>
+        </div>
+        <%= submit_tag "Aplicar nas marcadas", class: "button button-primary" %>
+      <% end %>
+      <p class="classroom-pending-help">Marque as atividades vencidas. Dispensar tira a entrega da média. Estender o prazo usa a data ao lado.</p>
+    <% end %>
 
     <% if @activities.any? %>
       <div class="activity-compact-list">
@@ -233,6 +272,12 @@
           <% selected = @activity&.id == activity.id %>
 
           <article class="activity-compact-card <%= "selected" if selected %>">
+            <% if @prazo == "vencido" %>
+              <label>
+                <input form="limpeza-prazo" type="checkbox" name="activity_ids[]" value="<%= activity.id %>" checked>
+                <span class="visually-hidden">Incluir <%= activity.title %></span>
+              </label>
+            <% end %>
             <%= link_to grade_levels_path(center_query.call(activity_id: activity.id)),
                         class: "activity-compact-main" do %>
               <div>
