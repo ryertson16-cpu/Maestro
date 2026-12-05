@@ -61,7 +61,11 @@
                             placeholder: "Preencha se escolheu Outra" %>
       </div>
 
-      <div class="profile-form-actions">
+      <div class="profile-form-field checkbox-field">
+        <%= check_box_tag :coordinator, "1", current_professor.coordinator? %>
+        <%= label_tag :coordinator, "Abrir o Maestro Gestão nesta conta" %>
+        <small>Porta da coordenação. Só esta conta vê as turmas de todos os professores da escola.</small>
+      </div>
         <%= form.submit "Salvar escola", class: "button button-primary" %>
         <%= link_to "Cancelar", settings_path, class: "button button-secondary" %>
       </div>

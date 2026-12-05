@@ -189,7 +189,8 @@ module ApplicationHelper
         href: classrooms_path,
         items: [
           { label: "Alunos", href: students_path, hint: "Fichas, frequência e matrícula na turma" },
-          { label: "Projetos", href: projects_path, hint: "Professor e Escola Nota 10" }
+          { label: "Projetos", href: projects_path, hint: "Professor e Escola Nota 10" },
+          *(current_professor&.coordinator? ? [ { label: "Maestro Gestão", href: coordenacao_path, hint: "Porta da coordenação: frequência, risco e SIAGE de todas as disciplinas da escola" } ] : [])
         ]
       },
       {
@@ -439,6 +440,7 @@ module ApplicationHelper
         command_item("Automações", settings_path(anchor: "automacoes"), :bell, "Avisos neste PC", "agente chamada siage backup"),
         command_item("Perfil", edit_profile_path, :people, "Nome, foto, CPF, senha SIAGE e WhatsApp", "foto whatsapp cpf senha siage"),
         command_item("Escola", edit_school_path, :pin, "Nome, GRE e brasão", "brasao gre regional timbrado"),
+        *(current_professor&.coordinator? ? [ command_item("Maestro Gestão", coordenacao_path, :classrooms, "Coordenação da escola", "gestao coordenacao escola risco") ] : []),
         {
           label: "Alternar modo dia/noite",
           hint: "Tema da tela",

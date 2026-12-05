@@ -9,6 +9,7 @@ class SchoolsController < ApplicationController
     @school.assign_attributes(school_params)
 
     if @school.save
+      current_professor.update!(coordinator: ActiveModel::Type::Boolean.new.cast(params[:coordinator]))
       herdado = Schools::Inherit.new(professor: current_professor, school: @school).call
       notice = if herdado.days.positive? || herdado.slots.positive?
         "Dados da escola atualizados. O calendário e o horário desta escola já entraram no seu caderno."

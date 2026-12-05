@@ -1,0 +1,63 @@
+<% content_for :title, "Maestro Gestão | Maestro" %>
+
+<div class="page-header page-header-with-action">
+  <div>
+    <span class="section-eyebrow">Maestro Gestão</span>
+    <h1>Coordenação da escola</h1>
+    <p>Primeira porta do Maestro Gestão. <%= @painel["school"].presence || "Escola" %> · <%= @painel["bimester"] %>º bimestre. Atualizado em <%= @painel["generated_on"] %> e guardado até o fim do dia.</p>
+  </div>
+  <%= link_to "Exportar reunião", coordenacao_path(format: :pdf), class: "button button-primary" %>
+</div>
+
+<% if @painel["turmas"].blank? %>
+  <section class="empty-state">
+    <strong>Nenhuma turma desta escola.</strong>
+    <p>Quando os professores tiverem turmas ativas com o mesmo nome de escola, elas aparecem aqui.</p>
+  </section>
+<% else %>
+  <% @painel["turmas"].each do |turma| %>
+    <section class="data-card">
+      <h2><%= turma["name"] %><% if turma["year"].present? %> · <%= turma["year"] %><% end %></h2>
+      <p>
+        Frequência geral
+        <strong><%= turma["frequency"].present? ? "#{turma["frequency"]}%" : "—" %></strong>
+        <% if turma["disciplines"].any? %>
+          · <%= turma["disciplines"].join(", ") %>
+        <% end %>
+      </p>
+
+      <h3>Alunos em risco em duas ou mais disciplinas</h3>
+      <% if turma["risks"].any? %>
+        <ul>
+          <% turma["risks"].each do |aluno| %>
+            <li><%= aluno["name"] %> — <%= aluno["disciplines"].join(", ") %></li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p>Nenhum aluno neste critério.</p>
+      <% end %>
+
+      <h3>Chamadas atrasadas</h3>
+      <% if turma["late_calls"].any? %>
+        <ul>
+          <% turma["late_calls"].each do |item| %>
+            <li><%= item["professor"] %> · <%= item["discipline"] || "Disciplina" %> · <%= item["count"] %> aula(s) sem chamada</li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p>Nenhuma chamada atrasada.</p>
+      <% end %>
+
+      <h3>Andamento do SIAGE</h3>
+      <% if turma["siage"].any? %>
+        <ul>
+          <% turma["siage"].each do |item| %>
+            <li><%= item["professor"] %> · <%= item["discipline"] || "Disciplina" %> · <%= item["pending"] %> pendente(s) · <%= item["failed"] %> falha(s)</li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p>Nada pendente no SIAGE.</p>
+      <% end %>
+    </section>
+  <% end %>
+<% end %>

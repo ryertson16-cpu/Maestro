@@ -106,6 +106,8 @@ Rails.application.routes.draw do
     delete :remove_crest, on: :collection
   end
 
+  get "/coordenacao(.:format)", to: "coordination/panels#show", as: :coordenacao
+
   resources :courses do
     collection do
       get "areas/:knowledge_area",
