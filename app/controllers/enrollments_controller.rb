@@ -361,6 +361,62 @@ class EnrollmentsController < ApplicationController
                 alert: error.record.errors.full_messages.to_sentence
   end
 
+  def reclaim
+    enrollment = current_professor.enrollments
+                                  .where(status: %w[finished cancelled])
+                                  .find(params[:id])
+    classroom = enrollment.classroom
+    student = enrollment.student
+    others = current_professor.enrollments
+                              .includes(:classroom)
+                              .where(student: student, status: "active")
+                              .where.not(classroom_id: classroom.id)
+                              .to_a
+    other_names = others.map { |item| item.classroom.name }
+
+    Enrollment.transaction do
+      others.each { |item| item.update!(status: "finished") }
+      enrollment.update!(status: "active")
+    end
+
+    notice = "#{student.name} voltou para #{classroom.name}."
+    notice = "#{notice} A matrícula em #{other_names.to_sentence} ficou inativa." if other_names.any?
+    redirect_to grade_levels_path(classroom_id: classroom.id), notice: notice
+  rescue ActiveRecord::RecordNotFound
+    redirect_to grade_levels_path, alert: "Matrícula não encontrada."
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to grade_levels_path(classroom_id: enrollment&.classroom_id),
+                alert: error.record.errors.full_messages.to_sentence
+  end
+
+  def dismiss_from_activities
+    enrollment = current_professor.enrollments
+                                  .where(status: %w[finished cancelled])
+                                  .where(activities_removed_at: nil)
+                                  .find(params[:id])
+    classroom = enrollment.classroom
+    student = enrollment.student
+    active_elsewhere = current_professor.enrollments
+                                        .where(student: student, status: "active")
+                                        .where.not(classroom_id: classroom.id)
+                                        .exists?
+
+    if active_elsewhere
+      redirect_to grade_levels_path(classroom_id: classroom.id),
+                  alert: "#{student.name} está ativo em outra turma. Leve ou traga o aluno antes de excluir desta lista."
+      return
+    end
+
+    enrollment.update!(activities_removed_at: Time.current)
+    redirect_to grade_levels_path(classroom_id: classroom.id),
+                notice: "#{student.name} saiu da lista de atividades de #{classroom.name}. A ficha e o que já foi lançado continuam guardados."
+  rescue ActiveRecord::RecordNotFound
+    redirect_to grade_levels_path, alert: "Matrícula não encontrada."
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to grade_levels_path(classroom_id: enrollment&.classroom_id),
+                alert: error.record.errors.full_messages.to_sentence
+  end
+
   def remove_from_classroom
     @enrollment = current_professor.enrollments
                                   .where(status: "active")

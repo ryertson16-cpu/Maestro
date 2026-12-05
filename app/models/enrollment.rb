@@ -33,6 +33,18 @@ class Enrollment < ApplicationRecord
     "Inativo"
   end
 
+  def self.active_classrooms_by_student(professor:, student_ids:, except_classroom:)
+    return {} if student_ids.blank? || except_classroom.blank?
+
+    where(professor: professor, student_id: student_ids, status: "active")
+      .where.not(classroom_id: except_classroom.id)
+      .includes(:classroom)
+      .each_with_object({}) do |enrollment, map|
+        (map[enrollment.student_id] ||= []) << enrollment.classroom
+      end
+      .transform_values(&:uniq)
+  end
+
   validates :student_id,
             uniqueness: {
               scope: :classroom_id,

@@ -11,6 +11,7 @@ class GradeLevelsController < ApplicationController
 
     load_classroom_card_stats
     @classroom = find_classroom
+    @inactive_enrollments = inactive_enrollments_for(@classroom)
     @bimester_filter = selected_bimester_filter
     @activity_kind = params[:kind].to_s == "adapted" ? "adapted" : "regular"
     @prazo = params[:prazo].to_s == "vencido" ? "vencido" : nil
@@ -469,7 +470,7 @@ class GradeLevelsController < ApplicationController
 
     student_ids_by_classroom =
       Enrollment
-        .where(professor: current_professor, classroom_id: classroom_ids)
+        .where(professor: current_professor, classroom_id: classroom_ids, activities_removed_at: nil)
         .pluck(:classroom_id, :student_id)
         .each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |(classroom_id, student_id), hash|
           hash[classroom_id] << student_id
@@ -516,6 +517,24 @@ class GradeLevelsController < ApplicationController
     activity
   end
 
+  def inactive_enrollments_for(classroom)
+    return [] if classroom.blank?
+
+    rows = classroom.enrollments
+                    .joins(:student)
+                    .includes(:student)
+                    .where(status: %w[finished cancelled])
+                    .where(activities_removed_at: nil)
+                    .order("students.name")
+                    .to_a
+    @active_elsewhere = Enrollment.active_classrooms_by_student(
+      professor: current_professor,
+      student_ids: rows.map(&:student_id),
+      except_classroom: classroom
+    )
+    rows
+  end
+
   def prepare_activity_center
     @submissions_by_student = {}
     @recovery_grades_by_student = {}
@@ -533,6 +552,7 @@ class GradeLevelsController < ApplicationController
 
     students = @classroom.students.order(:name).to_a
     enrollments_by_student = Enrollment.where(classroom: @classroom).index_by(&:student_id)
+    students.reject! { |student| enrollments_by_student[student.id]&.activities_removed_at.present? }
     @replaced_students = []
 
     if @activity.adapted?

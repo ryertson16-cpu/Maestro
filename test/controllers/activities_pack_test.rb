@@ -55,6 +55,79 @@ class ActivitiesPackTest < ActionDispatch::IntegrationTest
     assert_match(/Peso 1,0/, response.body)
   end
 
+  test "warns when the selected classroom has inactive students" do
+    student = @professor.students.create!(name: "Carlos Inativo")
+    Enrollment.create!(
+      professor: @professor,
+      student: student,
+      classroom: @classroom,
+      enrolled_on: Date.current,
+      status: "finished"
+    )
+
+    get grade_levels_path(classroom_id: @classroom.id)
+
+    assert_response :success
+    assert_match(/1\s+aluno inativo\s+nesta turma/, response.body)
+    assert_match(/Carlos Inativo/, response.body)
+    assert_match(/Averigue se a matrícula ainda deve continuar aqui/, response.body)
+    assert_match(/está inativo nesta turma e não está ativo em outra/, response.body)
+    assert_select "button", text: "Excluir desta lista"
+
+    here = student.enrollments.find_by!(classroom: @classroom)
+    patch dismiss_from_activities_enrollment_path(here)
+
+    assert_redirected_to grade_levels_path(classroom_id: @classroom.id)
+    assert here.reload.activities_removed_at.present?
+    follow_redirect!
+    assert_match(/saiu da lista de atividades/, response.body)
+    assert_no_match(/Excluir desta lista/, response.body)
+    assert_no_match(/não está ativo em outra/, response.body)
+  end
+
+  test "offers to move an inactive student who is active in another classroom" do
+    student = @professor.students.create!(name: "Carlos Inativo")
+    Enrollment.create!(
+      professor: @professor,
+      student: student,
+      classroom: @classroom,
+      enrolled_on: Date.current,
+      status: "finished"
+    )
+    other = @professor.classrooms.create!(
+      name: "2ª H",
+      school_year: 2026,
+      grade_level: @classroom.grade_level,
+      active: true
+    )
+    Enrollment.create!(
+      professor: @professor,
+      student: student,
+      classroom: other,
+      enrolled_on: Date.current,
+      status: "active"
+    )
+
+    get grade_levels_path(classroom_id: @classroom.id, activity_id: @activity.id)
+
+    assert_response :success
+    assert_match(/está inativo nesta turma e ativo em/, response.body)
+    assert_select "a[href=?]", grade_levels_path(classroom_id: other.id), text: "Levar para 2ª H"
+    assert_select "button", text: "Trazer para esta turma"
+    assert_match(/Ativo em 2ª H/, response.body)
+
+    here = student.enrollments.find_by!(classroom: @classroom)
+    there = student.enrollments.find_by!(classroom: other)
+    patch reclaim_enrollment_path(here)
+
+    assert_redirected_to grade_levels_path(classroom_id: @classroom.id)
+    assert_equal "active", here.reload.status
+    assert_equal "finished", there.reload.status
+    follow_redirect!
+    assert_match(/voltou para 2ª F/, response.body)
+    assert_no_match(/Carlos Inativo está inativo nesta turma e ativo em/, response.body)
+  end
+
   test "exports an activity pack as json" do
     get export_activity_path(@activity, format: :json)
 

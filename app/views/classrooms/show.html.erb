@@ -318,6 +318,7 @@
             <tr>
               <td>
                 <strong><%= student.name %></strong>
+                <%= enrollment_caderno_tag(enrollment) %>
                 <% if student.series.present? %>
                   <small class="table-secondary-text"><%= student.series %></small>
                 <% end %>

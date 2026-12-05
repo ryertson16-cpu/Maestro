@@ -128,6 +128,62 @@
 <% end %>
 
 <% if @classroom.present? %>
+  <% if @inactive_enrollments.any? %>
+    <section class="activity-inactive-alert" role="status">
+      <p>
+        <strong>
+          <%= @inactive_enrollments.size %>
+          <%= @inactive_enrollments.size == 1 ? "aluno inativo" : "alunos inativos" %>
+          nesta turma.
+        </strong>
+        Averigue se a matrícula ainda deve continuar aqui.
+      </p>
+      <ul class="activity-inactive-list">
+        <% @inactive_enrollments.first(8).each do |enrollment| %>
+          <% rooms = Array(@active_elsewhere[enrollment.student_id]) %>
+          <li>
+            <strong><%= enrollment.student.name %></strong>
+            <% if rooms.any? %>
+              está inativo nesta turma e ativo em <%= rooms.map(&:name).to_sentence %>.
+              <span class="activity-inactive-actions">
+                <% rooms.each do |room| %>
+                  <%= link_to "Levar para #{room.name}",
+                              grade_levels_path(classroom_id: room.id),
+                              class: "button button-secondary button-small" %>
+                <% end %>
+                <%= button_to "Trazer para esta turma",
+                              reclaim_enrollment_path(enrollment),
+                              method: :patch,
+                              class: "button button-primary button-small",
+                              form: { data: { turbo: false } },
+                              data: {
+                                confirm_message: "Trazer #{enrollment.student.name} para #{@classroom.name}? A matrícula em #{rooms.map(&:name).to_sentence} fica inativa. Notas e frequência já lançadas continuam em cada turma."
+                              } %>
+              </span>
+            <% else %>
+              está inativo nesta turma e não está ativo em outra.
+              <span class="activity-inactive-actions">
+                <%= button_to "Excluir desta lista",
+                              dismiss_from_activities_enrollment_path(enrollment),
+                              method: :patch,
+                              class: "button button-danger button-small",
+                              form: { data: { turbo: false } },
+                              data: {
+                                confirm_tone: "danger",
+                                confirm_message: "Excluir #{enrollment.student.name} da lista de atividades de #{@classroom.name}? A ficha e o que já foi lançado continuam guardados. O aluno só deixa de aparecer neste lançamento."
+                              } %>
+              </span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <% if @inactive_enrollments.size > 8 %>
+        <p class="diary-help">E mais <%= @inactive_enrollments.size - 8 %>.</p>
+      <% end %>
+      <%= link_to "Abrir a lista da turma", classroom_path(@classroom), class: "button button-secondary button-small" %>
+    </section>
+  <% end %>
+
   <details class="form-card lesson-pack-receiver">
     <summary><h2>Receber atividades de outro caderno</h2></summary>
     <p class="diary-help">
@@ -532,6 +588,10 @@
                 <td>
                   <%= link_to student.name, student_path(student) %>
                   <%= enrollment_caderno_tag(row[:enrollment]) %>
+                  <% rooms = Array(@active_elsewhere&.[](student.id)) %>
+                  <% if rooms.any? %>
+                    <span class="diary-help">Ativo em <%= rooms.map(&:name).to_sentence %>.</span>
+                  <% end %>
                 </td>
                 <td>
                   <button type="button"

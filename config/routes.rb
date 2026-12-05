@@ -219,6 +219,8 @@ Rails.application.routes.draw do
             only: %i[index new create show destroy] do
     member do
       patch :move
+      patch :reclaim
+      patch :dismiss_from_activities
       patch :remove_from_classroom
     end
 

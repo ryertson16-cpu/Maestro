@@ -773,6 +773,31 @@ body.has-app-nav .year-legend {
   padding-top: 4px;
 }
 
+.activity-inactive-alert {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--status-warn-bg, #fffbeb);
+  border: 1px solid var(--status-warn-text, #b45309);
+  color: var(--text-primary, #0f172a);
+}
+
+.activity-inactive-alert p,
+.activity-inactive-list {
+  margin: 0 0 8px;
+}
+
+.activity-inactive-list {
+  padding-left: 18px;
+}
+
+.activity-inactive-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .activity-stale-alert {
   display: block;
   margin: 0 0 12px;
