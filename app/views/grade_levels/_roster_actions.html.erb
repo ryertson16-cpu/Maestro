@@ -1,0 +1,39 @@
+<span class="activity-inactive-actions">
+  <% rooms.each do |room| %>
+    <%= link_to "Levar para #{room.name}",
+                grade_levels_path(classroom_id: room.id),
+                class: "button button-secondary button-small" %>
+  <% end %>
+  <% if rooms.any? && !enrollment.active_in_classroom? %>
+    <%= button_to "Trazer para esta turma",
+                  reclaim_enrollment_path(enrollment),
+                  method: :patch,
+                  class: "button button-primary button-small",
+                  form: { data: { turbo: false } },
+                  data: {
+                    confirm_message: "Trazer #{enrollment.student.name} para #{classroom.name}? A matrícula em #{rooms.map(&:name).to_sentence} fica inativa. Notas e frequência já lançadas continuam em cada turma."
+                  } %>
+  <% end %>
+  <%= button_to "Excluir desta lista",
+                dismiss_from_activities_enrollment_path(enrollment),
+                method: :patch,
+                class: "button button-danger button-small",
+                form: { data: { turbo: false } },
+                data: {
+                  confirm_tone: "danger",
+                  confirm_message: if rooms.any?
+                    "Excluir #{enrollment.student.name} da lista de #{classroom.name}? Notas, frequência e os demais registros desta turma são apagados. Ele continua em #{rooms.map(&:name).to_sentence}. Não dá para desfazer."
+                  else
+                    "Excluir #{enrollment.student.name} do Maestro? Esta é a única turma, então o cadastro e todos os registros são apagados. Não dá para desfazer."
+                  end
+                } %>
+  <%= button_to "Excluir de todas as listas",
+                dismiss_from_all_activities_enrollment_path(enrollment),
+                method: :patch,
+                class: "button button-danger button-small",
+                form: { data: { turbo: false } },
+                data: {
+                  confirm_tone: "danger",
+                  confirm_message: "Excluir #{enrollment.student.name} do Maestro? Todos os registros dele, em todas as turmas, são apagados. Não dá para desfazer."
+                } %>
+</span>

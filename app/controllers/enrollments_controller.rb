@@ -390,31 +390,34 @@ class EnrollmentsController < ApplicationController
   end
 
   def dismiss_from_activities
-    enrollment = current_professor.enrollments
-                                  .where(status: %w[finished cancelled])
-                                  .where(activities_removed_at: nil)
-                                  .find(params[:id])
+    enrollment = current_professor.enrollments.find(params[:id])
     classroom = enrollment.classroom
     student = enrollment.student
-    active_elsewhere = current_professor.enrollments
-                                        .where(student: student, status: "active")
-                                        .where.not(classroom_id: classroom.id)
-                                        .exists?
+    name = student.name
+    only_here = student.enrollments.where.not(classroom_id: classroom.id).none?
 
-    if active_elsewhere
-      redirect_to grade_levels_path(classroom_id: classroom.id),
-                  alert: "#{student.name} está ativo em outra turma. Leve ou traga o aluno antes de excluir desta lista."
-      return
+    student.destroy_classroom_history!(classroom)
+    notice = if only_here
+      "#{name} foi excluído do Maestro, com os registros desta turma."
+    else
+      "#{name} saiu de #{classroom.name}. Os registros desta turma foram excluídos. O aluno continua nas outras turmas."
     end
-
-    enrollment.update!(activities_removed_at: Time.current)
-    redirect_to grade_levels_path(classroom_id: classroom.id),
-                notice: "#{student.name} saiu da lista de atividades de #{classroom.name}. A ficha e o que já foi lançado continuam guardados."
+    redirect_to grade_levels_path(classroom_id: classroom.id), notice: notice
   rescue ActiveRecord::RecordNotFound
     redirect_to grade_levels_path, alert: "Matrícula não encontrada."
-  rescue ActiveRecord::RecordInvalid => error
-    redirect_to grade_levels_path(classroom_id: enrollment&.classroom_id),
-                alert: error.record.errors.full_messages.to_sentence
+  end
+
+  def dismiss_from_all_activities
+    enrollment = current_professor.enrollments.find(params[:id])
+    classroom = enrollment.classroom
+    student = enrollment.student
+    name = student.name
+
+    student.destroy_with_history!
+    redirect_to grade_levels_path(classroom_id: classroom.id),
+                notice: "#{name} foi excluído do Maestro, com todos os registros."
+  rescue ActiveRecord::RecordNotFound
+    redirect_to grade_levels_path, alert: "Matrícula não encontrada."
   end
 
   def remove_from_classroom

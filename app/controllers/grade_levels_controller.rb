@@ -11,7 +11,7 @@ class GradeLevelsController < ApplicationController
 
     load_classroom_card_stats
     @classroom = find_classroom
-    @inactive_enrollments = inactive_enrollments_for(@classroom)
+    load_activity_roster(@classroom)
     @bimester_filter = selected_bimester_filter
     @activity_kind = params[:kind].to_s == "adapted" ? "adapted" : "regular"
     @prazo = params[:prazo].to_s == "vencido" ? "vencido" : nil
@@ -517,22 +517,25 @@ class GradeLevelsController < ApplicationController
     activity
   end
 
-  def inactive_enrollments_for(classroom)
-    return [] if classroom.blank?
+  def load_activity_roster(classroom)
+    @roster_enrollments = []
+    @inactive_enrollments = []
+    @active_elsewhere = {}
+    return if classroom.blank?
 
-    rows = classroom.enrollments
-                    .joins(:student)
-                    .includes(:student)
-                    .where(status: %w[finished cancelled])
-                    .where(activities_removed_at: nil)
-                    .order("students.name")
-                    .to_a
+    @roster_enrollments = classroom.enrollments
+                                   .joins(:student)
+                                   .includes(:student)
+                                   .order("students.name")
+                                   .to_a
+    @inactive_enrollments = @roster_enrollments.select { |enrollment|
+      %w[finished cancelled].include?(enrollment.status) && enrollment.activities_removed_at.nil?
+    }
     @active_elsewhere = Enrollment.active_classrooms_by_student(
       professor: current_professor,
-      student_ids: rows.map(&:student_id),
+      student_ids: @roster_enrollments.map(&:student_id),
       except_classroom: classroom
     )
-    rows
   end
 
   def prepare_activity_center

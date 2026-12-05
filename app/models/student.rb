@@ -61,9 +61,40 @@ class Student < ApplicationRecord
       enrollment_ids = Enrollment.where(student_id: id).pluck(:id)
       AttendanceRecord.where(enrollment_id: enrollment_ids).delete_all
       Enrollment.where(student_id: id).delete_all
+      OfficialGrade.where(student_id: id).delete_all
+      OutreachContact.where(student_id: id).delete_all
 
       photo.purge if photo.attached?
+      conta_id = portal_account_id
       delete
+      apagar_conta_do_portal_se_sozinha!(conta_id)
+    end
+  end
+
+  def destroy_classroom_history!(classroom)
+    transaction do
+      enrollment = enrollments.find_by!(classroom: classroom)
+      activity_ids = Activity.joins(:lesson).where(lessons: { classroom_id: classroom.id }).select(:id)
+
+      ActivitySubmission.where(student_id: id, activity_id: activity_ids).delete_all
+      ActivityRecipient.where(student_id: id, activity_id: activity_ids).delete_all
+      ActivityExamAssignment.where(student_id: id, activity_id: activity_ids).delete_all
+      ActivityPendingCard.where(student_id: id, activity_id: activity_ids).delete_all
+      OfficialGrade.where(student_id: id, classroom_id: classroom.id).delete_all
+      RecoveryGrade.where(student_id: id, classroom_id: classroom.id).delete_all
+      CouncilNote.where(student_id: id, classroom_id: classroom.id).delete_all
+      EnemSimuladoSheet.where(student_id: id, classroom_id: classroom.id).find_each do |sheet|
+        sheet.card_pdf.purge if sheet.card_pdf.attached?
+        sheet.delete
+      end
+      AttendanceRecord.where(enrollment_id: enrollment.id).delete_all
+      enrollment.delete
+
+      if enrollments.reload.none?
+        destroy_with_history!
+      else
+        PortalAccounts::Acesso.liberar_conta_se_turma_ativa!(self)
+      end
     end
   end
 
@@ -71,6 +102,14 @@ class Student < ApplicationRecord
 
   def vincular_conta_do_portal
     PortalAccounts::Vincular.call(self)
+  end
+
+  def apagar_conta_do_portal_se_sozinha!(conta_id)
+    return if conta_id.blank?
+    return if Student.where(portal_account_id: conta_id).exists?
+
+    GuardianInvitation.where(portal_account_id: conta_id).delete_all
+    PortalAccount.find_by(id: conta_id)&.destroy
   end
 
   def course_belongs_to_professor

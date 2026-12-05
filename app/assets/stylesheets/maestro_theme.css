@@ -797,6 +797,17 @@ body.has-app-nav .year-legend {
   gap: 8px;
   margin-top: 8px;
 }
+.activity-roster {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-card, #e2e8f0);
+  border-radius: 10px;
+  background: var(--bg-card, #fff);
+}
+.activity-roster h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
 
 .activity-stale-alert {
   display: block;
