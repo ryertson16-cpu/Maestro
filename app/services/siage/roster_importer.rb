@@ -80,7 +80,7 @@ module Siage
       end
 
       existing = @professor.school_courses.find { |course|
-        Lessons::NameMatcher.normalize(course.name) == Lessons::NameMatcher.normalize(name)
+        Schools::DeduplicateCourses.same?(course.name, name)
       }
       return existing if existing
 

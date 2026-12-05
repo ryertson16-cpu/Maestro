@@ -34,4 +34,35 @@ class Schools::DeduplicateCoursesTest < ActiveSupport::TestCase
     assert @siage.courses.exists?(name: "Programação")
     assert_not SchoolCourse.exists?(@manual.id)
   end
+
+  test "junta tecnico em com o nome curto do siage e preserva o aluno" do
+    longo = @professor.school_courses.create!(name: "Técnico em Agroecologia", active: true)
+    curto = @professor.school_courses.create!(name: "AGROECOLOGIA", active: true)
+    outro = @professor.school_courses.create!(name: "Ensino Médio", active: true)
+    serie = @professor.grade_levels.first
+    sala = @professor.classrooms.create!(
+      name: "3ª A",
+      school_year: 2026,
+      grade_level: serie,
+      school_course: longo,
+      active: true
+    )
+    aluno = @professor.students.create!(name: "Maria Gabriela da Silva Cunha")
+    matricula = Enrollment.create!(
+      professor: @professor,
+      student: aluno,
+      classroom: sala,
+      enrolled_on: Date.new(2026, 2, 10),
+      status: "active"
+    )
+
+    Schools::DeduplicateCourses.call(@professor)
+
+    assert_equal curto.id, sala.reload.school_course_id
+    assert_equal matricula.id, Enrollment.find(matricula.id).id
+    assert_equal sala.id, matricula.reload.classroom_id
+    assert_equal aluno.id, @professor.students.find_by!(name: "Maria Gabriela da Silva Cunha").id
+    assert SchoolCourse.exists?(outro.id)
+    assert_not SchoolCourse.exists?(longo.id)
+  end
 end

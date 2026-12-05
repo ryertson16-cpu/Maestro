@@ -126,7 +126,7 @@ module Siage
         next unless name_ok
         next true if wanted_course.blank? || room.school_course.blank?
 
-        Lessons::NameMatcher.normalize(room.school_course.name) == wanted_course
+        Schools::DeduplicateCourses.same?(room.school_course.name, school_course_name)
       }&.id
     end
 
@@ -140,7 +140,7 @@ module Siage
       return if name.blank?
 
       @professor.school_courses.find { |course|
-        Lessons::NameMatcher.normalize(course.name) == Lessons::NameMatcher.normalize(name)
+        Schools::DeduplicateCourses.same?(course.name, name)
       }&.id
     end
 

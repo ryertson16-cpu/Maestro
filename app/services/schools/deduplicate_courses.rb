@@ -4,6 +4,16 @@ module Schools
       new(professor).call
     end
 
+    def self.key(name)
+      normalized = Lessons::NameMatcher.normalize(name)
+      stripped = normalized.sub(/\A(curso\s+)?tecnico\s+(em\s+)?/, "")
+      stripped.presence || normalized
+    end
+
+    def self.same?(left, right)
+      key(left) == key(right) && key(left).present?
+    end
+
     def initialize(professor)
       @professor = professor
     end
@@ -11,7 +21,7 @@ module Schools
     def call
       merged = 0
       groups = @professor.school_courses.includes(:course_disciplines).group_by do |course|
-        Lessons::NameMatcher.normalize(course.name)
+        self.class.key(course.name)
       end
 
       groups.each_value do |courses|
@@ -30,7 +40,9 @@ module Schools
     private
 
     def rank(course)
+      siage_name = Lessons::NameMatcher.normalize(course.name) == self.class.key(course.name) ? 1 : 0
       [
+        siage_name,
         Classroom.where(school_course_id: course.id).count,
         course.course_disciplines.size,
         -course.id

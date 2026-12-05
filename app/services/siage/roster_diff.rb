@@ -153,7 +153,7 @@ module Siage
         next unless name_ok
         next true if wanted_course.blank? || room.school_course.blank?
 
-        Lessons::NameMatcher.normalize(room.school_course.name) == wanted_course
+        Schools::DeduplicateCourses.same?(room.school_course.name, school_course_name)
       } || rooms.find { |room|
         Lessons::NameMatcher.classroom_in_text?(name, room.name) ||
           Lessons::NameMatcher.normalize(room.name) == Lessons::NameMatcher.normalize(name)
