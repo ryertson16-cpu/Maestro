@@ -83,4 +83,47 @@ class SiageLedgersControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Buscas de notas"
     assert_match(%r{\d{2}/\d{2}/\d{4} · 3ª O · 1º · 38 alunos}, response.body)
   end
+
+  test "reenviar devolve so a falha da turma pedida para a fila" do
+    lesson = @professor.lessons.create!(
+      classroom: @classroom,
+      lesson_date: Date.current,
+      theme: "Célula"
+    )
+    outra_turma = @professor.classrooms.create!(
+      name: "3ª P",
+      school_year: 2026,
+      grade_level: @classroom.grade_level,
+      active: true
+    )
+    outra = @professor.lessons.create!(
+      classroom: outra_turma,
+      lesson_date: Date.current,
+      theme: "Outra"
+    )
+    desta = SiageShipment.record!(
+      professor: @professor,
+      classroom: @classroom,
+      lesson: lesson,
+      kind: "lesson",
+      status: "failed"
+    )
+    desta.update!(failure_code: "session_expired", failure_detail: "Sessão expirada")
+    de_fora = SiageShipment.record!(
+      professor: @professor,
+      classroom: outra_turma,
+      lesson: outra,
+      kind: "lesson",
+      status: "failed"
+    )
+    de_fora.update!(failure_code: "timeout", failure_detail: "Tempo esgotado")
+
+    post retry_siage_ledger_path, params: { classroom_id: @classroom.id, failure_code: "session_expired" }
+
+    assert_redirected_to siage_ledger_path(classroom_id: @classroom.id)
+    assert_equal "pending", desta.reload.status
+    assert_nil desta.failure_code
+    assert_equal "failed", de_fora.reload.status
+    assert_equal "timeout", de_fora.failure_code
+  end
 end

@@ -115,7 +115,7 @@ class Siage::ExtensionResultsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "launched", SiageShipment.where(kind: "grades").newest.first.status
   end
 
-  test "marks the lesson as failed" do
+  test "marks the lesson as failed and keeps the reason" do
     SiageShipment.record!(
       professor: @professor,
       classroom: @classroom,
@@ -126,12 +126,19 @@ class Siage::ExtensionResultsControllerTest < ActionDispatch::IntegrationTest
     token = Siage::ExtensionToken.generate(@professor)
 
     post siage_extension_result_path,
-         params: { lesson_ids: [ @lesson.id ], status: "failed" },
+         params: {
+           lesson_ids: [ @lesson.id ],
+           status: "failed",
+           message: "Sessão expirada no SIAGE"
+         },
          as: :json,
          headers: { "X-Maestro-Token" => token }
 
     assert_response :success
-    assert_equal "failed", SiageShipment.where(lesson: @lesson).newest.first.status
+    shipment = SiageShipment.where(lesson: @lesson).newest.first
+    assert_equal "failed", shipment.status
+    assert_equal "session_expired", shipment.failure_code
+    assert_equal "Sessão expirada no SIAGE", shipment.failure_detail
   end
 
   test "ignores another professor lesson id" do

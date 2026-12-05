@@ -386,6 +386,10 @@ Rails.application.routes.draw do
       to: "siage_exports#ledger",
       as: :siage_ledger_export
 
+  post "/siage/livro/retry",
+       to: "siage_ledgers#retry",
+       as: :retry_siage_ledger
+
   patch "/siage/livro/:id/verify",
         to: "siage_ledgers#verify",
         as: :verify_siage_ledger

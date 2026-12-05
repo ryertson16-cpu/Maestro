@@ -29,7 +29,8 @@ module Siage
       updated = Siage::LedgerStatus.new(professor).apply(
         lesson_ids: params[:lesson_ids],
         status: status,
-        message: params[:message]
+        message: params[:message],
+        failure_code: params[:failure_code]
       )
 
       render json: { ok: true, updated: updated }
@@ -50,7 +51,8 @@ module Siage
         classroom: classroom,
         bimester: params[:bimester],
         status: status,
-        message: params[:message]
+        message: params[:message],
+        failure_code: params[:failure_code]
       )
 
       render json: { ok: true, updated: shipment.present? ? 1 : 0 }

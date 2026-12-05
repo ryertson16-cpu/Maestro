@@ -72,8 +72,41 @@
   <article class="summary-card summary-absent">
     <span class="summary-label">Falhas</span>
     <strong><%= @summary[:failed] %></strong>
-  </article>
-</section>
+    </article>
+  </section>
+
+  <% if @falhas.any? %>
+    <section class="data-card" aria-label="Falhas por motivo">
+      <div class="section-heading">
+        <div>
+          <span class="section-eyebrow">SIAGE</span>
+          <h2>Falhas por motivo</h2>
+          <p class="classroom-pending-help">
+            Reenviar devolve o envio para a fila. Abrir SIAGE manda a fila de novo.
+          </p>
+        </div>
+      </div>
+      <ul class="ledger-legend">
+        <% @falhas.each do |code, items| %>
+          <li><%= Siage::FailureCode.label(code) %> · <%= items.size %></li>
+        <% end %>
+      </ul>
+      <div class="ledger-row-actions">
+        <%= button_to (@classroom ? "Reenviar todas as falhas desta turma" : "Reenviar todas as falhas"),
+                      retry_siage_ledger_path,
+                      method: :post,
+                      params: { classroom_id: @classroom&.id }.compact,
+                      class: "button button-secondary button-small" %>
+        <% if @falhas["session_expired"] %>
+          <%= button_to "Reenviar tudo que falhou por sessão expirada",
+                        retry_siage_ledger_path,
+                        method: :post,
+                        params: { classroom_id: @classroom&.id, failure_code: "session_expired" }.compact,
+                        class: "button button-primary button-small" %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
 
 <section class="data-card">
   <div class="section-heading">
@@ -120,6 +153,9 @@
                 <span class="status-badge status-<%= row.status %>">
                   <%= row.shipment&.status_label || "Pendente" %>
                 </span>
+                <% if row.status == "failed" %>
+                  <small><%= Siage::FailureCode.label(row.shipment&.failure_code) %></small>
+                <% end %>
               </td>
               <td>
                 <div class="ledger-row-actions">
@@ -202,6 +238,9 @@
                 <span class="status-badge status-<%= row.status %>">
                   <%= row.shipment&.status_label || "Pendente" %>
                 </span>
+                <% if row.status == "failed" %>
+                  <small><%= Siage::FailureCode.label(row.shipment&.failure_code) %></small>
+                <% end %>
               </td>
               <td>
                 <div class="ledger-row-actions">

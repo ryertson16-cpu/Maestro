@@ -14,6 +14,22 @@ class SiageLedgersController < ApplicationController
     @buscas_de_notas = current_professor.grade_fetch_requests.newest.limit(8)
     @andamentos = current_professor.siage_roster_imports.newest.limit(6).map { |item| "Turmas · #{item.error_message.presence || item.status}" }
     @classrooms = current_professor.classrooms.order(:name)
+    @falhas = Siage::FailureCode.groups(@rows + @grade_rows)
+  end
+
+  def retry
+    classroom_id = params[:classroom_id].presence
+    count = Siage::RetryFailed.new(current_professor).call(
+      classroom_id: classroom_id,
+      failure_code: params[:failure_code]
+    )
+    notice = if count.positive?
+      "#{count} #{count == 1 ? "envio com falha voltou" : "envios com falha voltaram"} para a fila."
+    else
+      "Não havia falha para reenviar."
+    end
+
+    redirect_to siage_ledger_path(classroom_id: classroom_id), notice: notice
   end
 
   def grade_partial

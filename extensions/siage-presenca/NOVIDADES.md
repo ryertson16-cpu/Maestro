@@ -1,3 +1,7 @@
+# Novidades: versão 4.11.5 (04/12/2026)
+
+Quando uma aula ou um lançamento de notas falha, a extensão manda o motivo (sessão expirada, turma não encontrada, aluno ausente, data fora do período, campo travado ou tempo esgotado). O livro-razão agrupa por esse motivo e devolve o lote para a fila.
+
 # Novidades: versão 4.11.4 (03/12/2026)
 
 Na listagem de turmas, a busca de notas abre a linha da turma pedida (por exemplo 2ª F de Química) e segue para o Registro de Avaliações. A aba do SIAGE permanece em foco até a leitura terminar.

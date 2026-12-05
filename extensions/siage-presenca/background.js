@@ -166,18 +166,34 @@ async function reportarAndamento(msg) {
   return { ok: false };
 }
 
+function codigoDaFalha(texto) {
+  const t = String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (!t) return "unknown";
+  if (/sessao expir|faca login|login expir|nao autentic|unauthorized|sessao encerr/.test(t)) return "session_expired";
+  if (/timeout|tempo esgot|passou de \d|demorou demais/.test(t)) return "timeout";
+  if (/travad|bloquead|ja esta lancad/.test(t)) return "field_locked";
+  if (/turma nao|nao achei a turma|classe nao/.test(t)) return "class_not_found";
+  if (/aluno|nao casei|nao achei:/.test(t)) return "student_missing";
+  if (/fora do periodo|bimestre fech|data inval|periodo encerr/.test(t)) return "date_out_of_period";
+  return "unknown";
+}
+
 async function reportarLivro(msg) {
+  const falha = msg.status === "failed";
+  const codigo = falha ? (msg.failureCode || codigoDaFalha(msg.message)) : "";
   const corpo = JSON.stringify(msg.kind === "grades" ? {
     kind: "grades",
     classroom_id: msg.classroomId,
     bimester: msg.bimester,
     status: msg.status,
     message: msg.message || "",
+    failure_code: codigo,
     token: msg.token || ""
   } : {
     lesson_ids: msg.lessonIds || [],
     status: msg.status,
     message: msg.message || "",
+    failure_code: codigo,
     token: msg.token || ""
   });
   for (const origem of origensDoMaestro(msg.origin)) {
