@@ -14,26 +14,30 @@ html[data-theme="night"] {
   --color-input-bg: rgba(255, 255, 255, 0.04);
 }
 
-body {
-  overflow-x: clip;
-}
-
 .header-inner {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
+  overflow: visible;
+}
+
+.app-header,
+.main-nav,
+.nav-item,
+.nav-details {
+  overflow: visible;
 }
 
 .main-nav {
   flex: 1 1 auto;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
-.main-nav::-webkit-scrollbar {
-  display: none;
+.nav-panel.is-floating {
+  position: fixed;
+  display: grid !important;
+  z-index: 80;
 }
 
 .header-user {
