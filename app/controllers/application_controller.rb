@@ -12,6 +12,7 @@ class ApplicationController < ActionController::Base
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
+  before_action :require_second_factor
   before_action :load_login_pending_toasts
   before_action :tick_local_automations
   before_action :tick_due_reminders
@@ -23,6 +24,16 @@ class ApplicationController < ActionController::Base
                 :desk_new_professor_count
 
   private
+
+  def require_second_factor
+    return unless professor_signed_in?
+    return if session[:segundo_fator_ok]
+    return if Rails.env.test? && session[:exigir_segundo_fator].blank?
+    return if controller_path == "professors/second_factors"
+    return if devise_controller?
+
+    redirect_to professor_second_factor_path
+  end
 
   def tick_local_automations
     return unless professor_signed_in?
@@ -96,6 +107,7 @@ class ApplicationController < ActionController::Base
     return if controller_path == "billing/accounts"
     return if controller_path == "marketing"
     return if controller_path == "platform/desk"
+    return if controller_path == "professors/second_factors"
     return if current_professor.maestro_full_access?
 
     redirect_to assinatura_path,

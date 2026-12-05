@@ -1,0 +1,37 @@
+<% content_for :title, "Meus dados | Maestro" %>
+
+<div class="page-header">
+  <div>
+    <span class="section-eyebrow">Conta</span>
+    <h1>Meus dados</h1>
+    <p>O que esta conta viu ou exportou. O CPF aparece mascarado. A senha do SIAGE fica criptografada e não entra neste arquivo.</p>
+  </div>
+  <div class="page-actions">
+    <%= link_to "Exportar", exportar_meus_dados_path, class: "button button-primary" %>
+    <%= link_to "Voltar às configurações", settings_path, class: "button button-secondary" %>
+  </div>
+</div>
+
+<section class="courses-section">
+  <% if @events.any? %>
+    <div class="discipline-catalog-list">
+      <% @events.each do |event| %>
+        <article class="discipline-catalog-item">
+          <div>
+            <h3><%= AccessLog.label(event.action) %></h3>
+            <% nome = event.details.to_h["nome"] %>
+            <% if nome.present? %>
+              <p><%= nome %></p>
+            <% end %>
+            <p class="section-eyebrow"><%= l(event.created_at) %></p>
+          </div>
+        </article>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="empty-state">
+      <strong>Nenhum acesso registrado ainda.</strong>
+      <p>Entrar na conta, abrir uma ficha ou exportar um relatório aparece aqui.</p>
+    </div>
+  <% end %>
+</section>

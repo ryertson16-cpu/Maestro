@@ -65,6 +65,12 @@ class StudentsController < ApplicationController
 
   def show
     load_student_report_data
+    AccessLog.record!(
+      professor: current_professor,
+      action: "viu_aluno",
+      subject: @student,
+      details: { "nome" => @student.name }
+    )
   end
 
   def report
@@ -81,6 +87,13 @@ class StudentsController < ApplicationController
       council_note: @council_note,
       current_bimester: @current_bimester
     ).render
+
+    AccessLog.record!(
+      professor: current_professor,
+      action: "exportou_aluno",
+      subject: @student,
+      details: { "nome" => @student.name }
+    )
 
     send_data pdf,
               filename: "relatorio-#{normalized_filename(@student.name)}.pdf",

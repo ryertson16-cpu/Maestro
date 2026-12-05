@@ -1,0 +1,35 @@
+<section class="auth-card">
+  <h1>Confirme a entrada</h1>
+  <p class="auth-lead">Enviamos um código de 6 dígitos para <%= current_professor.email %>.</p>
+
+  <% if flash[:alert].present? %>
+    <p class="auth-alert" role="alert"><%= flash[:alert] %></p>
+  <% end %>
+  <% if flash[:notice].present? %>
+    <p class="auth-lead"><%= flash[:notice] %></p>
+  <% end %>
+
+  <%= form_with url: professor_second_factor_path, method: :post, class: "auth-form" do %>
+    <div class="auth-field">
+      <label class="visually-hidden" for="codigo">Código</label>
+      <div class="auth-input">
+        <input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" required placeholder="Código de 6 dígitos" maxlength="6">
+      </div>
+    </div>
+
+    <% if precisa_aceite? %>
+      <label class="checkbox-field">
+        <input type="checkbox" name="aceito" value="1" required>
+        <span>Li que o Maestro guarda os dados do caderno para a escola e que posso ver e exportar os meus acessos em Meus dados.</span>
+      </label>
+    <% end %>
+
+    <button class="button button-primary" type="submit">Entrar</button>
+  <% end %>
+
+  <%= button_to "Enviar outro código",
+                resend_professor_second_factor_path,
+                method: :post,
+                class: "button button-secondary",
+                form: { data: { skip_confirm: true } } %>
+</section>

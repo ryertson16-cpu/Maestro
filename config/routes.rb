@@ -63,6 +63,13 @@ Rails.application.routes.draw do
                omniauth_callbacks: "professors/omniauth_callbacks"
              }
 
+  get "/professors/segundo-fator", to: "professors/second_factors#new", as: :professor_second_factor
+  post "/professors/segundo-fator", to: "professors/second_factors#create"
+  post "/professors/segundo-fator/reenviar", to: "professors/second_factors#resend", as: :resend_professor_second_factor
+
+  get "/meus-dados", to: "access_logs#index", as: :meus_dados
+  get "/meus-dados/exportar", to: "access_logs#export", as: :exportar_meus_dados
+
   post "/professors/oauth/indisponivel",
        to: "professors/oauth_setup#create",
        as: :oauth_unconfigured
