@@ -1,6 +1,7 @@
 module Professors
   class SecondFactorsController < ApplicationController
     before_action :authenticate_professor!
+    before_action :liberar_conta_existente
     helper_method :precisa_aceite?
 
     def new
@@ -41,6 +42,14 @@ module Professors
 
     def precisa_aceite?
       current_professor.terms_accepted_at.blank?
+    end
+
+    def liberar_conta_existente
+      return if current_professor.two_factor_required?
+
+      session.delete(:segundo_fator_pendente)
+      session[:segundo_fator_ok] = true
+      redirect_to root_path
     end
   end
 end

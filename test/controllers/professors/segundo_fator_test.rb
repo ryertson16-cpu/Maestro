@@ -38,12 +38,15 @@ class Professors::SegundoFatorTest < ActionDispatch::IntegrationTest
     assert @professor.reload.terms_accepted_at.present?
   end
 
-  test "quem ja estava na conta nao fica parado no codigo" do
-    sign_in @professor
+  test "conta que ja existe entra sem codigo" do
+    @professor.update_column(:two_factor_required, false)
 
-    get root_path
+    post professor_session_path, params: {
+      professor: { email: @professor.email, password: "password123" }
+    }
 
-    assert_no_match(%r{/professors/segundo-fator}, response.location.to_s)
+    assert_redirected_to root_path
+    assert_empty ActionMailer::Base.deliveries
   end
 
   test "codigo errado nao entra" do

@@ -55,6 +55,7 @@ class Professor < ApplicationRecord
   has_many :desk_messages, dependent: :nullify
 
   after_create :start_maestro_subscription!
+  after_create :marcar_segundo_fator_obrigatorio
 
   SEXES = %w[male female].freeze
 
@@ -150,6 +151,10 @@ class Professor < ApplicationRecord
   end
 
   private
+
+  def marcar_segundo_fator_obrigatorio
+    update_column(:two_factor_required, true)
+  end
 
   def start_maestro_subscription!
     return if subscription.present?
