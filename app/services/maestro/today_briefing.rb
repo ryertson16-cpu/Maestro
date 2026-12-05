@@ -42,6 +42,10 @@ module Maestro
       Siage.period_for_date(@date)
     end
 
+    def period_finish
+      Siage.window_for_bimester(closing_bimester)&.second
+    end
+
     def calendar_day
       @calendar_day ||= @professor.school_calendar_days.find_by(day: @date)
     end
@@ -129,6 +133,17 @@ module Maestro
 
     def monitoring_alert_count
       @monitoring_alert_count ||= Monitoring::AlertReport.new(professor: @professor).total_alert_count.to_i
+    end
+
+    def closing_window?
+      finish = period_finish
+      return false if finish.blank?
+
+      @date >= (finish - 19) && @date <= finish
+    end
+
+    def closing_bimester
+      Siage.bimester_for_date(@date)
     end
 
     def overdue_projects_count

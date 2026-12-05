@@ -1,31 +1,34 @@
-<% content_for :title, "Fechamento bimestral | Maestro" %>
+<% content_for :title, "Fechar bimestre | Maestro" %>
 
 <div class="page-header page-header-with-action">
   <div>
-    <h1>Fechamento bimestral</h1>
-    <p>Confira notas, frequência, SIAGE e atividades antes de encerrar o bimestre.</p>
+    <h1>Fechar bimestre</h1>
+    <p>
+      <%= @classroom.name %> · <%= @bimester %>º bimestre.
+      As cinco conferências ficam nesta tela. O botão de cada linha abre o lugar para resolver.
+    </p>
   </div>
 </div>
 
 <section class="attendance-filter">
   <%= form_with url: bimester_closing_path, method: :get, local: true do %>
-    <%= hidden_field_tag :classroom_id, @classroom.id %>
+    <div>
+      <%= label_tag :classroom_id, "Turma" %>
+      <%= select_tag :classroom_id,
+                     options_from_collection_for_select(@classrooms, :id, :name, @classroom.id) %>
+    </div>
     <div>
       <%= label_tag :bimester, "Bimestre" %>
-      <%= select_tag :bimester, options_for_select((1..4).map { |n| ["#{n}º", n] }, @bimester) %>
+      <%= select_tag :bimester, options_for_select((1..4).map { |number| [ "#{number}º", number ] }, @bimester) %>
     </div>
-    <%= submit_tag "Abrir checklist", class: "button button-secondary" %>
+    <%= submit_tag "Abrir", class: "button button-secondary" %>
   <% end %>
 </section>
 
 <section class="attendance-summary">
   <article class="summary-card">
-    <span class="summary-label">Pendências graves</span>
-    <strong><%= @report.summary[:danger] %></strong>
-  </article>
-  <article class="summary-card">
-    <span class="summary-label">Atenções</span>
-    <strong><%= @report.summary[:warning] %></strong>
+    <span class="summary-label">Pendências</span>
+    <strong><%= @report.lines.sum(&:count) %></strong>
   </article>
   <article class="summary-card">
     <span class="summary-label">Situação</span>
@@ -34,45 +37,46 @@
 </section>
 
 <section class="data-card">
-  <% if @report.items.any? %>
-    <div class="table-wrapper">
-      <table>
-        <thead>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Conferência</th>
+          <th>Quantidade</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @report.lines.each do |line| %>
           <tr>
-            <th>Tipo</th>
-            <th>Aluno / item</th>
-            <th>Detalhe</th>
-            <th></th>
+            <td>
+              <strong><%= line.label %></strong>
+              <div><%= line.detail %></div>
+            </td>
+            <td><%= line.count %></td>
+            <td>
+              <% if line.count.positive? %>
+                <%= link_to "Resolver", line.path, class: "button button-secondary button-small" %>
+              <% else %>
+                <span class="status-badge status-verified">Em dia</span>
+              <% end %>
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          <% @report.items.each do |item| %>
-            <tr>
-              <td>
-                <span class="status-badge status-<%= item.severity %>">
-                  <%= item.severity == :danger ? "Grave" : "Atenção" %>
-                </span>
-              </td>
-              <td><%= item.label %></td>
-              <td><%= item.detail %></td>
-              <td><%= link_to "Abrir", item.path, class: "button button-secondary button-small" %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-  <% else %>
-    <p>Nenhuma pendência. Você pode fechar o bimestre.</p>
-  <% end %>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
 
-  <% unless @report.summary[:closed] %>
+  <% if @report.summary[:closed] %>
+    <p>Este bimestre já está fechado. A média final aparece no portal do aluno.</p>
+  <% else %>
     <%= form_with url: bimester_closing_path, method: :post, local: true, class: "form-actions" do %>
       <%= hidden_field_tag :classroom_id, @classroom.id %>
       <%= hidden_field_tag :bimester, @bimester %>
       <% if @report.blocking? %>
         <label class="auth-remember">
           <%= check_box_tag :force, "1" %>
-          <span>Fechar mesmo com pendências graves</span>
+          <span>Fechar mesmo com pendências</span>
         </label>
       <% end %>
       <%= submit_tag "Fechar bimestre",

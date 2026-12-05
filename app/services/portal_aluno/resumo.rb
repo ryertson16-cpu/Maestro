@@ -157,6 +157,7 @@ module PortalAluno
             recovery: recuperacao
           )
           minimo = matricula.classroom.bimester_settings.find { |item| item.bimester == numero }&.minimum_score || 6
+          fechado = matricula.classroom.bimester_settings.any? { |item| item.bimester == numero && item.closed? }
           final = calculo.final_score
           oficial = oficial_de(matricula, numero)
           exibida = Grades::MediaBimestral.exibida(oficial: oficial, caderno: final)
@@ -170,6 +171,7 @@ module PortalAluno
             oficial: oficial,
             minimo: minimo.to_d,
             abaixo: NumericScore.recorded?(exibida) && exibida < minimo.to_d,
+            fechado: fechado,
             faltam: faltam_pontos(exibida, minimo),
             componentes: componentes_da_media(matricula, atividades)
           }
@@ -182,6 +184,7 @@ module PortalAluno
           media_parcial: anual[:media],
           resultado: anual[:resultado],
           nota_recuperacao: anual[:nota_recuperacao],
+          ano_fechado: bimestres.all? { |item| item[:fechado] },
           situacao: bimestres.any? { |item| item[:abaixo] } ? "abaixo da média" : "em andamento"
         }
       end

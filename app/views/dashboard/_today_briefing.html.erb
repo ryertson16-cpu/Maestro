@@ -76,6 +76,13 @@
     <% end %>
   </div>
 
+  <% if @today.closing_window? %>
+    <p class="today-briefing-note">
+      <%= link_to "Fechar o #{@today.closing_bimester}º bimestre#{@current_classroom ? " de #{@current_classroom.name}" : ""}",
+                  bimester_closing_path({ classroom_id: @current_classroom&.id, bimester: @today.closing_bimester }.compact) %>
+    </p>
+  <% end %>
+
   <% if @today.classrooms_waiting_call.any? %>
     <div class="today-chip-block">
       <p>Chamada de hoje</p>

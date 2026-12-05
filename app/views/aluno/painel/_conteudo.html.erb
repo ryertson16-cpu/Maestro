@@ -92,7 +92,13 @@
     <% resumo[:notas].each do |item| %>
       <article class="portal-bloco">
         <h3><%= disciplina_portal(item[:matricula].classroom) %></h3>
-        <p class="portal-kicker"><%= item[:resultado] == :em_andamento ? "Média parcial do ano" : "Média anual" %></p>
+        <p class="portal-kicker"><%= if item[:ano_fechado]
+                                      "Média final"
+                                    elsif item[:resultado] == :em_andamento
+                                      "Média parcial do ano"
+                                    else
+                                      "Média anual"
+                                    end %></p>
         <% if item[:media_parcial] %>
           <p class="portal-numero"><%= nota_portal(item[:media_parcial]) %></p>
           <% if item[:resultado] == :aprovado %>
@@ -122,7 +128,7 @@
                      end %>
             <details class="portal-bimestre-notas">
               <summary>
-                <span class="portal-bimestre-nome"><%= bimestre[:numero] %>º bimestre</span>
+                <span class="portal-bimestre-nome"><%= bimestre[:numero] %>º bimestre<%= " · fechado" if bimestre[:fechado] %></span>
                 <span class="portal-nota-trilho">
                   <% if exibida.present? %>
                     <span class="portal-nota-barra portal-nota-<%= cor %>" style="width: <%= [ exibida.to_f / 10 * 100, 100 ].min %>%"></span>
