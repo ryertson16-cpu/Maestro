@@ -422,7 +422,9 @@ class StudentsController < ApplicationController
       student: @student,
       classroom: @current_classroom,
       enrollment: enrollment,
-      pending_count: @pending_activity_rows.size
+      pending_counts: (1..4).index_with { |numero|
+        @pending_activity_rows.count { |row| row[:bimester].to_i == numero }
+      }
     )
   end
 

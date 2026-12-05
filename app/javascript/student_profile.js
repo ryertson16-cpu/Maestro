@@ -239,6 +239,71 @@ function bindGradeChart() {
 function bootStudentProfile() {
   bindPhotoUpload()
   bindGradeChart()
+  bindStudentIndicators()
+}
+
+function bindStudentIndicators() {
+  const root = document.querySelector("[data-student-indicators]")
+  if (!root || root.dataset.ready === "true") return
+  root.dataset.ready = "true"
+
+  let periods
+  try {
+    periods = JSON.parse(root.dataset.periods || "[]")
+  } catch {
+    return
+  }
+
+  const buttons = root.querySelectorAll("[data-indicator-key]")
+  const streak = document.querySelector("[data-indicator-streak]")
+  const absenceCard = document.querySelector("[data-indicator-absence-card]")
+
+  function text(value, suffix = "") {
+    if (value === null || value === undefined || value === "") return "—"
+    const number = Number(value)
+    if (Number.isNaN(number)) return "—"
+    const shown = Number.isInteger(number) ? String(number) : number.toFixed(1)
+    return `${shown}${suffix}`
+  }
+
+  function show(key) {
+    const period = periods.find((item) => String(item.key) === String(key))
+    if (!period) return
+
+    buttons.forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.indicatorKey === String(key))
+    })
+
+    const frequency = document.querySelector("[data-indicator-label='frequency']")
+    const absence = document.querySelector("[data-indicator-label='absence']")
+    const average = document.querySelector("[data-indicator-label='average']")
+    const pending = document.querySelector("[data-indicator-label='pending']")
+    if (frequency) frequency.textContent = period.frequency_label
+    if (absence) absence.textContent = period.absence_label
+    if (average) average.textContent = period.average_label
+    if (pending) pending.textContent = period.pending_label
+
+    const percentage = document.querySelector("[data-indicator-value='percentage']")
+    const absences = document.querySelector("[data-indicator-value='absences']")
+    const media = document.querySelector("[data-indicator-value='media']")
+    const pendingValue = document.querySelector("[data-indicator-value='pending']")
+    if (percentage) percentage.textContent = text(period.percentage, "%")
+    if (absences) absences.textContent = text(period.absences)
+    if (media) media.textContent = text(period.media)
+    if (pendingValue) pendingValue.textContent = text(period.pending)
+
+    if (absenceCard) absenceCard.classList.toggle("summary-absent", Number(period.absences) > 0)
+    if (streak) {
+      const count = Number(period.streak) || 0
+      streak.hidden = count < 1
+      if (count === 1) streak.textContent = "Faltou o último dia letivo."
+      if (count > 1) streak.textContent = `Faltou os últimos ${count} dias letivos.`
+    }
+  }
+
+  buttons.forEach((button) => {
+    button.addEventListener("click", () => show(button.dataset.indicatorKey))
+  })
 }
 
 document.addEventListener("turbo:load", bootStudentProfile)

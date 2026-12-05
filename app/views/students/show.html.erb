@@ -260,56 +260,83 @@
   </section>
 <% end %>
 
-<section class="attendance-summary student-bimester-summary" aria-label="Bimestre atual">
+<% atual = @faixa.periodos.find { |periodo| periodo["key"] == @faixa.bimester.to_s } || @faixa.periodos.first %>
+<div class="student-indicator-switch" data-student-indicators data-periods="<%= @faixa.periodos.to_json %>">
+  <div class="monitoring-chip-row" role="tablist" aria-label="Período dos indicadores">
+    <% (1..4).each do |numero| %>
+      <button type="button"
+              class="monitoring-filter-chip<%= " is-active" if numero == @faixa.bimester %>"
+              data-indicator-key="<%= numero %>">
+        <%= numero %>º
+      </button>
+    <% end %>
+    <button type="button"
+            class="monitoring-filter-chip"
+            data-indicator-key="ano">
+      Ano
+    </button>
+  </div>
+</div>
+
+<section class="attendance-summary student-bimester-summary" aria-label="Indicadores do aluno">
   <article class="summary-card">
     <div class="summary-card-top">
-      <span class="summary-label">Frequência do <%= @faixa.bimester %>º bimestre</span>
+      <span class="summary-label" data-indicator-label="frequency"><%= atual["frequency_label"] %></span>
       <%= maestro_icon :chart, size: :sm %>
     </div>
-    <strong>
-      <%= @faixa.percentage.present? ? "#{@faixa.percentage}%" : "—" %>
+    <strong data-indicator-value="percentage">
+      <%= atual["percentage"].present? ? "#{atual["percentage"]}%" : "—" %>
     </strong>
   </article>
 
-  <article class="summary-card summary-absent">
+  <article class="summary-card<%= " summary-absent" if atual["absences"].to_i.positive? %>" data-indicator-absence-card>
     <div class="summary-card-top">
-      <span class="summary-label">Faltas no bimestre</span>
+      <span class="summary-label" data-indicator-label="absence"><%= atual["absence_label"] %></span>
       <%= maestro_icon :warning, size: :sm, html_class: "maestro-icon-danger" %>
     </div>
-    <strong><%= @faixa.absences %></strong>
+    <strong data-indicator-value="absences"><%= atual["absences"] %></strong>
   </article>
 
   <article class="summary-card">
     <div class="summary-card-top">
-      <span class="summary-label">Média do período</span>
+      <span class="summary-label" data-indicator-label="average"><%= atual["average_label"] %></span>
       <%= maestro_icon :check, size: :sm %>
     </div>
-    <strong>
-      <%= @faixa.media.present? ? number_with_precision(@faixa.media, precision: 1) : "—" %>
+    <strong data-indicator-value="media">
+      <%= atual["media"].present? ? number_with_precision(atual["media"], precision: 1) : "—" %>
     </strong>
   </article>
 
   <article class="summary-card">
     <div class="summary-card-top">
-      <span class="summary-label">Entregas em aberto</span>
+      <span class="summary-label" data-indicator-label="pending"><%= atual["pending_label"] %></span>
       <%= maestro_icon :calendar, size: :sm %>
     </div>
-    <strong><%= @faixa.pending_count %></strong>
+    <strong data-indicator-value="pending"><%= atual["pending"] %></strong>
   </article>
 </section>
 
-<% if @faixa.streak == 1 %>
-  <p class="student-streak-note">Faltou o último dia letivo.</p>
-<% elsif @faixa.streak.to_i > 1 %>
-  <p class="student-streak-note">Faltou os últimos <%= @faixa.streak %> dias letivos.</p>
-<% end %>
+<p class="student-streak-note" data-indicator-streak <%= "hidden" if atual["streak"].to_i.zero? %>>
+  <% if atual["streak"].to_i == 1 %>
+    Faltou o último dia letivo.
+  <% elsif atual["streak"].to_i > 1 %>
+    Faltou os últimos <%= atual["streak"] %> dias letivos.
+  <% end %>
+</p>
 
 <% if @faixa.resultado == :aprovado %>
-  <p class="student-year-note">Situação do ano: Aprovado.</p>
+  <p class="student-year-status">
+    <span class="status-badge status-aprovado">Aprovado</span>
+  </p>
 <% elsif @faixa.resultado == :recuperacao %>
-  <p class="student-year-note">Situação do ano: Recuperação. Precisa de <%= number_with_precision(@faixa.nota_recuperacao, precision: 1) %> na prova final.</p>
+  <p class="student-year-status">
+    <span class="status-badge status-recuperacao">Recuperação</span>
+    <span class="student-final-need">Precisa de <strong><%= number_with_precision(@faixa.nota_recuperacao, precision: 1) %></strong> na prova final</span>
+  </p>
 <% elsif @faixa.resultado == :reprovado %>
-  <p class="student-year-note">Situação do ano: Reprovado.</p>
+  <p class="student-year-status">
+    <span class="status-badge status-reprovado">Reprovado</span>
+  </p>
 <% end %>
 
 <% if has_grade_history %>

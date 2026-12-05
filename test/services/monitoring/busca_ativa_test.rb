@@ -67,6 +67,15 @@ class Monitoring::BuscaAtivaTest < ActiveSupport::TestCase
     assert_empty Monitoring::BuscaAtiva.call(@professor, on: @on)
   end
 
+  test "falta de dezembro nao entra na frequencia do primeiro bimestre" do
+    marcar(Date.new(2026, 12, 4), "absent")
+
+    presenca = Monitoring::BuscaAtiva.presenca(@professor, @enrollment, on: @on, bimester: 1)
+
+    assert_equal 0, presenca.absences
+    assert_nil presenca.percentage
+  end
+
   private
 
   def marcar(date, status)

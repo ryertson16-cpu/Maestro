@@ -11,8 +11,8 @@ module Monitoring
       new(professor, classroom:, on:).call
     end
 
-    def self.presenca(professor, enrollment, on: Date.current)
-      new(professor, classroom: enrollment&.classroom, on:).presenca_de(enrollment)
+    def self.presenca(professor, enrollment, on: Date.current, bimester: nil)
+      new(professor, classroom: enrollment&.classroom, on:).presenca_de(enrollment, bimester:)
     end
 
     def self.recados_para(portal_account)
@@ -71,11 +71,11 @@ module Monitoring
       end.sort_by { |entry| [ -entry.streak, entry.student.name ] }
     end
 
-    def presenca_de(enrollment)
+    def presenca_de(enrollment, bimester: nil)
       vazia = Presenca.new(percentage: nil, absences: 0, streak: 0)
       return vazia if enrollment.blank?
 
-      days = school_days
+      days = days_for(bimester || Siage.bimester_for_date(@on))
       return vazia if days.empty?
 
       list = AttendanceRecord.where(
@@ -100,12 +100,26 @@ module Monitoring
     private
 
     def school_days
-      window = Siage.window_for_bimester(Siage.bimester_for_date(@on))
-      range = if window
-        window[0]..[ window[1], @on ].min
-      else
-        @on.beginning_of_month..@on
-      end
+      days_for(Siage.bimester_for_date(@on))
+    end
+
+    def days_for(bimester)
+      atual = Siage.bimester_for_date(@on)
+      range = if bimester.to_s == "ano"
+                inicio = Siage.window_for_bimester(1)&.first || @on.beginning_of_year
+                fim = Siage.window_for_bimester(4)&.second || @on
+                inicio..[ fim, @on ].min
+              else
+                numero = bimester.to_i
+                numero = atual if numero < 1 || numero > 4
+                window = Siage.window_for_bimester(numero)
+                if window
+                  fim = numero == atual ? [ window[1], @on ].min : window[1]
+                  window[0]..fim
+                else
+                  @on.beginning_of_month..@on
+                end
+              end
       return [] if range.begin > range.end
 
       marks = @professor.school_calendar_days.where(day: range)

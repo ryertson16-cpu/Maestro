@@ -39,6 +39,7 @@ class StudentsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "Frequência do"
     assert_includes response.body, "Média do período"
+    assert_includes response.body, "data-indicator-key=\"ano\""
     assert_includes response.body, "Entra no portal com"
     assert_includes response.body, "andriele yasmin monteiro de souza"
     assert_not_includes response.body, "Excluir aluno"

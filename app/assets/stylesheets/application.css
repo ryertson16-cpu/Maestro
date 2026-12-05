@@ -2683,8 +2683,39 @@ button.button-link-danger:hover {
 }
 
 .student-streak-note,
-.student-year-note {
+.student-year-status {
   margin: -8px 0 20px;
+}
+
+.student-year-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.student-year-status .status-badge {
+  padding: 8px 14px;
+  font-size: 0.95rem;
+}
+
+.status-badge.status-reprovado {
+  display: inline-flex;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  background: var(--color-danger-light);
+  color: var(--color-danger);
+}
+
+.student-final-need strong {
+  color: var(--color-danger);
+  font-size: 1.05rem;
+}
+
+.student-indicator-switch {
+  margin: 0 0 12px;
 }
 
 .student-guardian-list {
