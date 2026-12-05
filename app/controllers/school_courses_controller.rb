@@ -17,22 +17,12 @@ class SchoolCoursesController < ApplicationController
   end
 
   def new
-    @school_course = current_professor
-                     .school_courses
-                     .new(active: true)
+    redirect_to siage_roster_path,
+                alert: "O curso entra pelo SIAGE. Traga as turmas para não cadastrar o mesmo nome duas vezes."
   end
 
   def create
-    @school_course = current_professor
-                     .school_courses
-                     .new(school_course_params)
-
-    if @school_course.save
-      redirect_to courses_path,
-                  notice: "Curso criado com sucesso."
-    else
-      render :new, status: :unprocessable_entity
-    end
+    new
   end
 
   def edit

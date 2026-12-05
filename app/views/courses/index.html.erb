@@ -24,9 +24,6 @@
     <%= link_to "Novo nível",
                 new_grade_level_path,
                 class: "button button-secondary" %>
-    <%= link_to "Novo curso",
-                new_school_course_path,
-                class: "button button-secondary" %>
   </div>
 </div>
 
@@ -148,8 +145,9 @@
   <div class="section-heading">
     <div>
       <h2>Cursos da escola</h2>
-      <p>Opcional. Junta disciplinas de um curso, como o técnico. Não substitui a lista de cima.</p>
+      <p>Vêm do SIAGE, junto com as turmas. O mesmo nome não aparece duas vezes.</p>
     </div>
+    <%= link_to "Trazer do SIAGE", siage_roster_path, class: "button button-secondary" %>
   </div>
 
   <% if @school_courses.any? %>
@@ -190,8 +188,8 @@
     </div>
   <% else %>
     <div class="empty-state">
-      <strong>Nenhum curso agrupando disciplinas.</strong>
-      <p>A lista de disciplinas já vale sem isso. Crie um curso só se a escola tiver um conjunto, como o técnico.</p>
+      <strong>Nenhum curso vindo do SIAGE.</strong>
+      <p>Traga as turmas pela extensão. O curso da escola entra com elas, sem cadastro manual.</p>
     </div>
   <% end %>
 </section>

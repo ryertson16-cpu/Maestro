@@ -8,6 +8,8 @@ class CoursesController < ApplicationController
 
     @courses = current_professor.courses.order(:name)
 
+    Schools::DeduplicateCourses.call(current_professor)
+
     @school_courses = current_professor
                       .school_courses
                       .includes(:courses)
