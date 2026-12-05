@@ -149,6 +149,16 @@ class LessonsController < ApplicationController
                 alert: error.record.errors.full_messages.to_sentence
   end
 
+  def copy_parallels
+    copies = @lesson.copy_to_parallels!
+    notice = if copies.any?
+      "Aula copiada para #{copies.map { |lesson| lesson.classroom.name }.to_sentence}. Cada turma fica com a própria chamada."
+    else
+      "Nenhuma turma paralela nova para receber esta aula."
+    end
+    redirect_to lesson_path(@lesson), notice: notice
+  end
+
   def edit
     load_form_options
     @lesson.build_activity if @lesson.has_activity? &&

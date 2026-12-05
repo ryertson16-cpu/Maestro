@@ -1,3 +1,21 @@
+<% parallels = lesson.parallel_classrooms %>
+<% if parallels.any? %>
+  <section class="data-card lesson-form-card">
+    <div class="lesson-form-header">
+      <div>
+        <span class="section-eyebrow">Turmas paralelas</span>
+        <h2>Copiar para <%= parallels.map(&:name).to_sentence %></h2>
+        <p>Leva tema, plano e atividade. Cada turma abre a própria chamada, sem as faltas desta.</p>
+      </div>
+    </div>
+    <%= button_to "Copiar para as paralelas",
+                  copy_parallels_lesson_path(lesson),
+                  method: :post,
+                  class: "button button-primary",
+                  form: { data: { skip_confirm: true } } %>
+  </section>
+<% end %>
+
 <%# locals: lesson:, classrooms: %>
 <section class="data-card lesson-form-card">
   <div class="lesson-form-header">

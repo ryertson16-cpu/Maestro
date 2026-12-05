@@ -1,11 +1,12 @@
 module Lessons
   class Copier
-    def initialize(professor:, lesson:, classroom:, lesson_date:, copy_activities: true)
+    def initialize(professor:, lesson:, classroom:, lesson_date:, copy_activities: true, time_slot: nil)
       @professor = professor
       @lesson = lesson
       @classroom = classroom
       @lesson_date = lesson_date
       @copy_activities = copy_activities
+      @time_slot = time_slot.presence || lesson.siage_time_slot
     end
 
     def call
@@ -23,7 +24,7 @@ module Lessons
           siage_period: Siage.period_for_date(@lesson_date).presence || @lesson.siage_period,
           siage_class_mode: @lesson.siage_class_mode,
           siage_class_type: @lesson.siage_class_type,
-          siage_time_slot: @lesson.siage_time_slot,
+          siage_time_slot: @time_slot,
           lesson_plan_template_id: @lesson.lesson_plan_template_id,
           has_activity: @copy_activities && @lesson.has_activity?
         )

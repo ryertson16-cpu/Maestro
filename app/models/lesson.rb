@@ -81,7 +81,51 @@ class Lesson < ApplicationRecord
   after_create :link_existing_attendance_records
   before_destroy :destroy_adapted_activities_first
 
+  def duplicate_to(classroom, date, slot = nil)
+    Lessons::Copier.new(
+      professor: professor,
+      lesson: self,
+      classroom: classroom,
+      lesson_date: date,
+      time_slot: slot.presence || siage_time_slot,
+      copy_activities: true
+    ).call
+  end
+
+  def parallel_classrooms
+    source = classroom
+    professor.classrooms.where(grade_level_id: source.grade_level_id).where.not(id: source.id).order(:name).select do |room|
+      same_parallel_discipline?(source, room)
+    end
+  end
+
+  def copy_to_parallels!
+    parallel_classrooms.filter_map do |room|
+      next if copied_to?(room)
+
+      duplicate_to(room, lesson_date, siage_time_slot)
+    end
+  end
+
+  def copied_to?(room)
+    professor.lessons.exists?(
+      classroom: room,
+      lesson_date: lesson_date,
+      siage_time_slot: siage_time_slot.presence || "1º tempo",
+      theme: theme
+    )
+  end
+
   private
+
+  def same_parallel_discipline?(source, room)
+    return true if course_id.present? && room.course_id == course_id
+    return true if source.course_id.present? && room.course_id == source.course_id
+    return false if room.course_id.present? && course_id.present? && room.course_id != course_id
+    return false if room.course_id.present? && source.course_id.present? && room.course_id != source.course_id
+
+    room.course_id.blank?
+  end
 
   def link_existing_attendance_records
     return if skip_attendance_link || individual?

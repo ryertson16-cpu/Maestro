@@ -246,6 +246,7 @@ Rails.application.routes.draw do
     end
     member do
       post :copy
+      post :copy_parallels
       get :export
     end
   end

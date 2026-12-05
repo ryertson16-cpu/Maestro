@@ -103,4 +103,40 @@ class Lessons::CopierTest < ActiveSupport::TestCase
     assert replica.activities.regular.exists?
     assert_equal 0, replica.activities.adapted.count
   end
+
+  test "um clique leva a aula as turmas da mesma serie e cada uma fica sem a chamada da origem" do
+    outra_serie = @professor.grade_levels.create!(name: "3º ano")
+    @professor.classrooms.create!(
+      name: "3ª A",
+      school_year: 2026,
+      grade_level: outra_serie,
+      active: true
+    )
+    student = @professor.students.create!(name: "MARIA")
+    enrollment = Enrollment.create!(
+      professor: @professor,
+      student: student,
+      classroom: @classroom,
+      enrolled_on: Date.new(2026, 10, 6),
+      status: "active"
+    )
+    AttendanceRecord.create!(
+      professor: @professor,
+      enrollment: enrollment,
+      lesson: @lesson,
+      attendance_date: @lesson.lesson_date,
+      status: "absent"
+    )
+
+    copies = @lesson.copy_to_parallels!
+    again = @lesson.copy_to_parallels!
+
+    assert_equal [ "2ª G" ], copies.map { |lesson| lesson.classroom.name }
+    assert_empty again
+    replica = copies.first
+    assert_equal "Célula", replica.theme
+    assert_equal "Lista", replica.activity.title
+    assert_equal 0, replica.attendance_records.count
+    assert_equal 1, AttendanceRecord.where(lesson: @lesson).count
+  end
 end
