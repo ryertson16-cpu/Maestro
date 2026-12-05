@@ -146,6 +146,12 @@
                 <% end %>
                 <% if bimestre[:oficial] %>
                   <p>Oficial (SIAGE) <%= nota_portal(bimestre[:oficial].period_average) %></p>
+                  <% if bimestre[:previa]&.value %>
+                    <p class="<%= "portal-risco" if bimestre[:previa].differs %>">
+                      Prévia SIAGE <%= nota_portal(bimestre[:previa].value) %>
+                      <% if bimestre[:previa].differs %>· diferente da oficial<% end %>
+                    </p>
+                  <% end %>
                   <p>
                     Unidades oficiais:
                     1ª <%= nota_portal(bimestre[:oficial].unit1_score) %>

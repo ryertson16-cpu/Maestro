@@ -4,6 +4,10 @@ class Student < ApplicationRecord
 
   has_many :enrollments, dependent: :restrict_with_error
   has_many :outreach_contacts, dependent: :destroy
+
+  def siage_preview(period, classroom:)
+    Grades::SiagePreview.call(student: self, classroom: classroom, bimester: period)
+  end
   has_many :classrooms, through: :enrollments
   has_many :attendance_records, through: :enrollments
 

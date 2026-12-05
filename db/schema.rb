@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_180000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -442,6 +442,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_170000) do
     t.integer "professor_id", null: false
     t.datetime "updated_at", null: false
     t.index ["professor_id"], name: "index_grade_levels_on_professor_id"
+  end
+
+  create_table "grading_policies", force: :cascade do |t|
+    t.integer "course_id", null: false
+    t.datetime "created_at", null: false
+    t.boolean "late_counts", default: false, null: false
+    t.string "rec_rule", default: "substitui", null: false
+    t.datetime "updated_at", null: false
+    t.json "weights", default: {}, null: false
+    t.index ["course_id"], name: "index_grading_policies_on_course_id", unique: true
   end
 
   create_table "guardian_invitations", force: :cascade do |t|
@@ -1152,6 +1162,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_170000) do
   add_foreign_key "grade_fetch_requests", "official_grade_imports"
   add_foreign_key "grade_fetch_requests", "professors"
   add_foreign_key "grade_levels", "professors"
+  add_foreign_key "grading_policies", "courses"
   add_foreign_key "guardian_invitations", "portal_accounts"
   add_foreign_key "lesson_plan_templates", "courses"
   add_foreign_key "lesson_plan_templates", "professors"

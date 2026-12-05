@@ -18,8 +18,33 @@ class GradesController < ApplicationController
     @activities = load_activities
     @recovery_grades_by_student = load_recovery_grades
     load_official_grades
+    @grading_policy = GradingPolicy.for(@classroom.course)
     @rows = build_student_rows
     @statistics = build_statistics
+  end
+
+  def save_grading_policy
+    course = @classroom.course
+    unless course
+      redirect_to grades_path(classroom_id: @classroom.id, bimester: params[:bimester]),
+                  alert: "Defina a disciplina da turma para guardar a regra da prévia."
+      return
+    end
+
+    policy = GradingPolicy.for(course)
+    policy.weights = {
+      "1" => params[:weight_1],
+      "2" => params[:weight_2],
+      "3" => params[:weight_3]
+    }
+    policy.rec_rule = GradingPolicy::RULES.key?(params[:rec_rule].to_s) ? params[:rec_rule] : "substitui"
+    policy.late_counts = params[:late_counts].to_s == "1"
+    policy.save!
+    redirect_to grades_path(classroom_id: @classroom.id, bimester: params[:bimester]),
+                notice: "Regra da prévia SIAGE salva para #{course.name}."
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to grades_path(classroom_id: @classroom.id, bimester: params[:bimester]),
+                alert: error.record.errors.full_messages.to_sentence
   end
 
   def save_bimester_settings
@@ -211,6 +236,7 @@ class GradesController < ApplicationController
         oficial: oficial,
         exibida: exibida,
         diverge: Grades::MediaBimestral.diverge?(oficial: oficial, caderno: score.final_score),
+        previa: student.siage_preview(@bimester, classroom: @classroom),
         situation: situation_for(
           exibida,
           @setting&.minimum_score || 6.0

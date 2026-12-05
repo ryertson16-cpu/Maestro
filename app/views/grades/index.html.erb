@@ -259,8 +259,52 @@
     </div>
   </div>
 
-  <% if @oficiais.any? %>
-    <div class="table-wrapper">
+<% if @oficiais.any? %>
+  <section class="data-card">
+    <span class="section-eyebrow">Prévia SIAGE</span>
+    <h2>Regra da disciplina</h2>
+    <p>
+      A prévia recalcula as 3 unidades importadas.
+      Substitui a menor fica com a maior entre a nota e a REC/REP da unidade.
+      Faz média junta as duas. A média do caderno continua a das atividades.
+    </p>
+    <% if @classroom.course.present? && @grading_policy %>
+      <%= form_with url: save_grading_policy_grades_path, method: :post, local: true, class: "form-grid" do %>
+        <%= hidden_field_tag :classroom_id, @classroom.id %>
+        <%= hidden_field_tag :bimester, @bimester %>
+        <div class="form-field">
+          <%= label_tag :weight_1, "Peso da 1ª unidade" %>
+          <%= number_field_tag :weight_1, @grading_policy.weight_for(1), min: 0.1, step: 0.1 %>
+        </div>
+        <div class="form-field">
+          <%= label_tag :weight_2, "Peso da 2ª unidade" %>
+          <%= number_field_tag :weight_2, @grading_policy.weight_for(2), min: 0.1, step: 0.1 %>
+        </div>
+        <div class="form-field">
+          <%= label_tag :weight_3, "Peso da 3ª unidade" %>
+          <%= number_field_tag :weight_3, @grading_policy.weight_for(3), min: 0.1, step: 0.1 %>
+        </div>
+        <div class="form-field">
+          <%= label_tag :rec_rule, "Regra da REC" %>
+          <%= select_tag :rec_rule, options_for_select(GradingPolicy::RULES.invert, @grading_policy.rec_rule) %>
+        </div>
+        <div class="form-field form-field-wide">
+          <label class="attendance-flag">
+            <%= hidden_field_tag :late_counts, "0" %>
+            <%= check_box_tag :late_counts, "1", @grading_policy.late_counts %>
+            Atraso conta nesta disciplina
+          </label>
+        </div>
+        <div class="form-field">
+          <%= submit_tag "Salvar regra", class: "button button-secondary" %>
+        </div>
+      <% end %>
+    <% else %>
+      <p>Defina a disciplina da turma para guardar pesos e a regra da REC.</p>
+    <% end %>
+  </section>
+
+  <div class="table-wrapper">
       <table class="grades-table">
         <thead>
           <tr>
@@ -273,6 +317,7 @@
             <th>3ª un.<small>rec/rep</small></th>
             <th>Rec. global</th>
             <th>Média do período<small>SIAGE</small></th>
+            <th>Prévia SIAGE</th>
             <% @activities.each do |activity| %>
               <th>
                 <%= activity.title %>
@@ -309,6 +354,9 @@
               <td><%= nota_da_tela(nota&.global_recovery) %></td>
               <td class="<%= "grades-diverge" if row[:diverge] %>">
                 <strong><%= nota_da_tela(nota&.period_average) %></strong>
+              </td>
+              <td class="<%= "grades-diverge" if row[:previa]&.differs %>">
+                <strong><%= nota_da_tela(row[:previa]&.value) %></strong>
               </td>
               <% if @activities.any? %>
                 <% row[:grades].each do |grade| %>

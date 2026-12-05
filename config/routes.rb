@@ -346,6 +346,7 @@ Rails.application.routes.draw do
   resources :grades, only: [:index] do
     collection do
       post :save_bimester_settings
+      post :save_grading_policy
       post :close_bimester
     end
   end

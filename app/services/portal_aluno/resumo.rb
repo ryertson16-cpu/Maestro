@@ -161,6 +161,7 @@ module PortalAluno
           final = calculo.final_score
           oficial = oficial_de(matricula, numero)
           exibida = Grades::MediaBimestral.exibida(oficial: oficial, caderno: final)
+          previa = matricula.student.siage_preview(numero, classroom: matricula.classroom)
 
           {
             numero: numero,
@@ -169,6 +170,7 @@ module PortalAluno
             final: final,
             exibida: exibida,
             oficial: oficial,
+            previa: previa,
             minimo: minimo.to_d,
             abaixo: NumericScore.recorded?(exibida) && exibida < minimo.to_d,
             fechado: fechado,

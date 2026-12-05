@@ -29,6 +29,7 @@ class Course < ApplicationRecord
            dependent: :restrict_with_error
 
   has_many :lesson_plan_templates, dependent: :nullify
+  has_one :grading_policy, dependent: :destroy
   has_many :timetable_entries, dependent: :destroy
 
   validates :name, presence: true
