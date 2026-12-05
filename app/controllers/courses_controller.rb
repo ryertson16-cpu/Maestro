@@ -15,6 +15,7 @@ class CoursesController < ApplicationController
 
     @grade_levels = current_professor
                     .grade_levels
+                    .includes(:classrooms)
                     .order(:name)
   end
 
