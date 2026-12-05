@@ -30,6 +30,7 @@ module Responsaveis
         nome: params[:nome].to_s.squish,
         cpf: params[:cpf].to_s,
         email: email,
+        email_resumo: params[:email_resumo].to_s != "0",
         whatsapp: params[:whatsapp].to_s,
         parentesco: params[:parentesco].to_s
       )
@@ -51,7 +52,7 @@ module Responsaveis
           return { erro: "Este responsável já está vinculado a este aluno." }
         end
 
-        @convite.update!(cpf: cpf, nome: params[:nome].to_s.squish, email: email.presence, whatsapp: numero, parentesco: params[:parentesco])
+        @convite.update!(cpf: cpf, nome: params[:nome].to_s.squish, email: email.presence, email_resumo: params[:email_resumo].to_s != "0", whatsapp: numero, parentesco: params[:parentesco])
         return { pedir_senha: true }
       end
 
@@ -67,6 +68,7 @@ module Responsaveis
         nome: params[:nome].to_s.squish,
         cpf: cpf,
         email: email.presence,
+        email_resumo: params[:email_resumo].to_s != "0",
         whatsapp: numero,
         parentesco: params[:parentesco],
         password: senha
@@ -86,6 +88,7 @@ module Responsaveis
       return { erro: "Este responsável já está vinculado a este aluno." } if ResponsavelAluno.exists?(responsavel: conta, portal_account_id: @convite.portal_account_id)
       return { erro: "Este aluno já tem 4 responsáveis." } if @convite.portal_account.responsavel_alunos.count >= GuardianInvitation::LIMITE_RESPONSAVEIS
 
+      conta.update!(email_resumo: @convite.email_resumo)
       ResponsavelAluno.create!(
         responsavel: conta,
         portal_account: @convite.portal_account,
@@ -106,6 +109,7 @@ module Responsaveis
           nome: @convite.nome,
           cpf: @convite.cpf,
           email: @convite.email,
+          email_resumo: @convite.email_resumo,
           whatsapp: @convite.whatsapp,
           password_digest: @convite.password_digest,
           must_change_password: false

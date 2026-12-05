@@ -17,6 +17,19 @@
   <% end %>
 </section>
 
+<% if current_responsavel %>
+  <section class="portal-card">
+    <%= form_with url: responsavel_resumo_path, method: :patch, local: true do %>
+      <input type="hidden" name="email_resumo" value="0">
+      <label>
+        <input type="checkbox" name="email_resumo" value="1" <%= "checked" if current_responsavel.email_resumo? %>>
+        Receber o resumo semanal por e-mail
+      </label>
+      <button type="submit">Salvar</button>
+    <% end %>
+  </section>
+<% end %>
+
 <% if @conta %>
   <% Monitoring::BuscaAtiva.recados_para(@conta).each do |recado| %>
     <section class="portal-card">

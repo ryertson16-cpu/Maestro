@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_190000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -462,6 +462,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_180000) do
     t.string "cpf"
     t.datetime "created_at", null: false
     t.string "email"
+    t.boolean "email_resumo", default: true, null: false
     t.datetime "expires_at", null: false
     t.string "nome"
     t.string "parentesco"
@@ -746,6 +747,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_180000) do
     t.string "cpf", null: false
     t.datetime "created_at", null: false
     t.string "email"
+    t.boolean "email_resumo", default: true, null: false
     t.datetime "last_sign_in_at"
     t.string "last_sign_in_ip"
     t.boolean "must_change_password", default: true, null: false
@@ -756,6 +758,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_180000) do
     t.datetime "reset_code_sent_at"
     t.string "reset_codigo_texto"
     t.datetime "reset_verified_at"
+    t.date "resumo_sent_on"
     t.integer "session_version", default: 0, null: false
     t.string "telefone"
     t.datetime "updated_at", null: false

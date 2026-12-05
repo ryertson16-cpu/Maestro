@@ -28,6 +28,7 @@ Rails.application.routes.draw do
     post "entrar", to: "sessions#create"
     delete "sair", to: "sessions#destroy", as: :sair
     get "agenda.ics", to: "agenda#show", as: :agenda
+    patch "resumo", to: "painel#resumo", as: :resumo
     get "trocar-senha", to: "passwords#edit", as: :trocar_senha
     patch "trocar-senha", to: "passwords#update"
     get "esqueci/status", to: "password_resets#status", as: :status_esqueci

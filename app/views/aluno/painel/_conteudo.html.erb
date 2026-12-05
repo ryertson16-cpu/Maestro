@@ -14,6 +14,13 @@
   </nav>
 </section>
 
+<% Portal::Avisos.prazos(conta).each do |aviso| %>
+  <section class="portal-card">
+    <h2>Prazo amanhã</h2>
+    <p><%= aviso.student_name %>: <%= aviso.title %> (<%= aviso.classroom_name %>) vence em <%= l(aviso.due_on, format: :long) %>.</p>
+  </section>
+<% end %>
+
 <section class="portal-card portal-secao" id="frequencia" data-secao="frequencia">
   <h2>Frequência</h2>
   <p>Atraso e falta justificada não contam como falta.</p>

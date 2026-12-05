@@ -83,6 +83,12 @@
       <label for="senha_confirmacao">Confirme a senha</label>
       <input id="senha_confirmacao" name="senha_confirmacao" type="password" autocomplete="new-password" required minlength="6">
 
+      <input type="hidden" name="email_resumo" value="0">
+      <label>
+        <input type="checkbox" name="email_resumo" value="1" checked>
+        Quero o resumo semanal por e-mail
+      </label>
+
       <button type="submit">Continuar</button>
     <% end %>
   <% end %>
