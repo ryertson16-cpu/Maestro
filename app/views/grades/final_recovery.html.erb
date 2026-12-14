@@ -1,0 +1,93 @@
+<% content_for :title, "Recuperação final | Maestro" %>
+
+<div class="page-header page-header-with-action">
+  <div>
+    <span class="section-eyebrow"><%= @classroom.name %></span>
+    <h1>Recuperação final</h1>
+    <p>
+      Alunos com média anual abaixo de 6,0. A nota da prova segue a tabela da Paraíba:
+      a média vale 6 e a prova vale 4, e o resultado precisa chegar a 5,0.
+    </p>
+  </div>
+
+  <div class="lesson-actions">
+    <%= link_to "Voltar às notas",
+                grades_path(classroom_id: @classroom.id, bimester: "ano"),
+                class: "button button-secondary" %>
+  </div>
+</div>
+
+<% if @recovery_rows.empty? %>
+  <section class="empty-state">
+    <strong>Nenhum aluno em recuperação final.</strong>
+    <p>Quem fechou os quatro bimestres com 6,0 ou mais já está aprovado.</p>
+  </section>
+<% else %>
+  <section class="data-card">
+    <%= form_with url: save_final_recovery_grades_path, method: :post, local: true do %>
+      <%= hidden_field_tag :classroom_id, @classroom.id %>
+
+      <div class="table-wrapper">
+        <table class="grades-table">
+          <thead>
+            <tr>
+              <th>Aluno</th>
+              <th>Precisa tirar</th>
+              <th>Nota da prova</th>
+              <th>Situação</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @recovery_rows.each do |row| %>
+              <% prova = @exams[row[:student].id]&.score %>
+              <% necessaria = row[:nota_recuperacao] %>
+              <% acima = necessaria.nil? %>
+              <% situacao = if acima
+                              :reprovado
+                            elsif prova.nil?
+                              nil
+                            elsif prova.to_d >= necessaria.to_d
+                              :aprovado
+                            else
+                              :reprovado
+                            end %>
+              <tr>
+                <td>
+                  <strong><%= row[:student].name %></strong>
+                  <span class="diary-help">Média anual <%= number_with_precision(row[:media_anual], precision: 2, separator: ",") %></span>
+                </td>
+                <td>
+                  <% if acima %>
+                    <strong>Acima de 10</strong>
+                  <% else %>
+                    <strong><%= number_with_precision(necessaria, precision: 1, separator: ",") %></strong>
+                  <% end %>
+                </td>
+                <td>
+                  <%= number_field_tag "scores[#{row[:student].id}]",
+                                       prova,
+                                       min: 0,
+                                       max: 10,
+                                       step: 0.1,
+                                       placeholder: "Prova",
+                                       class: "recovery-score-input" %>
+                </td>
+                <td>
+                  <% if situacao == :aprovado %>
+                    <span class="status-badge status-aprovado">Aprovado</span>
+                  <% elsif situacao == :reprovado %>
+                    <span class="status-badge status-reprovado">Reprovado</span>
+                  <% else %>
+                    <span class="muted-text">—</span>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <%= submit_tag "Salvar notas da prova", class: "button button-primary" %>
+    <% end %>
+  </section>
+<% end %>

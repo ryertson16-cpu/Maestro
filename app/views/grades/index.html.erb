@@ -51,6 +51,9 @@
       <%= link_to "Mensagem do grupo",
                   annual_grades_notice_path(classroom_id: @classroom.id),
                   class: "button button-secondary" %>
+      <%= link_to "Recuperação final",
+                  final_recovery_grades_path(classroom_id: @classroom.id),
+                  class: "button button-secondary" %>
     <% end %>
 
     <%= link_to "Voltar para atividades",

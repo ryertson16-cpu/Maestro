@@ -648,6 +648,14 @@ Rails.application.routes.draw do
       to: "grades#annual_notice",
       as: :annual_grades_notice
 
+  get "/grades/recuperacao-final",
+      to: "grades#final_recovery",
+      as: :final_recovery_grades
+
+  post "/grades/recuperacao-final",
+       to: "grades#save_final_recovery",
+       as: :save_final_recovery_grades
+
   post "/grades/:classroom_id/students/:student_id/recovery",
        to: "grades#save_recovery",
        as: :save_recovery_grade

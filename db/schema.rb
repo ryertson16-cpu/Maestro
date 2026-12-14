@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_260000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_140000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -421,6 +421,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_260000) do
     t.index ["professor_id"], name: "index_enrollments_on_professor_id"
     t.index ["student_id", "classroom_id"], name: "index_enrollments_on_student_and_classroom", unique: true
     t.index ["student_id"], name: "index_enrollments_on_student_id"
+  end
+
+  create_table "final_exam_scores", force: :cascade do |t|
+    t.integer "classroom_id", null: false
+    t.datetime "created_at", null: false
+    t.integer "professor_id", null: false
+    t.decimal "score", precision: 3, scale: 1, null: false
+    t.integer "student_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["classroom_id"], name: "index_final_exam_scores_on_classroom_id"
+    t.index ["professor_id"], name: "index_final_exam_scores_on_professor_id"
+    t.index ["student_id", "classroom_id"], name: "index_final_exam_scores_on_student_id_and_classroom_id", unique: true
+    t.index ["student_id"], name: "index_final_exam_scores_on_student_id"
+    t.check_constraint "score >= 0 AND score <= 10", name: "final_exam_scores_score_between_zero_and_ten"
   end
 
   create_table "grade_fetch_requests", force: :cascade do |t|
@@ -1191,6 +1205,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_260000) do
   add_foreign_key "enrollments", "classrooms"
   add_foreign_key "enrollments", "professors"
   add_foreign_key "enrollments", "students"
+  add_foreign_key "final_exam_scores", "classrooms"
+  add_foreign_key "final_exam_scores", "professors"
+  add_foreign_key "final_exam_scores", "students"
   add_foreign_key "grade_fetch_requests", "classrooms"
   add_foreign_key "grade_fetch_requests", "official_grade_imports"
   add_foreign_key "grade_fetch_requests", "professors"

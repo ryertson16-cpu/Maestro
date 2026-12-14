@@ -167,6 +167,36 @@ class GradesController < ApplicationController
               disposition: "inline"
   end
 
+  def final_recovery
+    load_final_recovery
+  end
+
+  def save_final_recovery
+    load_final_recovery
+    ids = @recovery_rows.map { |row| row[:student].id }
+    params.fetch(:scores, {}).each do |student_id, raw|
+      next unless ids.include?(student_id.to_i)
+
+      student = @students.find { |item| item.id == student_id.to_i }
+      score = parse_exam_score(raw)
+      record = FinalExamScore.find_or_initialize_by(student: student, classroom: @classroom)
+      if score.nil?
+        record.destroy if record.persisted?
+        next
+      end
+
+      record.professor = current_professor
+      record.score = score
+      record.save!
+    end
+
+    redirect_to final_recovery_grades_path(classroom_id: @classroom.id),
+                notice: "Notas da recuperação final salvas."
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to final_recovery_grades_path(classroom_id: @classroom.id),
+                alert: error.record.errors.full_messages.to_sentence
+  end
+
   def annual_notice
     load_classroom_students
     @rows = build_annual_rows
@@ -215,6 +245,21 @@ class GradesController < ApplicationController
   def load_official_grades
     @oficiais = Grades::MediaBimestral.da_turma(@classroom, @bimester)
     @imported_at = @oficiais.values.filter_map(&:imported_at).max
+  end
+
+  def load_final_recovery
+    load_classroom_students
+    @rows = build_annual_rows
+    @exams = FinalExamScore.where(classroom: @classroom).index_by(&:student_id)
+    @recovery_rows = @rows.select { |row| row[:resultado].in?(%i[recuperacao reprovado]) }
+  end
+
+  def parse_exam_score(raw)
+    text = raw.to_s.strip.tr(",", ".")
+    return nil if text.blank?
+    return nil unless text.match?(/\A\d+(\.\d+)?\z/)
+
+    BigDecimal(text)
   end
 
   def load_classroom_students
@@ -305,7 +350,9 @@ class GradesController < ApplicationController
         enrollment: @enrollment_by_student_id[student.id],
         medias: medias,
         media_anual: situacao == :em_andamento ? nil : anual[:media],
-        situacao: situacao
+        situacao: situacao,
+        resultado: anual[:resultado],
+        nota_recuperacao: anual[:nota_recuperacao]
       }
     end
   end

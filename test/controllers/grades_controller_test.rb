@@ -115,6 +115,43 @@ class GradesControllerTest < ActionDispatch::IntegrationTest
     assert_nil linha_joao.at_css(".status-recuperacao")
     assert_select "a", text: "Relatório da média anual"
     assert_select "a", text: "Mensagem do grupo"
+    assert_select "a", text: "Recuperação final"
+  end
+
+  test "recuperacao final lista quem esta abaixo de 6 e a nota da tabela" do
+    [ 7, 7, 7, 7 ].each_with_index { |media, indice| nota_no_bimestre(@joao, indice + 1, media) }
+    [ 5, 5, 5, 5 ].each_with_index { |media, indice| nota_no_bimestre(@maria, indice + 1, media) }
+    baixo = @professor.students.create!(name: "Pedro Baixo")
+    Enrollment.create!(professor: @professor, student: baixo, classroom: @sala, enrolled_on: Date.current, status: "active")
+    [ 1, 1, 1, 1 ].each_with_index { |media, indice| nota_no_bimestre(baixo, indice + 1, media) }
+
+    get final_recovery_grades_path(classroom_id: @sala.id)
+
+    assert_response :success
+    assert_includes response.body, "Maria Silva"
+    assert_includes response.body, "5,0"
+    assert_includes response.body, "Pedro Baixo"
+    assert_includes response.body, "Acima de 10"
+    assert_includes response.body, "Reprovado"
+    assert_not_includes response.body, "Joao Souza"
+
+    post save_final_recovery_grades_path, params: {
+      classroom_id: @sala.id,
+      scores: { @maria.id => "5,0" }
+    }
+
+    assert_redirected_to final_recovery_grades_path(classroom_id: @sala.id)
+    follow_redirect!
+    linha = Nokogiri::HTML(response.body).at_xpath("//tr[td[contains(., 'Maria Silva')]]")
+    assert_includes linha.at_css(".status-aprovado").text, "Aprovado"
+
+    post save_final_recovery_grades_path, params: {
+      classroom_id: @sala.id,
+      scores: { @maria.id => "4.9" }
+    }
+    follow_redirect!
+    linha = Nokogiri::HTML(response.body).at_xpath("//tr[td[contains(., 'Maria Silva')]]")
+    assert_includes linha.at_css(".status-reprovado").text, "Reprovado"
   end
 
   test "o relatorio da media anual sai em pdf com a tabela da tela" do
