@@ -85,7 +85,8 @@ class StudentsController < ApplicationController
       activity_rows: @student_activity_rows,
       grade_history: @grade_history,
       council_note: @council_note,
-      current_bimester: @current_bimester
+      current_bimester: @current_bimester,
+      provas_finais: @provas_finais
     ).render
 
     AccessLog.record!(
@@ -416,6 +417,11 @@ class StudentsController < ApplicationController
       occurred_on: Date.current,
       classroom: @current_classroom,
       kind: "other"
+    )
+    @provas_finais = Students::ProvaFinal.linhas(
+      professor: current_professor,
+      student: @student,
+      enrollments: @enrollments
     )
     @faixa = Students::FaixaBimestre.call(
       professor: current_professor,

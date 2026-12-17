@@ -77,6 +77,44 @@ class StudentsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 0, Enrollment.where(student_id: @student.id).count
   end
 
+  test "student profile and pdf include the final exam and the situation after it" do
+    (1..4).each do |bimestre|
+      OfficialGrade.create!(
+        student: @student,
+        classroom: @classroom,
+        disciplina: "Química",
+        disciplina_key: OfficialGrade.chave("Química"),
+        bimester: bimestre,
+        period_average: 5,
+        source: "siage",
+        imported_at: Time.current,
+        imported_by_professor: @professor
+      )
+    end
+    FinalExamScore.create!(
+      student: @student,
+      classroom: @classroom,
+      professor: @professor,
+      score: 5
+    )
+
+    get student_path(@student)
+
+    assert_response :success
+    assert_includes response.body, "Prova final"
+    assert_includes response.body, "5,0"
+    assert_includes response.body, "Aprovado"
+
+    get report_student_path(@student, format: :pdf)
+
+    assert_equal "application/pdf", response.media_type
+    texto = PDF::Reader.new(StringIO.new(response.body)).pages.map(&:text).join("\n")
+    assert_includes texto, "Prova final"
+    assert_includes texto, "3ª M"
+    assert_includes texto, "5,0"
+    assert_includes texto, "Aprovado"
+  end
+
   test "student profile accepts a pedagogical occurrence" do
     get student_path(@student)
     assert_response :success

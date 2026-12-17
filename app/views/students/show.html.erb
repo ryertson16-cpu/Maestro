@@ -324,7 +324,22 @@
   <% end %>
 </p>
 
-<% if @faixa.resultado == :aprovado %>
+<% prova_atual = @provas_finais.find { |linha| linha.classroom == @current_classroom } %>
+<% if prova_atual&.situacao == :aprovado %>
+  <p class="student-year-status">
+    <span class="status-badge status-aprovado">Aprovado</span>
+    <span class="student-final-need">Prova final <strong><%= number_with_precision(prova_atual.prova, precision: 1) %></strong></span>
+  </p>
+<% elsif prova_atual&.situacao == :reprovado %>
+  <p class="student-year-status">
+    <span class="status-badge status-reprovado">Reprovado</span>
+    <% if prova_atual.prova.present? %>
+      <span class="student-final-need">Prova final <strong><%= number_with_precision(prova_atual.prova, precision: 1) %></strong></span>
+    <% elsif prova_atual.necessaria.nil? %>
+      <span class="student-final-need">A prova precisaria ser <strong>acima de 10</strong></span>
+    <% end %>
+  </p>
+<% elsif @faixa.resultado == :aprovado %>
   <p class="student-year-status">
     <span class="status-badge status-aprovado">Aprovado</span>
   </p>
@@ -337,6 +352,53 @@
   <p class="student-year-status">
     <span class="status-badge status-reprovado">Reprovado</span>
   </p>
+<% end %>
+
+<% if @provas_finais.any? %>
+  <section class="data-card student-final-exam">
+    <div class="section-header">
+      <div>
+        <span class="section-eyebrow">Recuperação final</span>
+        <h2>Prova final</h2>
+        <p>A situação compara a nota da prova com o que a tabela pede para aprovar.</p>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="grades-table">
+        <thead>
+          <tr>
+            <th>Turma</th>
+            <th>Precisa tirar</th>
+            <th>Nota da prova</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @provas_finais.each do |linha| %>
+            <tr>
+              <td><strong><%= linha.classroom.name %></strong></td>
+              <td>
+                <%= linha.necessaria.present? ? number_with_precision(linha.necessaria, precision: 1, separator: ",") : "Acima de 10" %>
+              </td>
+              <td>
+                <%= linha.prova.present? ? number_with_precision(linha.prova, precision: 1, separator: ",") : "—" %>
+              </td>
+              <td>
+                <% if linha.situacao == :aprovado %>
+                  <span class="status-badge status-aprovado">Aprovado</span>
+                <% elsif linha.situacao == :reprovado %>
+                  <span class="status-badge status-reprovado">Reprovado</span>
+                <% else %>
+                  <span class="muted-text">—</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
 <% end %>
 
 <% if has_grade_history %>

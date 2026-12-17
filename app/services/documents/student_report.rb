@@ -7,7 +7,7 @@ module Documents
       "ok" => { background: "E7F8F1", text: "159570" }
     }.freeze
 
-    def initialize(professor:, student:, current_enrollments:, current_classroom:, attendance_records:, activity_rows:, grade_history:, council_note:, current_bimester:)
+    def initialize(professor:, student:, current_enrollments:, current_classroom:, attendance_records:, activity_rows:, grade_history:, council_note:, current_bimester:, provas_finais: [])
       @professor = professor
       @student = student
       @current_enrollments = current_enrollments
@@ -17,6 +17,7 @@ module Documents
       @grade_history = grade_history || { activities: [], bimesters: [] }
       @council_note = council_note
       @current_bimester = current_bimester
+      @provas_finais = Array(provas_finais)
       @month = Date.current.beginning_of_month
       @letterhead = Letterhead.new(professor)
     end
@@ -41,6 +42,7 @@ module Documents
 
         draw_student_information(document)
         draw_situation(document)
+        draw_prova_final(document)
         draw_attendance_recorte(document)
         draw_pendencies(document)
         draw_current_bimester_grades(document)
@@ -113,6 +115,27 @@ module Documents
         pdf.move_down 4
       end
       pdf.move_down 10
+    end
+
+    def draw_prova_final(pdf)
+      return if @provas_finais.blank?
+
+      draw_section_title(pdf, "Prova final")
+      rows = [[ "Turma", "Precisa tirar", "Nota da prova", "Situação" ]]
+      @provas_finais.each do |linha|
+        rows << [
+          linha.classroom.name.to_s,
+          linha.necessaria.present? ? format_score(linha.necessaria) : "Acima de 10",
+          linha.prova.present? ? format_score(linha.prova) : "—",
+          case linha.situacao
+          when :aprovado then "Aprovado"
+          when :reprovado then "Reprovado"
+          else "—"
+          end
+        ]
+      end
+      draw_data_table(pdf, rows, widths: [ 160, 110, 120, 100 ])
+      pdf.move_down 14
     end
 
     def draw_attendance_recorte(pdf)
